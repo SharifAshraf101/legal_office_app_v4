@@ -99,7 +99,7 @@ export interface AnthropicCallResult {
 export async function callAnthropicWithRetry(
   apiKey: string,
   body: string,
-  opts: { maxAttempts?: number; timeoutMs?: number } = {},
+  opts: { maxAttempts?: number; timeoutMs?: number; beta?: string } = {},
 ): Promise<AnthropicCallResult> {
   const maxAttempts = opts.maxAttempts ?? 3;
   // Generous per-attempt ceiling: a large PDF through a reasoning model can
@@ -116,6 +116,7 @@ export async function callAnthropicWithRetry(
           'x-api-key': apiKey,
           'anthropic-version': '2023-06-01',
           'content-type': 'application/json',
+          ...(opts.beta ? { 'anthropic-beta': opts.beta } : {}),
         },
         body,
         signal: AbortSignal.timeout(timeoutMs),

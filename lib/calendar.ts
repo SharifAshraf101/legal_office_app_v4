@@ -246,6 +246,14 @@ export function calendarCaseLine(
   );
 }
 
+/** The event's nature ahead of its line: "<nature> - <client - case ...>".
+ *  A line that is the nature alone is not repeated. */
+export function withNature(nature: string, line: string): string {
+  if (!nature) return line;
+  if (!line || line === nature) return nature;
+  return nature + ' - ' + line;
+}
+
 /** For a client-less reminder / client-meeting the person's name (a new
  *  potential client typed by hand) is carried on the event's description by the
  *  appointment modal. Returns that name for those event types so the calendar

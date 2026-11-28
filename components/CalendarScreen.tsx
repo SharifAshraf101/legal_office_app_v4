@@ -18,6 +18,7 @@ import {
   calendarRangeTitle,
   calendarText,
   eventTypeLabel,
+  withNature,
   sameCalendarDay,
   shiftCalendar,
   weekdayNames,
@@ -484,7 +485,7 @@ function WeekView({ focus, items }: { focus: Date; items: ReturnType<typeof cale
                           minute: '2-digit',
                           timeZone: OFFICE_TZ,
                         })}{' '}
-                        · {calendarCaseLine(parts, title)}
+                        · {withNature(eventTypeLabel(String(entry.item.type ?? 'hearingMeeting'), lang, t), calendarCaseLine(parts, title))}
                       </div>
                       <div className="calendar-week-event-details">
                         {calendarSecondaryLine(entry.item, lang)}
@@ -557,7 +558,7 @@ function MonthView({ focus, items }: { focus: Date; items: ReturnType<typeof cal
                     }
                   >
                     <span className="cal-event-title">
-                      {calendarCaseLine(parts, title)}
+                      {withNature(eventTypeLabel(String(entry.item.type ?? 'hearingMeeting'), lang, t), calendarCaseLine(parts, title))}
                     </span>
                     <span className="cal-event-details">
                       {calendarSecondaryLine(entry.item, lang)}

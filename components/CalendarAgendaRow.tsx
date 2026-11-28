@@ -10,6 +10,7 @@ import {
   calendarLocale,
   calendarSecondaryLine,
   eventTypeLabel,
+  withNature,
   type CalendarItem,
 } from '@/lib/calendar';
 import { formatDMY, localizedWeekday, OFFICE_TZ } from '@/lib/dates';
@@ -51,9 +52,12 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
   // on the second line (per the office's request). For a hearing imported from a
   // judicial decision/protocol the second line is a clean "imported by the AI"
   // note — never the decision content — via calendarSecondaryLine.
-  const caseLine = calendarCaseLine(parts, eventTypeLabel(type, lang, t));
-  const secondary =
-    calendarSecondaryLine(item, lang) || eventTypeLabel(type, lang, t);
+  // The nature of the event (hearing / meeting / reminder / task) leads the
+  // line, ahead of the client's name.
+  const nature = eventTypeLabel(type, lang, t);
+  const caseLine = withNature(nature, calendarCaseLine(parts, nature));
+  const secondaryRaw = calendarSecondaryLine(item, lang);
+  const secondary = secondaryRaw && secondaryRaw !== nature ? secondaryRaw : '';
 
   const open = () =>
     modalStack.open(<CalendarEventDetail source={entry.source} id={String(item.id || '')} />);
@@ -87,7 +91,7 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
           <i className={'fas ' + (isTask ? 'fa-list-check' : 'fa-briefcase')} />
         </span>
         <span className="mx-line">
-          <b>{main || caseLine}</b>
+          <b>{main ? withNature(nature, main) : caseLine}</b>
           <small>{secondary}</small>
         </span>
       </div>
@@ -121,7 +125,7 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
           <i className={'fas ' + (isTask ? 'fa-list-check' : 'fa-calendar-check')} />
         </span>
         <span className="cx-line">
-          <b>{main || caseLine}</b>
+          <b>{main ? withNature(nature, main) : caseLine}</b>
         </span>
         <span className="cx-numcell">{num ? <bdi className="cx-num">{num}</bdi> : null}</span>
       </div>

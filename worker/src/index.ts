@@ -75,7 +75,12 @@ import { handleBriefing, handleBriefingArgument } from './briefing';
 import { adamJobHome, applyAdamDraft, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
 import { officeClearTurns, officeListTurns, officeSaveTurn, portalListTurns, portalSaveTurn } from './botHistory';
 import { handleDocQueue, idsFromFileName, type DocJob, type PipelineCtx } from './docpipeline';
-import { citedKnownDecisions, looksSharia, relevantRulings } from './rulings';
+import { citedKnownDecisions,
+  caseLawServers,
+  caseLawRule,
+  finalText,
+  researchStats,
+  MCP_BETA, looksSharia, relevantRulings } from './rulings';
 import {
   callAnthropicWithRetry,
   oversizedPdfBody,
@@ -1912,6 +1917,10 @@ async function handleDraft(
   // cite them (enforced after the call below).
   const rulings = await relevantRulings(env, caseText, shariaCase || !caseRow?.court);
 
+  // The office's case-law connectors ("מאגר פסיקה שרעית", "דין רגע"). They are
+  // the operator's own accounts, so only the operator's drafts search them.
+  const research = ctx.tenantId === env.USER_ID ? caseLawServers(env) : [];
+
   const systemPrompt =
     'أنت محامٍ خبير في الأحوال الشخصية للمسلمين في إسرائيل، تترافع أمام المحاكم الشرعية ومحاكم شؤون العائلة. مهمتك: قراءة المستند المرفق بالكامل (وهو مستند وارد مثل قرار محكمة أو لائحة دعوى أو طلب من الطرف الآخر) وصياغة مسودة رد قانوني عليه. القالب الحاكم للصياغة والتنسيق وتفاصيل المحامي وبنية الفقرات المرقّمة هو الوثيقة المرجعية التالية، والتزم بها حرفياً كمرجع للأسلوب والشكل:\n\n<skill>\n' +
     skill +
@@ -1958,15 +1967,24 @@ async function handleDraft(
         rulings.text +
         '\n</sharia_rulings>'
       : '') +
+    caseLawRule(research) +
     '\n\n' +
     DRAFT_KIND_RULE +
     '\n\nصُغ (عند الحاجة فقط) المسودة كاملة وفق القالب الحاكم، بلغة المستند نفسها.\n\n' +
     DRAFT_OUTPUT_FORMAT;
 
-  const anthropicBody = {
+  const anthropicBody: Record<string, unknown> & { messages: unknown[] } = {
     model: 'claude-sonnet-4-6',
     max_tokens: 12000,
     system: systemPrompt,
+    // Case-law research: the model searches the office's connectors itself
+    // (both halves are required: the servers and a toolset for each).
+    ...(research.length
+      ? {
+          mcp_servers: research,
+          tools: research.map((x) => ({ type: 'mcp_toolset', mcp_server_name: x.name })),
+        }
+      : {}),
     // NO JSON schema here. The draft used to be a JSON string under a schema,
     // and a quotation mark inside it (a quoted ruling, a quoted question) CLOSED
     // the string: the stored draft stopped mid-sentence and still parsed as
@@ -1998,14 +2016,27 @@ async function handleDraft(
   // One attempt in the background: the queue itself runs the job once more
   // after a failure (see handleDocQueue), and every extra attempt at a long
   // draft is paid for.
-  const draftCallOpts = request.url.startsWith('https://internal/')
+  const draftCallOpts: { timeoutMs: number; maxAttempts: number; beta?: string } = request.url.startsWith('https://internal/')
     ? { timeoutMs: 540_000, maxAttempts: 1 }
     : { timeoutMs: 270_000, maxAttempts: 2 };
-  const call = await callAnthropicWithRetry(
+  if (research.length) draftCallOpts.beta = MCP_BETA;
+  let call = await callAnthropicWithRetry(
     env.ANTHROPIC_API_KEY || '',
     JSON.stringify(anthropicBody),
     draftCallOpts,
   );
+  // A connector that is down, or whose token expired, must never cost the
+  // draft: write it without the research, and say why in the answer.
+  let researchDropped = '';
+  if (research.length && (!call.response || !call.response.ok)) {
+    researchDropped = call.response
+      ? `${call.response.status} ${(await call.response.text()).slice(0, 300)}`
+      : (call.networkError || 'no answer').slice(0, 300);
+    console.warn('[draft] case-law research failed, drafting without it:', researchDropped);
+    delete anthropicBody.mcp_servers;
+    delete anthropicBody.tools;
+    call = await callAnthropicWithRetry(env.ANTHROPIC_API_KEY || '', JSON.stringify(anthropicBody), draftCallOpts);
+  }
   if (!call.response) {
     return json(
       {
@@ -2033,14 +2064,29 @@ async function handleDraft(
       502,
     );
   }
-  const data = (await resp.json()) as {
-    content?: Array<{ type: string; text?: string }>;
+  type DraftReply = {
+    stop_reason?: string;
+    content?: Array<{ type: string; text?: string; name?: string; is_error?: boolean }>;
   };
-  const textOut = (data.content || [])
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text || '')
-    .join('');
-  const cleaned = textOut.trim();
+  let data = (await resp.json()) as DraftReply;
+  const searched = researchStats(data.content);
+  // A long run of searches can pause the turn: hand it back to be continued.
+  for (let i = 0; i < 3 && data.stop_reason === 'pause_turn'; i++) {
+    const more = await callAnthropicWithRetry(
+      env.ANTHROPIC_API_KEY || '',
+      JSON.stringify({
+        ...anthropicBody,
+        messages: [...anthropicBody.messages, { role: 'assistant', content: data.content }],
+      }),
+      draftCallOpts,
+    );
+    if (!more.response?.ok) break;
+    data = (await more.response.json()) as DraftReply;
+    const s2 = researchStats(data.content);
+    for (const [k, n] of Object.entries(s2.calls)) searched.calls[k] = (searched.calls[k] || 0) + n;
+    searched.errors += s2.errors;
+  }
+  const cleaned = finalText(data.content);
   const firstReply = parseDraftReply(cleaned);
   if (!firstReply) {
     return json(
@@ -2082,8 +2128,8 @@ async function handleDraft(
       };
       const again = await callAnthropicWithRetry(env.ANTHROPIC_API_KEY || '', JSON.stringify(retryBody), draftCallOpts);
       if (again.response?.ok) {
-        const d2 = (await again.response.json()) as { content?: Array<{ type: string; text?: string }> };
-        const t2 = (d2.content || []).filter((b) => b.type === 'text').map((b) => b.text || '').join('').trim();
+        const d2 = (await again.response.json()) as DraftReply;
+        const t2 = finalText(d2.content);
         const parsed = parseDraftReply(t2);
         if (parsed && typeof parsed.draft === 'string' && citedKnownDecisions(parsed.draft).length > 0) {
           draft = parsed;
@@ -2198,6 +2244,12 @@ async function handleDraft(
       // had to ask again for them.
       rulings_cited: citedKnownDecisions(String(draftText ?? '')),
       citation_retry: citationRetry || undefined,
+      // Case-law research: the connectors offered, the searches the model ran
+      // (per tool), and — if a connector failed — why it was left out.
+      research_servers: research.length ? research.map((x) => x.name) : undefined,
+      research_calls: research.length && !researchDropped ? searched.calls : undefined,
+      research_errors: searched.errors || undefined,
+      research_dropped: researchDropped || undefined,
       persist_error: persistError || undefined,
     },
     request,

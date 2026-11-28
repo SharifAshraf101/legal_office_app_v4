@@ -32,6 +32,13 @@ export interface Env {
   // sends to POST /api/netmishpat/ingest. A secret of its own, not APP_TOKEN:
   //   npx wrangler secret put NM_BRIDGE_TOKEN -c wrangler.v4.toml
   NM_BRIDGE_TOKEN?: string;
+  // Case-law research for reply drafts: the office's two case-law connectors
+  // (MCP servers), reached by the model itself while it writes the draft.
+  // URL + access token of each; a server without a URL is simply not used.
+  SHARIA_MCP_URL?: string;   // "מאגר פסיקה שרעית" — the office's private Sharia rulings
+  SHARIA_MCP_TOKEN?: string;
+  DINREGA_MCP_URL?: string;  // "דין רגע" — Israeli case law and legislation
+  DINREGA_MCP_TOKEN?: string;
 
   // ── Multi-tenant control plane (Phase 1) ──────────────────────────────────
   // A SEPARATE D1 that holds ONLY the SaaS registry — accounts + sessions

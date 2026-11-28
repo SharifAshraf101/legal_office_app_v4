@@ -116,3 +116,70 @@ export async function relevantRulings(
     return { text: '', topics };
   }
 }
+
+// ---------------------------------------------------------------------------
+// Case-law research while drafting: the model searches the office's two
+// case-law connectors itself (the Messages API's MCP connector) and cites what
+// it found inside the draft.
+// ---------------------------------------------------------------------------
+export const MCP_BETA = 'mcp-client-2025-11-20';
+
+type McpServer = { type: 'url'; name: string; url: string; authorization_token?: string };
+
+/** The connectors that are set up (a URL each; the token is optional). */
+export function caseLawServers(env: Env): McpServer[] {
+  const out: McpServer[] = [];
+  const add = (name: string, url?: string, token?: string) => {
+    const u = String(url || '').trim();
+    if (!/^https:\/\//i.test(u)) return;
+    const t = String(token || '').trim();
+    out.push({ type: 'url', name, url: u, ...(t ? { authorization_token: t } : {}) });
+  };
+  add('sharia-rulings', env.SHARIA_MCP_URL, env.SHARIA_MCP_TOKEN);
+  add('dinrega', env.DINREGA_MCP_URL, env.DINREGA_MCP_TOKEN);
+  return out;
+}
+
+/** The research rule added to the draft request, by the connectors in use. */
+export function caseLawRule(servers: McpServer[]): string {
+  if (!servers.length) return '';
+  const sharia = servers.some((x) => x.name === 'sharia-rulings');
+  const dinrega = servers.some((x) => x.name === 'dinrega');
+  return (
+    '\n\nبحث السوابق القضائية (إلزامي عند إعداد مسودة): بين يديك أدوات بحث في قواعد بيانات السوابق القضائية. إذا تبيّن من التصنيف أن المسودة مطلوبة، فابحث قبل صياغتها عن السوابق التي تدعم موقف موكّلنا في المسائل القانونية التي يثيرها المستند، ثم ضمِّن المسودة استشهاداً بها في مواضعها من الحجج. إذا لم تلزم مسودة فلا تبحث.\n' +
+    (sharia
+      ? '- مستند مرتبط بالمحكمة الشرعية ← ابحث في قاعدة قرارات المحاكم الشرعية (sharia_search) بالعربية أو بالعبرية، بكلمات المسألة نفسها، واقرأ القرار كاملاً (sharia_get_ruling) قبل أن تقتبس منه. هذه القاعدة هي المصدر الوحيد لسوابق المحاكم الشرعية.\n'
+      : '') +
+    (dinrega
+      ? '- مستند أمام محكمة شؤون العائلة أو محكمة مدنية أخرى، أو مسألة يحكمها القانون المدني الإسرائيلي ← ابحث في «דין רגע»: بحث واحد عن الأحكام (verdict_search) لكل مسألة قانونية، بالعبرية ومع الوقائع كاملة، ثم اطلب نتائجه برقم البحث إلى أن يكتمل؛ واقرأ الحكم (verdict_lookup) قبل أن تقتبس منه. لنصوص القوانين والأنظمة استعمل law_search.\n'
+      : '') +
+    '- قواعد الاستشهاد: استشهد فقط بما أعادته الأدوات في هذا الطلب (أو بما ورد في <sharia_rulings>)، ولا تذكر أبداً حكماً أو رقم ملف من الذاكرة. اكتب الاستشهاد بالصيغة القانونية المعتادة بلغة المسودة: رقم الملف/القرار كما أعادته الأداة، أسماء الأطراف، المحكمة، وتاريخ الصدور إن وُجد، ثم المبدأ الذي يقرره الحكم وعلاقته بوقائع ملفنا. انسب إلى كل حكم ما ورد فيه فعلاً فقط. لا تضع في المسودة روابط ولا معرّفات داخلية للأدوات.\n' +
+    '- ثلاثة إلى خمسة استشهادات وثيقة الصلة خير من كثيرة ضعيفة. إذا لم تُعد الأدوات شيئاً ذا صلة فلا تستشهد ولا تختلق، واكتب المسودة بالحجج القانونية وحدها.\n' +
+    '- لا تكتب أي نص قبل البحث أو بين عمليات البحث؛ ردّك النصي الوحيد هو كائن التصنيف ثم <draft> بحسب صيغة الإخراج.'
+  );
+}
+
+type Block = { type: string; text?: string; name?: string; server_name?: string; is_error?: boolean };
+
+/** The model's answer: the text written AFTER its last search. */
+export function finalText(content: Block[] | undefined): string {
+  const blocks = content || [];
+  let from = 0;
+  blocks.forEach((b, i) => {
+    if (b.type === 'mcp_tool_use' || b.type === 'mcp_tool_result') from = i + 1;
+  });
+  const tail = blocks.slice(from).filter((b) => b.type === 'text').map((b) => b.text || '').join('');
+  // Nothing after the last search (cut short): fall back to all of the text.
+  return (tail.trim() ? tail : blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('')).trim();
+}
+
+/** How many searches ran, per tool, and how many of them failed. */
+export function researchStats(content: Block[] | undefined): { calls: Record<string, number>; errors: number } {
+  const calls: Record<string, number> = {};
+  let errors = 0;
+  for (const b of content || []) {
+    if (b.type === 'mcp_tool_use' && b.name) calls[b.name] = (calls[b.name] || 0) + 1;
+    if (b.type === 'mcp_tool_result' && b.is_error) errors++;
+  }
+  return { calls, errors };
+}
