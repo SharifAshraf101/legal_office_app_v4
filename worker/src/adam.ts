@@ -36,6 +36,9 @@ type Row = {
   questions?: string | null;
   answers?: string | null;
   note: string | null;
+  /** '' = a full consultation (the lawyer's "שלח לאדם"); 'caselaw' = sent by
+   *  the system for every new reply draft: case-law research only. */
+  mode?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -58,6 +61,7 @@ function view(r: Row, full: boolean) {
     documentId: r.document_id,
     status: r.status,
     title: r.title || '',
+    mode: r.mode || '',
     note: r.note || '',
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -77,6 +81,11 @@ async function ready(db: D1Database) {
     } catch {
       /* already there */
     }
+  }
+  try {
+    await db.prepare('ALTER TABLE adam_jobs ADD COLUMN mode TEXT').run();
+  } catch {
+    /* already there */
   }
   // How many times a run that stopped by itself was put back in the queue.
   try {
@@ -113,8 +122,8 @@ export async function createAdamJob(db: D1Database, body: { package?: Record<str
     .first<Row>();
   if (open) {
     await db
-      .prepare('UPDATE adam_jobs SET package = ?2, title = ?3, updated_at = ?4 WHERE id = ?1')
-      .bind(open.id, json, title, now)
+      .prepare('UPDATE adam_jobs SET package = ?2, title = ?3, updated_at = ?4, mode = ?5 WHERE id = ?1')
+      .bind(open.id, json, title, now, pkg.mode === 'caselaw' ? 'caselaw' : null)
       .run();
     const r = await db.prepare('SELECT * FROM adam_jobs WHERE id = ?1').bind(open.id).first<Row>();
     return { status: 200, body: { job: view(r!, false) } };
@@ -122,12 +131,29 @@ export async function createAdamJob(db: D1Database, body: { package?: Record<str
   const id = 'ADM-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
   await db
     .prepare(
-      "INSERT INTO adam_jobs (id, case_id, document_id, status, title, package, created_at, updated_at) VALUES (?1, ?2, ?3, 'pending', ?4, ?5, ?6, ?6)",
+      "INSERT INTO adam_jobs (id, case_id, document_id, status, title, package, mode, created_at, updated_at) VALUES (?1, ?2, ?3, 'pending', ?4, ?5, ?7, ?6, ?6)",
     )
-    .bind(id, caseId, documentId, title, json, now)
+    .bind(id, caseId, documentId, title, json, now, pkg.mode === 'caselaw' ? 'caselaw' : null)
     .run();
   const r = await db.prepare('SELECT * FROM adam_jobs WHERE id = ?1').bind(id).first<Row>();
   return { status: 200, body: { job: view(r!, false) } };
+}
+
+/** A new reply draft → a request to Adam to research case law and work it
+ *  into the draft. One per document: nothing is sent when the document already
+ *  has a request that is waiting, running or finished. */
+export async function autoCaseLawJob(db: D1Database, pkg: Record<string, unknown>): Promise<string> {
+  const caseId = String(pkg.caseId || '').trim();
+  const documentId = String(pkg.documentId || '').trim();
+  if (!caseId || !documentId) return '';
+  await ready(db);
+  const had = await db
+    .prepare("SELECT id FROM adam_jobs WHERE case_id = ?1 AND document_id = ?2 AND status NOT IN ('cancelled', 'error') LIMIT 1")
+    .bind(caseId, documentId)
+    .first<{ id: string }>();
+  if (had) return '';
+  const r = await createAdamJob(db, { package: { ...pkg, mode: 'caselaw' } });
+  return String((r.body as { job?: { id?: string } } | null)?.job?.id || '');
 }
 
 /** GET /api/adam/jobs?status=&caseId=&documentId=&full=1 — newest first. */
@@ -149,6 +175,12 @@ export async function listAdamJobs(db: D1Database, url: URL): Promise<Res> {
   if (documentId) {
     args.push(documentId);
     where.push(`document_id = ?${args.length}`);
+  }
+  // Adam's own list (offices=all): the system's case-law requests are shown
+  // only to a watcher that knows them (auto=1). An older watcher would run a
+  // full consultation with Yosef and Saeed on each of them.
+  if (url.searchParams.get('offices') === 'all' && url.searchParams.get('auto') !== '1') {
+    where.push("IFNULL(mode, '') != 'caselaw'");
   }
   const full = url.searchParams.get('full') === '1';
   const rs = await db

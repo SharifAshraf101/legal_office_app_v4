@@ -72,7 +72,7 @@ import {
   submitSignature,
 } from './sign';
 import { handleBriefing, handleBriefingArgument } from './briefing';
-import { adamJobHome, applyAdamDraft, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
+import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
 import { officeClearTurns, officeListTurns, officeSaveTurn, portalListTurns, portalSaveTurn } from './botHistory';
 import { handleDocQueue, idsFromFileName, type DocJob, type PipelineCtx } from './docpipeline';
 import { citedKnownDecisions,
@@ -1903,9 +1903,9 @@ async function handleDraft(
   // draft's legal arguments (worker/src/rulings.ts).
   const caseRow = caseSrc
     ? await ctx.db
-        .prepare('SELECT title, title_ar, court, court_ar FROM cases WHERE user_id = ?1 AND upper(source_id) = upper(?2) LIMIT 1')
+        .prepare('SELECT title, title_ar, court, court_ar, case_number FROM cases WHERE user_id = ?1 AND upper(source_id) = upper(?2) LIMIT 1')
         .bind(ctx.tenantId, caseSrc)
-        .first<{ title?: string; title_ar?: string; court?: string; court_ar?: string }>()
+        .first<{ title?: string; title_ar?: string; court?: string; court_ar?: string; case_number?: string }>()
         .catch(() => null)
     : null;
   const caseText = [caseRow?.title, caseRow?.title_ar, caseRow?.court, caseRow?.court_ar, fileName, notes.text, notesContext]
@@ -1919,7 +1919,11 @@ async function handleDraft(
 
   // The office's case-law connectors ("מאגר פסיקה שרעית", "דין רגע"). They are
   // the operator's own accounts, so only the operator's drafts search them.
-  const research = ctx.tenantId === env.USER_ID ? caseLawServers(env) : [];
+  // Searching them from here is paid per token, so it is off unless asked for
+  // (DRAFT_API_RESEARCH=1): the research is Adam's work, on the office's own
+  // Claude subscription — see the request sent to him after the draft is saved.
+  const research =
+    ctx.tenantId === env.USER_ID && env.DRAFT_API_RESEARCH === '1' ? caseLawServers(env) : [];
 
   const systemPrompt =
     'أنت محامٍ خبير في الأحوال الشخصية للمسلمين في إسرائيل، تترافع أمام المحاكم الشرعية ومحاكم شؤون العائلة. مهمتك: قراءة المستند المرفق بالكامل (وهو مستند وارد مثل قرار محكمة أو لائحة دعوى أو طلب من الطرف الآخر) وصياغة مسودة رد قانوني عليه. القالب الحاكم للصياغة والتنسيق وتفاصيل المحامي وبنية الفقرات المرقّمة هو الوثيقة المرجعية التالية، والتزم بها حرفياً كمرجع للأسلوب والشكل:\n\n<skill>\n' +
@@ -2217,10 +2221,54 @@ async function handleDraft(
     }
   }
 
+  // The draft above was written without searching the case-law databases.
+  // Adam does that part — on the lawyer's computer, where "דין רגע" and the
+  // Sharia rulings database are connected to the office's Claude subscription —
+  // and returns the draft with its citations to the "טיוטת אדם" card. The
+  // connectors are the operator's own, so only the operator's drafts are sent.
+  let adamJob = '';
+  if (
+    draftText &&
+    docId &&
+    caseSrc &&
+    ctx.tenantId === env.USER_ID &&
+    env.ADAM_AUTO_CASELAW !== '0' &&
+    !research.length
+  ) {
+    try {
+      const ar = langCode.startsWith('ar');
+      const docRow = await ctx.db
+        .prepare('SELECT title, relative_path FROM documents WHERE user_id = ?1 AND upper(source_id) = ?2 LIMIT 1')
+        .bind(ctx.tenantId, docId)
+        .first<{ title?: string; relative_path?: string }>()
+        .catch(() => null);
+      adamJob = await autoCaseLawJob(ctx.db, {
+        caseId: caseSrc,
+        documentId: docId,
+        docTitle: String(docRow?.title || draft.doc_type || fileName),
+        docFileName: fileName,
+        docLink: String(docRow?.relative_path || ''),
+        language: ar ? 'ar' : 'he',
+        court: String((ar ? caseRow?.court_ar || caseRow?.court : caseRow?.court || caseRow?.court_ar) || ''),
+        caseTitle: String((ar ? caseRow?.title_ar || caseRow?.title : caseRow?.title || caseRow?.title_ar) || ''),
+        caseNumber: String(caseRow?.case_number || ''),
+        clientName,
+        draftTitle: String(draft.title || ''),
+        currentDraft: String(draftText),
+        notes: [notes.text, notesContext].filter(Boolean).join('\n\n').slice(0, 60_000),
+        request: 'בקשה אוטומטית של המערכת: חיזוק טיוטת התגובה בפסיקה. הטיוטה שבשדה currentDraft הוכנה אוטומטית, בלי חיפוש פסיקה. יש לחפש פסיקה רלוונטית בשני המאגרים המחוברים (מאגר הפסיקה השרעית ודין רגע), לשלב אותה בטיוטה במקומות המתאימים בטיעון, ולהחזיר את הטיוטה המלאה עם האזכורים. בלי התייעצות עם יוסף וסעיד.',
+        requestedAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn('[draft] could not send the draft to Adam', e);
+    }
+  }
+
   return json(
     {
       ok: true,
       count,
+      adam_job: adamJob || undefined,
       source_id: sourceId,
       document_source_id: documentSourceId,
       detected_language: draft.detected_language || '',

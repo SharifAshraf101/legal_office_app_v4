@@ -81,11 +81,12 @@ try {
   if (cmd === 'list') {
     // offices=all: the requests of every office using the system; one from
     // another office is marked with that office's name.
-    const { jobs } = await call('GET', '/api/adam/jobs?status=pending&offices=all');
+    const { jobs } = await call('GET', '/api/adam/jobs?status=pending&offices=all&auto=1');
     if (!jobs.length) console.log('No pending requests.');
     for (const j of jobs) {
       const office = j.office ? `\t[משרד אחר: ${j.office.name || j.office.id}]` : '';
-      console.log(`${j.id}\t${j.caseId}\t${j.title}\t${j.createdAt}${office}`);
+      const auto = j.mode === 'caselaw' ? '\t[פסיקה]' : '';
+      console.log(`${j.id}\t${j.caseId}\t${j.title}\t${j.createdAt}${office}${auto}`);
     }
   } else if (cmd === 'take' && id) {
     const { job } = await call('POST', `/api/adam/jobs/${id}/status`, { status: 'working', note: 'אדם קיבל את הבקשה' });

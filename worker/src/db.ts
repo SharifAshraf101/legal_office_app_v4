@@ -39,6 +39,11 @@ export interface Env {
   SHARIA_MCP_TOKEN?: string;
   DINREGA_MCP_URL?: string;  // "דין רגע" — Israeli case law and legislation
   DINREGA_MCP_TOKEN?: string;
+  /** "1": the draft call itself searches the connectors above (paid per token).
+   *  Off by default — the case-law research is Adam's (see ADAM_AUTO_CASELAW). */
+  DRAFT_API_RESEARCH?: string;
+  /** "0": a new reply draft is NOT sent to Adam for case-law research. */
+  ADAM_AUTO_CASELAW?: string;
 
   // ── Multi-tenant control plane (Phase 1) ──────────────────────────────────
   // A SEPARATE D1 that holds ONLY the SaaS registry — accounts + sessions
