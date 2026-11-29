@@ -99,6 +99,16 @@ const TYPE_LABEL: Record<string, string> = {
   deadline: 'מועד אחרון',
 };
 
+/** The kind as the calendar screen names it, leading the heading. */
+const KIND_LABEL: Record<string, string> = {
+  hearing: 'דיון',
+  hearingmeeting: 'דיון',
+  meeting: 'פגישה',
+  reminder: 'תזכורת',
+  task: 'משימה',
+  deadline: 'מועד אחרון',
+};
+
 function eventLines(e: Row, stamp: string): string[] {
   const raw = str(e.date_time);
   const allDay = /^\d{4}-\d{2}-\d{2}$/.test(raw);
@@ -111,7 +121,13 @@ function eventLines(e: Row, stamp: string): string[] {
   // that says nothing about the hearing, so the plain kind stands in for it.
   const rawTitle = str(e.title) || str(e.title_ar);
   const title = !rawTitle || /בינה המלאכותית|\(AI\)/.test(rawTitle) ? (isHearing ? 'דיון' : typeLabel) : rawTitle;
-  const client = str(e.client_name) || str(e.client_name_ar);
+  // A reminder / meeting with no case carries the person's name (a new client
+  // typed by hand) in its description — the calendar screen shows it as the client.
+  const contact =
+    !str(e.case_source_id) && ['reminder', 'meeting'].includes(str(e.type).toLowerCase())
+      ? (str(e.description) || str(e.description_ar)).split(/\r?\n/)[0].slice(0, 60)
+      : '';
+  const client = str(e.client_name) || str(e.client_name_ar) || contact;
   const court = str(e.court) || str(e.court_ar);
   const caseTitle = str(e.case_title) || str(e.case_title_ar);
   // The court's number as typed, without a leading "תיק מס'" and without the
@@ -120,12 +136,19 @@ function eventLines(e: Row, stamp: string): string[] {
     .replace(/^תיק\s*(מס(פר|['׳])?)?\s*[:.]?\s*/, '')
     .replace(/^0+$/, '');
 
-  // The heading, as the office writes its own entries: client, court, case
-  // number, what the hearing is (its kind and the case's subject).
-  let nature = title;
-  if (caseTitle && !nature.includes(caseTitle)) nature = isHearing ? `${nature} – ${caseTitle}` : nature;
-  if (nature.length > 110) nature = nature.slice(0, 107).trimEnd() + '…';
-  const summary = [client, court, caseNumber ? 'תיק ' + caseNumber : '', nature].filter(Boolean).join(', ');
+  // The heading, as the office's own calendar screen shows a line: the kind of
+  // entry first (דיון / פגישה / תזכורת), then client · case · court · number,
+  // and last the entry's own wording when it says more than its kind.
+  const kind = KIND_LABEL[str(e.type).toLowerCase()] || 'מועד';
+  let subject = [kind, typeLabel, 'דיון', 'פגישה', 'דיון/פגישה', 'דיון / פגישה', 'תזכורת'].includes(title)
+    ? ''
+    : title.replace(new RegExp('^' + kind + '\\s*[:\\-–]\\s*'), '');
+  if (caseTitle && subject.includes(caseTitle)) subject = subject === caseTitle ? '' : subject;
+  if (subject.length > 110) subject = subject.slice(0, 107).trimEnd() + '…';
+  const line = [client, caseTitle && !subject.includes(caseTitle) ? caseTitle : '', court, caseNumber, subject]
+    .filter(Boolean)
+    .join(' · ');
+  const summary = line ? kind + ' - ' + line : kind;
   const details = [
     TYPE_LABEL[str(e.type).toLowerCase()] ? 'סוג: ' + TYPE_LABEL[str(e.type).toLowerCase()] : '',
     client ? 'לקוח: ' + client : '',
