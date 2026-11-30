@@ -81,6 +81,7 @@ import { citedKnownDecisions,
   finalText,
   researchStats,
   MCP_BETA, looksSharia, relevantRulings } from './rulings';
+import { knownRepresentedParty, partyRoleRule } from './parties';
 import {
   callAnthropicWithRetry,
   oversizedPdfBody,
@@ -1985,6 +1986,8 @@ async function handleDraft(
         '\n</sharia_rulings>'
       : '') +
     caseLawRule(research) +
+    // Plaintiff or defendant: the draft names each side by its own role.
+    partyRoleRule('ar', clientName, await knownRepresentedParty(ctx, caseSrc)) +
     '\n\n' +
     DRAFT_KIND_RULE +
     '\n\nصُغ (عند الحاجة فقط) المسودة كاملة وفق القالب الحاكم، بلغة المستند نفسها.\n\n' +

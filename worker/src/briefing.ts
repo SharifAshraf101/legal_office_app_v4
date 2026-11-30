@@ -13,6 +13,7 @@ import type { Env } from './db';
 import { callAnthropicWithRetry } from './pdfLimits';
 import type { Ctx } from './tenant';
 import { purgeDismissedEvents } from './dismissed';
+import { knownRepresentedParty, partyRoleRule } from './parties';
 
 const TZ = 'Asia/Jerusalem';
 const ARGUMENT_MODEL = 'claude-sonnet-4-6';
@@ -387,8 +388,14 @@ export async function handleBriefingArgument(
       ? 'أنت مساعد لمحامٍ يستعد لجلسة في المحكمة. اعتماداً فقط على المواد أدناه (مستندات الملف من شاشة الدماغ ومسودات الردود)، اعرض الموقف القانوني في الملف لصالح موكلنا: ادعاءات موكلنا بتوسّع، وادعاءات الطرف الآخر باختصار. اكتب بالعربية فقط.'
       : 'אתה עוזר לעורך דין שמתכונן לדיון בבית המשפט. על סמך החומרים שלהלן בלבד (מסמכי התיק ממסך המוח וטיוטות התשובה), הצג את העמדה המשפטית בתיק לטובת הלקוח שלנו: טענות הלקוח שלנו בהרחבה, וטענות הצד שכנגד בקיצור. כתוב בעברית בלבד.') +
     "\n\nWhich side the office is on: OUR CLIENT is the person registered on the client card linked to this case (name below). Find that name among the parties in the documents — that party is our client, and every other party named there (e.g. the spouse) is the opposing side. From that, decide whether our client is the plaintiff or the defendant. You argue ONLY for our client, never for the other party: write every line from our client's side; a claim of the other side is something to rebut, never to adopt." +
-    '\n\nOutput exactly two sections, each opened by its heading line, and nothing else:\n' +
-    (lang === 'ar' ? '## ادعاءات موكلنا\n## ادعاءات الطرف الآخر' : '## טענות הלקוח שלנו\n## טענות הצד שכנגד') +
+    partyRoleRule('en', clientName, await knownRepresentedParty(ctx, caseId)) +
+    '\n\nOutput exactly two sections, each opened by its heading line, and nothing else. Each heading ends with that side\'s role in the case, in the right gender (e.g. ' +
+    (lang === 'ar' ? '«المدّعية» / «المدّعى عليه»' : '"התובעת" / "הנתבע"') +
+    '), in place of <role>:\n' +
+    (lang === 'ar'
+      ? '## ادعاءات موكلنا — <role>\n## ادعاءات الطرف الآخر — <role>'
+      : '## טענות הלקוח שלנו — <role>\n## טענות הצד שכנגד — <role>') +
+    '\nInside the lines, refer to each side by its role.' +
     '\nSection 1 (our client) — IN DETAIL: 5 to 8 lines, each starting with "• ". Each line is one full argument in two or three sentences: the claim, the fact or document in the materials it rests on, and the legal ground when the materials state one. The strongest first.' +
     '\nSection 2 (the other side) — IN SHORT: 2 to 4 lines, each starting with "• ", one short sentence each: the main claims the other side makes in the documents, stated as its claims, without adopting them.' +
     "\nOnly what the materials support — no invented facts, dates, amounts or rulings. If the materials do not show a side's claims, write one line saying so. No introduction and no closing.\n\n" +
