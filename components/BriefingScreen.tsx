@@ -53,11 +53,11 @@ const L = {
     overdueNote: (n: number) => `${n} משימות פתוחות שמועדן עבר`,
     lastActs: 'פעולות אחרונות בתיק',
     noActs: 'אין פעולות מתועדות בתיק',
-    argue: 'מה ראוי לטעון',
-    reading: 'קורא את טיוטות התיק…',
+    argue: 'העמדה המשפטית בתיק',
+    reading: 'קורא את מסמכי התיק…',
     argError: 'לא ניתן להכין הצעה כרגע.',
     regenerate: 'הכן מחדש',
-    fromDrafts: (n: number) => (n ? `על סמך ${n} טיוטות ממסך המוח` : 'אין טיוטות במסך המוח — על סמך המסמכים'),
+    fromDrafts: (n: number) => (n ? `על סמך מסמכי התיק ו-${n} טיוטות ממסך המוח` : 'על סמך מסמכי התיק ממסך המוח'),
     client: 'לקוח',
     court: 'ערכאה',
     caseNo: 'תיק',
@@ -92,10 +92,10 @@ const L = {
     lastActs: 'آخر الإجراءات في الملف',
     noActs: 'لا توجد إجراءات مسجّلة في الملف',
     argue: 'ما يجدر طرحه أمام المحكمة',
-    reading: 'جارٍ قراءة مسودات الملف…',
+    reading: 'جارٍ قراءة مستندات الملف…',
     argError: 'تعذّر إعداد الاقتراح حالياً.',
     regenerate: 'إعداد من جديد',
-    fromDrafts: (n: number) => (n ? `استناداً إلى ${n} مسودات من شاشة الدماغ` : 'لا توجد مسودات — استناداً إلى المستندات'),
+    fromDrafts: (n: number) => (n ? `استناداً إلى مستندات الملف و${n} مسودات من شاشة الدماغ` : 'استناداً إلى مستندات الملف من شاشة الدماغ'),
     client: 'الموكل',
     court: 'المحكمة',
     caseNo: 'ملف',
@@ -412,9 +412,15 @@ export function BriefingScreen() {
                           <p className="bf-muted">{C.argError}</p>
                         ) : (
                           <div className="bf-argtext">
-                            {(a.text || '').split('\n').map((l, i) => (
-                              <p key={i}>{l}</p>
-                            ))}
+                            {(a.text || '').split('\n').map((l, i) =>
+                              /^#+\s*/.test(l) ? (
+                                <p key={i} className="bf-arghead">
+                                  {l.replace(/^#+\s*/, '')}
+                                </p>
+                              ) : (
+                                <p key={i}>{l}</p>
+                              ),
+                            )}
                           </div>
                         )}
                         <div className="bf-argfoot">{C.fromDrafts(h.drafts)}</div>

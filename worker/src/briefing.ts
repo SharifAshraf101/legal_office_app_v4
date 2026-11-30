@@ -304,8 +304,12 @@ function foreignLetters(text: string, lang: 'he' | 'ar'): number {
 
 /* --------------------------------------------------- what to argue (AI) */
 
+// "briefing_position": the card now holds both sides' claims (our client's at
+// length, the other side's in short). The older table held five lines to
+// argue; a new name, so no day is served the old text.
+const ARG_TABLE = 'briefing_position';
 const ARG_DDL =
-  'CREATE TABLE IF NOT EXISTS briefing_argument (case_source_id TEXT NOT NULL, day TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (case_source_id, day, lang))';
+  'CREATE TABLE IF NOT EXISTS briefing_position (case_source_id TEXT NOT NULL, day TEXT NOT NULL, lang TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (case_source_id, day, lang))';
 
 export async function handleBriefingArgument(
   env: Env,
@@ -322,7 +326,7 @@ export async function handleBriefingArgument(
   await ctx.db.prepare(ARG_DDL).run();
   if (!body.refresh) {
     const hit = await ctx.db
-      .prepare('SELECT text FROM briefing_argument WHERE upper(case_source_id) = upper(?1) AND day = ?2 AND lang = ?3')
+      .prepare('SELECT text FROM ' + ARG_TABLE + ' WHERE upper(case_source_id) = upper(?1) AND day = ?2 AND lang = ?3')
       .bind(caseId, day, lang)
       .first<{ text: string }>();
     if (hit?.text) return { status: 200, body: { text: hit.text, cached: true } };
@@ -347,11 +351,11 @@ export async function handleBriefingArgument(
   const clientName = [...new Set([str(client?.full_name), str(client?.full_name_ar)].filter(Boolean))].join(' / ');
   const [docs, drafts] = await Promise.all([
     many(
-      'SELECT title, title_ar, file_name, date, summary_he, summary_ar FROM documents WHERE user_id = ?1 AND upper(case_source_id) = upper(?2) ORDER BY date DESC, updated_at DESC LIMIT 5',
+      'SELECT title, title_ar, file_name, date, summary_he, summary_ar FROM documents WHERE user_id = ?1 AND upper(case_source_id) = upper(?2) ORDER BY date DESC, updated_at DESC LIMIT 12',
       caseId,
     ),
     many(
-      "SELECT title, title_ar, file_name, draft_orig, draft_he, draft_ar, date, updated_at FROM drafts WHERE user_id = ?1 AND upper(case_source_id) = upper(?2) AND source_id NOT LIKE '%/%' ORDER BY COALESCE(date, updated_at) DESC, updated_at DESC LIMIT 2",
+      "SELECT title, title_ar, file_name, draft_orig, draft_he, draft_ar, date, updated_at FROM drafts WHERE user_id = ?1 AND upper(case_source_id) = upper(?2) AND source_id NOT LIKE '%/%' ORDER BY COALESCE(date, updated_at) DESC, updated_at DESC LIMIT 3",
       caseId,
     ),
   ]);
@@ -364,10 +368,10 @@ export async function handleBriefingArgument(
     `OUR CLIENT (the office represents ONLY this party): ${clientName || 'unknown'}`,
     `CASE:${str(c.case_number)} — ${str(c.title) || str(c.title_ar)} — court: ${str(c.court) || str(c.court_ar)}`,
     str(c.description) || str(c.description_ar) ? `CASE NOTES: ${(str(c.description) || str(c.description_ar)).slice(0, 800)}` : '',
-    'RECENT DOCUMENTS (newest first):',
+    'CASE DOCUMENTS FROM THE BRAIN SCREEN, AS SUMMARISED (newest first):',
     ...docs.map(
       (d) =>
-        `- ${str(d.date).slice(0, 10)} ${str(d.title) || str(d.title_ar) || str(d.file_name)}: ${(str(d.summary_he) || str(d.summary_ar)).slice(0, 700)}`,
+        `- ${str(d.date).slice(0, 10)} ${str(d.title) || str(d.title_ar) || str(d.file_name)}: ${(str(d.summary_he) || str(d.summary_ar)).slice(0, 900)}`,
     ),
     'REPLY DRAFTS FROM THE BRAIN SCREEN (newest first):',
     ...drafts.map(
@@ -380,16 +384,20 @@ export async function handleBriefingArgument(
 
   const prompt =
     (lang === 'ar'
-      ? 'أنت مساعد لمحامٍ يستعد لجلسة في المحكمة. اعتماداً فقط على المواد أدناه (آخر الإجراءات في الملف ومسودات الردود)، اكتب ما يجدر بالمحامي أن يطرحه أمام المحكمة في الجلسة. اكتب بالعربية فقط.'
-      : 'אתה עוזר לעורך דין שמתכונן לדיון בבית המשפט. על סמך החומרים שלהלן בלבד (הפעולות האחרונות בתיק וטיוטות התשובה), כתוב מה ראוי שעורך הדין יטען בפני בית המשפט בדיון. כתוב בעברית בלבד.') +
+      ? 'أنت مساعد لمحامٍ يستعد لجلسة في المحكمة. اعتماداً فقط على المواد أدناه (مستندات الملف من شاشة الدماغ ومسودات الردود)، اعرض الموقف القانوني في الملف لصالح موكلنا: ادعاءات موكلنا بتوسّع، وادعاءات الطرف الآخر باختصار. اكتب بالعربية فقط.'
+      : 'אתה עוזר לעורך דין שמתכונן לדיון בבית המשפט. על סמך החומרים שלהלן בלבד (מסמכי התיק ממסך המוח וטיוטות התשובה), הצג את העמדה המשפטית בתיק לטובת הלקוח שלנו: טענות הלקוח שלנו בהרחבה, וטענות הצד שכנגד בקיצור. כתוב בעברית בלבד.') +
     "\n\nWhich side the office is on: OUR CLIENT is the person registered on the client card linked to this case (name below). Find that name among the parties in the documents — that party is our client, and every other party named there (e.g. the spouse) is the opposing side. From that, decide whether our client is the plaintiff or the defendant. You argue ONLY for our client, never for the other party: write every line from our client's side; a claim of the other side is something to rebut, never to adopt." +
-    '\n\nRules: at most 5 short lines, one argument per line, each starting with "• ". The strongest point first. Only what the materials support — no invented facts, dates, amounts or rulings. No introduction and no closing.\n\n' +
+    '\n\nOutput exactly two sections, each opened by its heading line, and nothing else:\n' +
+    (lang === 'ar' ? '## ادعاءات موكلنا\n## ادعاءات الطرف الآخر' : '## טענות הלקוח שלנו\n## טענות הצד שכנגד') +
+    '\nSection 1 (our client) — IN DETAIL: 5 to 8 lines, each starting with "• ". Each line is one full argument in two or three sentences: the claim, the fact or document in the materials it rests on, and the legal ground when the materials state one. The strongest first.' +
+    '\nSection 2 (the other side) — IN SHORT: 2 to 4 lines, each starting with "• ", one short sentence each: the main claims the other side makes in the documents, stated as its claims, without adopting them.' +
+    "\nOnly what the materials support — no invented facts, dates, amounts or rulings. If the materials do not show a side's claims, write one line saying so. No introduction and no closing.\n\n" +
     material;
 
   const ask = async (messages: Array<{ role: 'user' | 'assistant'; content: string }>) => {
     const call = await callAnthropicWithRetry(
       env.ANTHROPIC_API_KEY || '',
-      JSON.stringify({ model: ARGUMENT_MODEL, max_tokens: 600, messages }),
+      JSON.stringify({ model: ARGUMENT_MODEL, max_tokens: 1800, messages }),
     );
     if (!call.response?.ok) return null;
     const data = (await call.response.json()) as { content?: Array<{ type: string; text?: string }> };
@@ -400,7 +408,7 @@ export async function handleBriefingArgument(
       .split('\n')
       .map((l) => l.trim())
       .filter(Boolean)
-      .slice(0, 5)
+      .slice(0, 16)
       .join('\n');
   };
   const first: Array<{ role: 'user' | 'assistant'; content: string }> = [{ role: 'user', content: prompt }];
@@ -425,7 +433,7 @@ export async function handleBriefingArgument(
   if (!text) return { status: 502, body: { error: 'empty_answer' } };
   await ctx.db
     .prepare(
-      'INSERT OR REPLACE INTO briefing_argument (case_source_id, day, lang, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5)',
+      'INSERT OR REPLACE INTO ' + ARG_TABLE + ' (case_source_id, day, lang, text, created_at) VALUES (?1, ?2, ?3, ?4, ?5)',
     )
     .bind(str(c.source_id), day, lang, text, new Date().toISOString())
     .run();

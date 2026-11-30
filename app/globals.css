@@ -42378,6 +42378,8 @@ html body .content .bf-root.bf-root .bfbox-top h3{margin:0;font-size:14px;font-w
 .bf-regen:hover{background:rgba(42,120,214,.12)}
 .bf-argtext p{margin:0 0 3px;font-size:13px;line-height:1.5;color:var(--bf-ink)}
 .bf-argfoot{font-size:10.5px;color:var(--bf-muted)}
+html body .content .bf-root.bf-root .bf-argtext p.bf-arghead{margin:8px 0 4px;font-weight:900;color:var(--bf-a)!important;-webkit-text-fill-color:var(--bf-a)!important;border-bottom:1px solid var(--bf-a);padding-bottom:2px}
+html body .content .bf-root.bf-root .bf-argtext p.bf-arghead:first-child{margin-top:0}
 .bf-pulse{animation:bfPulse 1.4s ease-in-out infinite}
 @keyframes bfPulse{0%,100%{opacity:.45}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.bf-pulse{animation:none}}
