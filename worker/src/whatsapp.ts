@@ -511,6 +511,24 @@ export async function sendFromOffice(
   const to = String(input.to || '').replace(/\D/g, '');
   if (!to) return { status: 400, body: { error: 'Missing recipient phone number' } };
   const docUrl = input.document?.url && /^https:\/\//.test(input.document.url) ? input.document.url : '';
+  // Outside the 24-hour window (the client's last message to this number) Meta
+  // answers "sent" and then drops the message — so it is not sent at all.
+  try {
+    const last = await db
+      .prepare(
+        "SELECT MAX(timestamp) AS ts FROM whatsapp_messages WHERE direction = 'incoming' AND (client_phone = ?1 OR client_phone = ?2)",
+      )
+      .bind(to, '+' + to)
+      .first<{ ts: number | null }>();
+    if (!(Number(last?.ts) > Date.now() - 24 * 3_600_000 + 5 * 60_000)) {
+      return {
+        status: 409,
+        body: { error: 'The client has not written to the office number in the last 24 hours', code: 'window_closed' },
+      };
+    }
+  } catch {
+    // The log could not be read — send as before.
+  }
   const payload = docUrl
     ? {
         messaging_product: 'whatsapp',

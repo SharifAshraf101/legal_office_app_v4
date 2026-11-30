@@ -265,8 +265,17 @@ export async function POST(req: NextRequest) {
     );
   }
   const isDocument = Boolean(resolvedDocumentUrl);
-  const useSignTemplate =
-    !isDocument && !!signRequest?.link && (await clientWindowOpen(to)) === false;
+  const windowOpen = await clientWindowOpen(to);
+  const useSignTemplate = !isDocument && !!signRequest?.link && windowOpen === false;
+  // Outside the 24-hour window Meta answers "sent" and then drops the message
+  // (error 131047) — the office saw a sent message the client never received.
+  // Such a message is not sent at all, and the office is told why.
+  if (windowOpen === false && !useSignTemplate && !auth.internal) {
+    return NextResponse.json(
+      { error: 'The client has not written to the office number in the last 24 hours', code: 'window_closed' },
+      { status: 409 },
+    );
+  }
   const finalPayload = useSignTemplate
     ? {
         messaging_product: 'whatsapp',

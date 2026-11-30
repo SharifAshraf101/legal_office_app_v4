@@ -196,3 +196,39 @@ export async function portalContext(env: Env, token: string): Promise<{ status: 
     },
   };
 }
+
+/** A document the portal's client may download: the path must be that of a
+ *  document filed under one of the token's own clients or their cases. */
+export async function portalDocumentTarget(
+  env: Env,
+  token: string,
+  relativePath: string,
+): Promise<{ tenantId: string; db: D1Database } | null> {
+  const who = await verifyPortalToken(env, token);
+  if (!who || !relativePath) return null;
+  const db = await tenantDb(env, who.tenantId);
+  if (!db) return null;
+  const all = await db
+    .prepare('SELECT source_id, phone FROM clients WHERE user_id = ?1')
+    .bind(who.tenantId)
+    .all<{ source_id: string; phone: string | null }>();
+  const mine = new Set(
+    (all.results ?? [])
+      .filter((c) => c.phone && normalizePhone(c.phone) === who.phone)
+      .map((c) => String(c.source_id).toUpperCase()),
+  );
+  if (!mine.size) return null;
+  const docs = await db
+    .prepare(
+      `SELECT d.client_source_id AS doc_client, c.client_source_id AS case_client
+         FROM documents d
+         LEFT JOIN cases c ON c.user_id = d.user_id AND upper(c.source_id) = upper(d.case_source_id)
+        WHERE d.user_id = ?1 AND d.relative_path = ?2`,
+    )
+    .bind(who.tenantId, relativePath)
+    .all<{ doc_client: string | null; case_client: string | null }>();
+  const ok = (docs.results ?? []).some(
+    (d) => mine.has(String(d.doc_client || '').toUpperCase()) || mine.has(String(d.case_client || '').toUpperCase()),
+  );
+  return ok ? { tenantId: who.tenantId, db } : null;
+}

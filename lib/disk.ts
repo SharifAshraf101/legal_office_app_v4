@@ -9,6 +9,7 @@
 import type { AppState, Case, Client, Lang } from '@/types';
 import { FILING_ROOT, filingFolderSegments, filingFileName } from './filing';
 import { getOfficeToken } from './officeToken';
+import { getPortalToken } from './cloudflare';
 import {
   dropboxPathForRelative,
   dropboxRawUrl,
@@ -514,14 +515,18 @@ async function fetchFilingBlobViaWorker(
   const token = getOfficeToken();
   if (!base || !relativePath) return null;
   if (/^https?:\/\//i.test(relativePath)) return null;
+  // A client in the bot holds only the signed link, not an office login.
+  const portal = getPortalToken();
   try {
-    const res = await fetch(
-      base + '/api/document?path=' + encodeURIComponent(relativePath),
-      {
-        headers: token ? { Authorization: 'Bearer ' + token } : undefined,
-        cache: 'no-store',
-      },
-    );
+    const res = portal
+      ? await fetch(
+          base + '/api/portal-document?t=' + encodeURIComponent(portal) + '&path=' + encodeURIComponent(relativePath),
+          { cache: 'no-store' },
+        )
+      : await fetch(base + '/api/document?path=' + encodeURIComponent(relativePath), {
+          headers: token ? { Authorization: 'Bearer ' + token } : undefined,
+          cache: 'no-store',
+        });
     if (!res.ok) return null;
     return await res.blob();
   } catch {

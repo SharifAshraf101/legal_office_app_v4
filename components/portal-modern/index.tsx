@@ -29,6 +29,7 @@ import {
   clientDisplayName,
   findClientByPhone,
   normalizePhoneForLinks,
+  whatsappWindowClosedText,
 } from '@/lib/clients';
 import { downloadFilingDocument, openDocumentFromLegalOfficeFolder } from '@/lib/disk';
 import {
@@ -1931,7 +1932,8 @@ function ClientChatScreen({
       // Meta returns { messages: [...] } on a successful send.
       if (!res.ok || !(data && data.messages)) {
         console.error('WhatsApp document send failed:', res.status, data);
-        warn(
+        if (data?.code === 'window_closed') warn(whatsappWindowClosedText('he'), whatsappWindowClosedText('ar'));
+        else warn(
           'המסמך לא הגיע ללקוח. ודא/י שהמסמך שמור ב-Dropbox ונסה/י שוב.',
           'لم يصل المستند إلى الموكل. تأكد من حفظ المستند في دروبوكس وحاول مجددًا.',
         );
@@ -1965,16 +1967,28 @@ function ClientChatScreen({
   const clientRecord = state.clients.find((c) => c.id === client.id);
   const phone = normalizePhoneForLinks(clientRecord?.phone || client.phone || '');
   if (phone) {
+    let failed: '' | 'window' | 'other' = '';
     try {
      // The send route persists the outgoing message to D1 on success.
-     await fetch('/api/whatsapp/send/', {
+     const res = await fetch('/api/whatsapp/send/', {
   method: 'POST',
   // Authenticated route — send the logged-in office's session token.
   headers: { 'Content-Type': 'application/json', ...officeAuthHeader() },
   body: JSON.stringify({ to: phone, message: text }),
 });
+      const data = (await res.json().catch(() => null)) as { messages?: unknown; code?: string } | null;
+      if (!res.ok || !(data && data.messages)) failed = data?.code === 'window_closed' ? 'window' : 'other';
     } catch (e) {
       console.error('WhatsApp send failed:', e);
+      failed = 'other';
+    }
+    // A message that did not go out must not sit in the chat as if it had.
+    if (failed) {
+      const why = failed === 'window' ? whatsappWindowClosedText(lang) : lang === 'ar' ? 'فشل إرسال الرسالة.' : 'שליחת ההודעה נכשלה.';
+      setMessages((prev) => [
+        ...prev.filter((m) => !(m.pending && m.side === 'office' && m.type === 'text' && m.text === text)),
+        { id: Date.now() + 1, side: 'office', type: 'text', text: `⚠️ ${why}\n\n«${text}»`, time: nowHHMM() },
+      ]);
     }
   }
 };

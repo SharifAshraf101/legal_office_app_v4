@@ -59,7 +59,7 @@ import {
   webhookReceive,
   webhookVerify,
 } from './whatsapp';
-import { portalContext, portalLink, verifyPortalToken } from './portal';
+import { portalContext, portalDocumentTarget, portalLink, verifyPortalToken } from './portal';
 import { handleAnalytics } from './analytics';
 import {
   cancelSignRequest,
@@ -237,6 +237,19 @@ export default {
         const r = await portalSaveTurn(env, b as Parameters<typeof portalSaveTurn>[1]);
         return json(r.body, request, env, r.status);
       }
+    }
+    // A client downloading one of their OWN documents from the bot. The client's
+    // device holds only the signed link — no office login — so the office-only
+    // /api/document answered 401 and every download in the bot failed.
+    if (method === 'GET' && path === '/api/portal-document') {
+      const rel = (url.searchParams.get('path') || '').trim();
+      const target = await portalDocumentTarget(env, url.searchParams.get('t') || '', rel);
+      if (!target) return json({ error: 'not_available' }, request, env, 404);
+      return handleDocument(
+        new Request(url.origin + '/api/document?path=' + encodeURIComponent(rel), { headers: request.headers }),
+        env,
+        { tenantId: target.tenantId, db: target.db, mode: 'tenant', billing: operatorBilling() },
+      );
     }
     if (method === 'GET' && path === '/api/portal-verify') {
       const who = await verifyPortalToken(env, url.searchParams.get('t') || '');

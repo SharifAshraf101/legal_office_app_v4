@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
 import { caseName } from '@/lib/cases';
-import { normalizePhoneForLinks } from '@/lib/clients';
+import { normalizePhoneForLinks, whatsappWindowClosedText } from '@/lib/clients';
 import { officeAuthHeader } from '@/lib/officeToken';
 import { portalDefaultMessage, portalLabel } from '@/lib/portal';
 import { PortalBot } from './PortalBot';
@@ -48,6 +48,8 @@ export function PortalCommunication() {
       if (data.messages) {
         setStatus(lang === 'ar' ? '✅ تم الإرسال بنجاح' : '✅ נשלח בהצלחה');
         setMessage('');
+      } else if (data.code === 'window_closed') {
+        setStatus('❌ ' + whatsappWindowClosedText(lang));
       } else {
         setStatus(lang === 'ar' ? '❌ فشل الإرسال' : '❌ שליחה נכשלה');
       }
