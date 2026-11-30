@@ -488,6 +488,7 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
       boxClassName={boxClass}
       hideBackBtn={true}
       hideCloseX={true}
+      fillWorkArea
     >
       {/* Floating action button — appears ONLY on the Case Detail
        *  screen. The icon is the supplied 3D "AI brain" image

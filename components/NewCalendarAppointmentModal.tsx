@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName } from '@/lib/cases';
 import { findConflictingEvent } from '@/lib/calendar';
 import { useConflictConfirm } from '@/hooks/useConflictConfirm';
@@ -42,6 +43,8 @@ export function NewCalendarAppointmentModal() {
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
+  // On a desktop the window fills the work area, like the clients screen.
+  const { overlayRef, boxRef } = useWorkAreaFill(true);
   const confirmConflict = useConflictConfirm();
 
   const nowParts = localDateParts();
@@ -201,6 +204,7 @@ export function NewCalendarAppointmentModal() {
 
   return (
     <div
+      ref={overlayRef}
       className="new-appointment-popup-overlay"
       // No backdrop-click close: this form closes ONLY via the X / cancel /
       // save buttons, so an accidental outside click never discards input.
@@ -217,6 +221,7 @@ export function NewCalendarAppointmentModal() {
       }}
     >
       <div
+        ref={boxRef}
         className={'new-appointment-popup-box modal-box' + (officeMarkup(state.homeStyle) ? ' ne-classic nc-classic na-classic' : '')}
         style={{
           position: 'relative',

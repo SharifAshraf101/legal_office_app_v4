@@ -321,7 +321,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
   };
 
   return (
-    <Modal onClose={close} className={'case-docs-modal' + (officeMarkup(state.homeStyle) ? ' cdm-classic' : '')}>
+    <Modal onClose={close} fillWorkArea className={'case-docs-modal' + (officeMarkup(state.homeStyle) ? ' cdm-classic' : '')}>
       {/* "Classic Design": the office's banner above the same contents. */}
       {officeMarkup(state.homeStyle) && (
         <div className="cdm-banner">

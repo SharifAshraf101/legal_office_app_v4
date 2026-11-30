@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName, clientName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { nextDocumentNumber } from '@/lib/documents';
@@ -143,6 +144,8 @@ export function NewEventModal({
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
+  // On a desktop the window fills the work area, like the clients screen.
+  const { overlayRef, boxRef } = useWorkAreaFill(true);
   const confirmConflict = useConflictConfirm();
 
   const nowParts = localDateParts();
@@ -568,6 +571,7 @@ export function NewEventModal({
   const neClassic = officeMarkup(state.homeStyle);
   return (
     <div
+      ref={overlayRef}
       className={'new-event-popup-overlay' + (neClassic ? ' ne-classic-wrap' : '')}
       // No backdrop-click close: this form closes ONLY via the X / cancel /
       // save buttons, so an accidental outside click never discards input.
@@ -584,6 +588,7 @@ export function NewEventModal({
       }}
     >
       <div
+        ref={boxRef}
         className={'new-event-popup-box modal-box' + (neClassic ? ' ne-classic' + (type === 'document' ? ' nc-classic nd-classic' : '') : '')}
         style={{
           position: 'relative',

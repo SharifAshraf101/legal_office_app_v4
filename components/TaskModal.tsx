@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { caseName, clientName } from '@/lib/cases';
@@ -33,6 +34,8 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
+  // On a desktop the window fills the work area, like the clients screen.
+  const { overlayRef, boxRef } = useWorkAreaFill(true);
   const confirmDelete = useDeleteConfirm();
 
   const existing = (state.tasksArr || []).find((x) => String(x.id) === String(editTaskId));
@@ -151,6 +154,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
 
   return (
     <div
+      ref={overlayRef}
       className="new-task-popup-overlay"
       // No backdrop-click close: this form closes ONLY via the X / cancel /
       // save buttons, so an accidental outside click never discards input.
@@ -167,6 +171,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
       }}
     >
       <div
+        ref={boxRef}
         className={
           'new-task-popup-box modal-box' +
           (existing ? ' edit-screen-box' : '') +

@@ -1,7 +1,7 @@
 'use client';
 
 import { officeMarkup } from '@/lib/contentClass';
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
@@ -32,6 +32,51 @@ export function NewClientModal() {
   const [notes, setNotes] = useState('');
 
   const close = () => modalStack.close(modalStack.topId() ?? 0);
+
+  // On a desktop the window fills the work area — everything below the top
+  // bar and beside the sidebar — instead of floating in the middle of it.
+  const [area, setArea] = useState<{ top: number; left: number; right: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (window.innerWidth <= 1050) return setArea(null);
+      const bar = document.getElementById('topbar')?.getBoundingClientRect();
+      const side = document.getElementById('sidebar')?.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const top = bar && bar.height ? Math.max(0, Math.round(bar.bottom)) : 0;
+      let left = 0;
+      let right = 0;
+      if (side && side.width && side.height > window.innerHeight / 2) {
+        if (side.left > vw / 2) right = Math.max(0, Math.round(vw - side.left));
+        else left = Math.max(0, Math.round(side.right));
+      }
+      setArea({ top, left, right });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  // The designs' own stylesheets cap this window's width with !important
+  // rules; only an inline !important wins over those.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const fill: Record<string, string> = {
+      width: '100%',
+      'max-width': 'none',
+      'min-width': '0',
+      height: '100%',
+      'max-height': 'none',
+      margin: '0',
+      'justify-self': 'stretch',
+      'align-self': 'stretch',
+      'box-sizing': 'border-box',
+    };
+    for (const [k, v] of Object.entries(fill)) {
+      if (area) el.style.setProperty(k, v, 'important');
+      else el.style.removeProperty(k);
+    }
+  }, [area]);
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -88,17 +133,18 @@ export function NewClientModal() {
       // save buttons, so an accidental outside click never discards input.
       style={{
         position: 'fixed',
-        inset: 0,
+        inset: area ? `${area.top}px ${area.right}px 0 ${area.left}px` : 0,
         zIndex: 700,
         display: 'grid',
-        placeItems: 'center',
-        padding: 18,
+        placeItems: area ? 'stretch' : 'center',
+        padding: area ? 0 : 18,
         pointerEvents: 'auto',
         background: 'transparent',
         backdropFilter: 'none',
       }}
     >
       <div
+        ref={boxRef}
         className={'new-client-popup-box modal-box' + (ncClassic ? ' ne-classic nc-classic' : '')}
         style={{
           position: 'relative',
@@ -106,7 +152,7 @@ export function NewClientModal() {
           maxHeight: 'min(88vh, 820px)',
           overflowY: 'auto',
           background: ncClassic ? undefined : '#FDFBF5',
-          borderRadius: 22,
+          borderRadius: area ? 0 : 22,
           padding: ncClassic ? undefined : '60px 22px 22px',
           boxShadow:
             '0 28px 70px rgba(15,23,42,.55), 0 0 0 1px rgba(15,23,42,.08)',

@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { clientDisplayName } from '@/lib/clients';
 import { nextCaseId } from '@/lib/cases';
 import { courtLabel, filterCourts } from '@/lib/courts';
@@ -22,6 +23,8 @@ export function NewCaseModal() {
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
+  // On a desktop the window fills the work area, like the clients screen.
+  const { overlayRef, boxRef } = useWorkAreaFill(true);
 
   const [clientQuery, setClientQuery] = useState('');
   const [selectedClientId, setSelectedClientId] = useState('');
@@ -115,6 +118,7 @@ export function NewCaseModal() {
   const nkClassic = officeMarkup(state.homeStyle);
   return (
     <div
+      ref={overlayRef}
       className="new-case-popup-overlay"
       // No backdrop-click close: this form closes ONLY via the X / cancel /
       // save buttons, so an accidental outside click never discards input.
@@ -131,6 +135,7 @@ export function NewCaseModal() {
       }}
     >
       <div
+        ref={boxRef}
         className={'new-case-popup-box modal-box' + (nkClassic ? ' ne-classic nc-classic nk-classic' : '')}
         style={{
           position: 'relative',

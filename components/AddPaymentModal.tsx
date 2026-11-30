@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { defaultPaymentDescription, nextPaymentId } from '@/lib/finance';
@@ -21,6 +22,8 @@ export function AddPaymentModal() {
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
+  // On a desktop the window fills the work area, like the clients screen.
+  const { overlayRef, boxRef } = useWorkAreaFill(true);
 
   const c = state.casesArr.find((x) => x.id === state.selectedFinanceCaseId);
   const close = () => modalStack.close(modalStack.topId() ?? 0);
@@ -69,6 +72,7 @@ export function AddPaymentModal() {
 
   return (
     <div
+      ref={overlayRef}
       className="new-payment-popup-overlay"
       // No backdrop-click close: this form closes ONLY via the X / cancel /
       // save buttons, so an accidental outside click never discards input.
@@ -85,6 +89,7 @@ export function AddPaymentModal() {
       }}
     >
       <div
+        ref={boxRef}
         className={'new-payment-popup-box modal-box' + (officeMarkup(state.homeStyle) ? ' ne-classic nc-classic np-classic' : '')}
         style={{
           position: 'relative',

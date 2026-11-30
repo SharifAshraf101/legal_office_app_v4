@@ -235,6 +235,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
         boxClassName={boxClassName + ' kd-box'}
         hideBackBtn={true}
         hideCloseX={true}
+        fillWorkArea
       >
         <div className="kd-top">
           <button type="button" className="kd-back" aria-label={ar ? 'رجوع' : 'חזרה'} title={ar ? 'رجوع' : 'חזרה'} onClick={close}>
@@ -348,6 +349,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
       boxClassName={boxClassName}
       hideBackBtn={true}
       hideCloseX={true}
+      fillWorkArea
     >
 
       {/* Sticky header: back button + X close + title stay

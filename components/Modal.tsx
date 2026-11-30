@@ -3,6 +3,7 @@
 import { useCallback, type MouseEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
 import { useBackHandler } from '@/hooks/useBackHandler';
+import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 
 /**
  * Modal primitive. Recreates the markup of the source's `modal(html)`
@@ -33,6 +34,8 @@ export interface ModalProps {
   hideCloseX?: boolean;
   /** Hide the back-arrow (mostly used on desktop). */
   hideBackBtn?: boolean;
+  /** On a desktop, fill the work area (below the top bar, beside the sidebar). */
+  fillWorkArea?: boolean;
 }
 
 export function Modal({
@@ -42,7 +45,9 @@ export function Modal({
   children,
   hideCloseX = false,
   hideBackBtn = false,
+  fillWorkArea = false,
 }: ModalProps) {
+  const { overlayRef, boxRef } = useWorkAreaFill(fillWorkArea);
   const { lang } = useT();
   // The phone's BACK button closes this modal, like the app's own back.
   useBackHandler(true, onClose);
@@ -60,11 +65,12 @@ export function Modal({
 
   return (
     <div
+      ref={overlayRef}
       className={'modal ls ' + className}
       onClick={onBackdropClick}
       data-legal-secondary="true"
     >
-      <div className={'modal-box ' + boxClassName}>
+      <div ref={boxRef} className={'modal-box ' + boxClassName}>
         {!hideCloseX && (
           <button
             type="button"
