@@ -58,7 +58,7 @@ import {
 import { useBotHistoryPull, useBotHistoryVersion } from '@/lib/botHistorySync';
 import { caseName } from '@/lib/cases';
 import { formatDMY } from '@/lib/dates';
-import { officeAuthHeader } from '@/lib/officeToken';
+import { isOperatorOffice, officeAuthHeader } from '@/lib/officeToken';
 import { getPortalOffice, getPortalToken } from '@/lib/cloudflare';
 import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useBackHandler } from '@/hooks/useBackHandler';
@@ -1028,6 +1028,10 @@ function HubScreen({
  * lawyer view). Picking one routes into the corresponding flow;
  * back from any of those flows returns here.
  * ────────────────────────────────────────────────────────── */
+/** The operator office's shared WhatsApp number (not stored per office). */
+const OPERATOR_WA_NUMBER = '+972 54-897-2289';
+const WA_NUMBER_KEY = 'office_wa_number_v1';
+
 function ChooserScreen({
   onPickWhatsApp,
   onPickBot,
@@ -1041,7 +1045,45 @@ function ChooserScreen({
   const { state: appState } = useAppState();
   // Phones: the gateway fills exactly one screen (shrunk if needed), no scroll.
   const cpRef = useRef<HTMLDivElement>(null);
-  useFitToScreen(cpRef, `${appState.homeStyle}|${lang}|${waEnabled}`);
+  // The office's WhatsApp number, shown under the card's name: the number the
+  // office connected (Worker), or the operator office's own shared number.
+  const [waNumber, setWaNumber] = useState('');
+  useEffect(() => {
+    let alive = true;
+    try {
+      setWaNumber(localStorage.getItem(WA_NUMBER_KEY) || (isOperatorOffice() ? OPERATOR_WA_NUMBER : ''));
+    } catch {
+      /* no storage */
+    }
+    void (async () => {
+      let num = '';
+      let answered = false;
+      try {
+        const res = await fetch((process.env.NEXT_PUBLIC_WORKER_URL || '') + '/api/whatsapp-config', {
+          headers: officeAuthHeader(),
+          cache: 'no-store',
+        });
+        answered = res.ok;
+        if (res.ok) num = String(((await res.json()) as { display_phone?: string | null }).display_phone || '');
+      } catch {
+        /* offline — keep what is shown */
+      }
+      if (!num && isOperatorOffice()) num = OPERATOR_WA_NUMBER;
+      // No answer and no number: keep what is shown. An answer with no number
+      // (an office that has not connected one) clears a number left by another office.
+      if (!alive || (!num && !answered)) return;
+      setWaNumber(num);
+      try {
+        localStorage.setItem(WA_NUMBER_KEY, num);
+      } catch {
+        /* no storage */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useFitToScreen(cpRef, `${appState.homeStyle}|${lang}|${waEnabled}|${waNumber}`);
 
   // "Classic Design" (Settings → home style = classic): the same two choices
   // with the same handlers, as two glowing glass cards on the office's
@@ -1112,6 +1154,11 @@ function ChooserScreen({
           <button type="button" className="cp-choice cp-wa" onClick={onPickWhatsApp}>
             <i className="fab fa-whatsapp cp-choice-fa" aria-hidden />
             <b>WhatsApp</b>
+            {waNumber && (
+              <span className="cp-choice-text cp-wa-num" dir="ltr" style={{ fontWeight: 800, letterSpacing: '.02em' }}>
+                {waNumber}
+              </span>
+            )}
             <span className="cp-choice-text">{C.waSub}</span>
             <span className="cp-go" aria-hidden>
               <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
