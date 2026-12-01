@@ -43085,7 +43085,7 @@ html body #content.content .kx-root.kx-root .kx-cols span{font-size:clamp(14px,1
 .kx-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 0 4px;scrollbar-width:thin;scrollbar-color:rgba(224,168,74,.5) transparent}
 html body #content.content .kx-root .kx-line{min-height:52px;padding-block:3px;cursor:pointer;border-radius:14px;border:1px solid transparent;border-bottom:1px solid rgba(255,255,255,.08);transition:background .15s,border-color .15s,box-shadow .15s}
 html body #content.content .kx-root .kx-line:hover,html body #content.content .kx-root .kx-line:focus-visible{outline:0;background:linear-gradient(180deg,rgba(160,120,50,.85),rgba(110,80,30,.85));border-color:rgba(246,210,138,.95);box-shadow:0 0 16px rgba(246,190,90,.4)}
-html body #content.content .kx-root.kx-root .kx-c-num{font-size:clamp(15px,1.25vw,20px)!important;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff!important;text-align:start;unicode-bidi:isolate}
+html body #content.content .kx-root.kx-root .kx-c-num{font-size:clamp(15px,1.25vw,20px)!important;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff!important;text-align:right;unicode-bidi:isolate}
 .kx-c-name{display:flex;flex-direction:column;min-width:0}
 html body #content.content .kx-root.kx-root .kx-c-name b{font-size:clamp(16px,1.35vw,21px)!important;font-weight:800;color:#fff!important;-webkit-text-fill-color:#fff!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #content.content .kx-root.kx-root .kx-c-name small,html body #content.content .kx-root.kx-root .kx-c-name bdi{font-size:clamp(12px,.95vw,14.5px)!important;color:#cbd5e1!important;-webkit-text-fill-color:#cbd5e1!important;font-weight:600}
@@ -44860,7 +44860,7 @@ html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-hero-fa i{font-
 html body #content.content .kx-root.kx-cases:not(.kx-modern) :is(.kx-cols,.kx-line){grid-template-columns:48px minmax(96px,.7fr) minmax(0,1.7fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(90px,.6fr)}
 html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-cols::before{content:""}
 html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-line::before{content:"\f07c";font-family:"Font Awesome 6 Free";font-weight:400;font-size:17px;color:#fff;display:grid;place-items:center;width:44px;height:30px;border-radius:9px;background:linear-gradient(180deg,#1e5aa8,#123e7a);border:1px solid rgba(147,197,253,.6)}
-html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-c-num{text-align:start}
+html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-c-num{text-align:right}
 html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-frame{border-color:rgba(96,165,250,.85)!important;box-shadow:0 0 24px rgba(56,189,248,.35)!important}
 html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-stat{border-width:2px;border-radius:20px}
 html body #content.content .kx-root.kx-cases:not(.kx-modern) .kx-t-open{--kx-c:#3b82f6}
@@ -46554,4 +46554,26 @@ html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#ua1
 html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#ua1):not(#ua2):not(#ua3):not(#ua4):not(#ua5):not(#ua6) .modal.ug-classic .ug-txt{flex-basis:100%!important;gap:5px!important}
 html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#ua1):not(#ua2):not(#ua3):not(#ua4):not(#ua5):not(#ua6) .modal.ug-classic .ug-title b{font-size:16.5px!important}
 html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#ua1):not(#ua2):not(#ua3):not(#ua4):not(#ua5):not(#ua6) .modal.ug-classic .ug-meta{font-size:13.5px!important}
+}
+
+/* Home figures: a small second figure beside the main number ("closed cases"
+ * in the active-cases tile) - opposite the number on a desktop, under it on a phone. */
+html body #content .cd-root.cd-root .cd-fig{position:relative}
+html body #content .cd-root.cd-root .cd-fig-note,html body #content .ch-stat .cd-fig-note{display:block;font-size:clamp(11.5px,.9vw,14px)!important;font-weight:700;line-height:1.2;white-space:nowrap;color:#cbd5e1!important;-webkit-text-fill-color:#cbd5e1!important}
+html body #content .cd-root.cd-root.cd-modern .cd-fig-note{color:var(--m-mute,#5b6577)!important;-webkit-text-fill-color:var(--m-mute,#5b6577)!important}
+@media (min-width:1051px){
+  html body #content .cd-root.cd-root .cd-fig-note{position:absolute;inset-inline-end:22px;bottom:16px}
+}
+
+/* Tasks: a done task's actual completion day, under its due date. */
+html body #content .tx-c-due{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+html body #content.content .tx-done-at.tx-done-at.tx-done-at,html body .tx-done-at.tx-done-at.tx-done-at{display:block;font-size:12px!important;font-weight:700;line-height:1.2;white-space:nowrap;color:#15803d!important;-webkit-text-fill-color:#15803d!important}
+
+/* Home: the "useful forms" chip - the shape of the upcoming-dates chip, in green. */
+html body #content .cd-root.cd-root .cd-chip.cd-chip-green{background:linear-gradient(180deg,#1f8a4c,#166534)!important;border:1.5px solid #4ade80!important;box-shadow:0 0 14px rgba(74,222,128,.28),0 6px 16px rgba(0,0,0,.35)}
+html body #content .cd-root.cd-root.cd-root .cd-chip.cd-chip-green :is(span,i){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #content .cd-root.cd-root.cd-modern .cd-chip.cd-chip-green{background:#dcf5e3!important;border:1px solid #9fd8ae!important;box-shadow:0 3px 10px rgba(22,34,59,.06)}
+html body #content .cd-root.cd-root.cd-root.cd-modern .cd-chip.cd-chip-green :is(span,i){color:#166534!important;-webkit-text-fill-color:#166534!important}
+@media (max-width:899px){
+  html body #content .cd-root .cd-chip.cd-chip-green{grid-column:1 / -1}
 }

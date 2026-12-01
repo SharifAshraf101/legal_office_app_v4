@@ -4,8 +4,11 @@ import { useMemo, useRef } from 'react';
 import { useFitToScreen } from '@/hooks/useFitToScreen';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
+import { calendarDateValue } from '@/lib/dates';
 import { financeCaseBalance } from '@/lib/finance';
+import { requestTaskQuickFilter } from '@/lib/tasks';
 import { UpcomingAgendaModal } from './UpcomingAgendaModal';
+import { UsefulFormsModal, usefulFormsLabel } from './UsefulFormsModal';
 
 /**
  * Home page — "Classic Design" (Settings → home style = classic).
@@ -38,7 +41,8 @@ const TXT = {
     upcomingSub: 'הדיונים והמועדים הבאים',
     activeCases: 'תיקים פעילים',
     clients: 'לקוחות',
-    openFiles: 'תיקים פתוחים',
+    todayEvents: 'אירועים היום',
+    openTasks: 'משימות פתוחות',
     closedFiles: 'תיקים סגורים',
     collected: (month: string) => 'נגבה ב' + month,
     debt: 'חובות (לגבייה)',
@@ -61,8 +65,9 @@ const TXT = {
     upcomingSub: 'الجلسات والمواعيد القادمة',
     activeCases: 'القضايا النشطة',
     clients: 'الموكلون',
-    openFiles: 'الملفات المفتوحة',
-    closedFiles: 'الملفات المغلقة',
+    todayEvents: 'أحداث اليوم',
+    openTasks: 'مهام مفتوحة',
+    closedFiles: 'ملفات مغلقة',
     collected: (month: string) => 'مقبوضات ' + month,
     debt: 'الديون (مستحقات)',
     desc: {
@@ -97,6 +102,13 @@ export function ClassicHome({
   const T = TXT[lang === 'ar' ? 'ar' : 'he'];
   const go = (tab: string) => dispatch({ type: 'SET_TAB', tab });
   const openUpcoming = () => modalStack.open(<UpcomingAgendaModal />);
+  const openForms = () => modalStack.open(<UsefulFormsModal />);
+  /** Today's events: the calendar, on today, in the day view. */
+  const openToday = () => {
+    dispatch({ type: 'SET_CALENDAR_VIEW', view: 'day' });
+    dispatch({ type: 'SET_CALENDAR_FOCUS', date: new Date() });
+    go('calendar');
+  };
 
   // "2026-11" in Israel time: the month the collected figure covers.
   const thisMonth = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit' })
@@ -106,16 +118,28 @@ export function ClassicHome({
   const figures = useMemo(() => {
     const status = (s: unknown) => String(s || 'active').toLowerCase();
     const activeCases = state.casesArr.filter((c) => status(c.status) === 'active').length;
-    const openFiles = state.casesArr.filter((c) => ['active', 'pending'].includes(status(c.status))).length;
-    const closedFiles = state.casesArr.length - openFiles;
+    // Closed: every case that is neither active nor pending.
+    const closedFiles = state.casesArr.filter((c) => !['active', 'pending'].includes(status(c.status))).length;
+    // Today's calendar events (Israel date): meetings and hearings only —
+    // reminders, tasks and filing deadlines are not counted.
+    const today = calendarDateValue(new Date());
+    const todayIds = new Set<string>();
+    state.eventsList.forEach((e, i) => {
+      if (!['hearing', 'hearingmeeting', 'meeting'].includes(String(e.type || '').toLowerCase())) return;
+      const d = new Date(e.dateTime);
+      if (!isNaN(d.getTime()) && calendarDateValue(d) === today) todayIds.add(String(e.id || 'i' + i));
+    });
+    const todayEvents = todayIds.size;
+    // Same count as the Tasks screen: every task not marked done.
+    const openTasks = (state.tasksArr || []).filter((x) => x.status !== 'done').length;
     // Collected THIS calendar month (Israel time) — starts again from zero on
     // the 1st. The all-time and per-month figures are on the Analytics screen.
     const collected = state.finances
       .filter((f) => f.paid !== false && String(f.date || '').slice(0, 7) === thisMonth)
       .reduce((s, f) => s + (Number(f.amount) || 0), 0);
     const debt = state.casesArr.reduce((s, c) => s + financeCaseBalance(c, state.finances), 0);
-    return { activeCases, clients: state.clients.length, openFiles, closedFiles, collected, debt };
-  }, [state.casesArr, state.finances, state.clients, thisMonth]);
+    return { activeCases, clients: state.clients.length, closedFiles, todayEvents, openTasks, collected, debt };
+  }, [state.casesArr, state.finances, state.clients, state.tasksArr, state.eventsList, thisMonth]);
 
   const loc = lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL';
   const money = (n: number) => '₪ ' + new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(Math.round(n));
@@ -125,10 +149,10 @@ export function ClassicHome({
 
   const monthName = new Intl.DateTimeFormat(loc, { month: 'long', timeZone: 'Asia/Jerusalem' }).format(now);
   const stats = [
-    { k: 'active', label: T.activeCases, v: String(figures.activeCases), fa: 'fa-gavel', tone: 'red', act: () => go('cases') },
+    { k: 'active', label: T.activeCases, v: String(figures.activeCases), fa: 'fa-gavel', tone: 'red', act: () => go('cases'), note: T.closedFiles + ': ' + figures.closedFiles },
     { k: 'clients', label: T.clients, v: String(figures.clients), fa: 'fa-users', tone: 'green', act: () => go('contacts') },
-    { k: 'open', label: T.openFiles, v: String(figures.openFiles), fa: 'fa-folder-open', tone: 'blue', act: () => go('cases') },
-    { k: 'closed', label: T.closedFiles, v: String(figures.closedFiles), fa: 'fa-square-check', tone: 'violet', act: () => go('cases') },
+    { k: 'open', label: T.todayEvents, v: String(figures.todayEvents), fa: 'fa-calendar-day', tone: 'blue', act: openToday },
+    { k: 'closed', label: T.openTasks, v: String(figures.openTasks), fa: 'fa-square-check', tone: 'violet', act: () => { requestTaskQuickFilter('open'); go('tasks'); } },
     { k: 'collected', label: T.collected(monthName), v: money(figures.collected), fa: 'fa-coins', tone: 'mint', act: () => go('analytics') },
     { k: 'debt', label: T.debt, v: money(figures.debt), fa: 'fa-database', tone: 'peach', act: () => go('analytics') },
   ];
@@ -202,6 +226,10 @@ export function ClassicHome({
               <span>{D.upcoming}</span>
             </button>
           )}
+          <button type="button" className="cd-chip cd-chip-green" onClick={openForms}>
+            <i className="far fa-file-lines" aria-hidden />
+            <span>{usefulFormsLabel(lang)}</span>
+          </button>
           {portalCard && unseenWa > 0 && (
             <button type="button" className="cd-chip cd-chip-wa" onClick={() => go('portal')}>
               <i className="fas fa-bell" aria-hidden />
@@ -221,6 +249,7 @@ export function ClassicHome({
                 </span>
               </span>
               <b>{st.v}</b>
+              {'note' in st && st.note ? <small className="cd-fig-note">{st.note}</small> : null}
             </button>
           ))}
         </div>
@@ -332,6 +361,7 @@ export function ClassicHome({
             <span className="ch-stat-text">
               <span className="ch-stat-label">{s.label}</span>
               <b>{s.v}</b>
+              {'note' in s && s.note ? <small className="cd-fig-note">{s.note}</small> : null}
             </span>
             <span className="ch-stat-fa">
               <i className={'fas ' + s.fa} aria-hidden />

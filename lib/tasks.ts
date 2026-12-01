@@ -309,6 +309,18 @@ export function removeTaskEverywhere(
 
 export type TaskQuickFilter = 'all' | 'today' | 'overdue' | 'urgent' | 'open' | 'done';
 
+// A filter another screen asks the Tasks screen to open with (the home page's
+// "open tasks" figure). Read once, when the Tasks screen opens.
+let requestedQuickFilter: TaskQuickFilter | null = null;
+export function requestTaskQuickFilter(filter: TaskQuickFilter): void {
+  requestedQuickFilter = filter;
+}
+export function takeRequestedTaskQuickFilter(): TaskQuickFilter | null {
+  const f = requestedQuickFilter;
+  requestedQuickFilter = null;
+  return f;
+}
+
 function taskDateOnly(value: string | undefined): Date | null {
   if (!value) return null;
   const d = new Date(String(value).slice(0, 10) + 'T00:00:00');

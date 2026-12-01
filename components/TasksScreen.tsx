@@ -2,6 +2,7 @@
 
 import { officeMarkup } from '@/lib/contentClass';
 import { useMemo, useState } from 'react';
+import { formatDMY } from '@/lib/dates';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
@@ -25,6 +26,7 @@ import {
   taskStatusLabel,
   taskText,
   tasksLabel,
+  takeRequestedTaskQuickFilter,
   type TaskQuickFilter,
 } from '@/lib/tasks';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
@@ -46,7 +48,7 @@ export function TasksScreen() {
   const modalStack = useModalStack();
   const confirmDelete = useDeleteConfirm();
   const [query, setQuery] = useState('');
-  const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>('all');
+  const [quickFilter, setQuickFilter] = useState<TaskQuickFilter>(() => takeRequestedTaskQuickFilter() || 'all');
 
   const counts = useMemo(
     () => taskFilterCounts(state.tasksArr || []),
@@ -57,6 +59,15 @@ export function TasksScreen() {
     const base = sortedTasks(state.tasksArr || []).filter((x) =>
       taskMatchesQuickFilter(x, quickFilter),
     );
+    // "Done": by the due date shown in the table, latest first down to the
+    // earliest; a task with no due date goes to the end.
+    if (quickFilter === 'done') {
+      const when = (x: Task) => {
+        const ms = new Date(x.dueDate || '').getTime();
+        return isNaN(ms) ? -8.64e15 : ms;
+      };
+      base.sort((a, b) => when(b) - when(a));
+    }
     const q = query.trim().toLowerCase();
     if (!q) return base;
     return base.filter((x) =>
@@ -65,6 +76,19 @@ export function TasksScreen() {
         .includes(q),
     );
   }, [state.tasksArr, state.casesArr, state.clients, query, lang, quickFilter]);
+
+  /** A done task's actual completion day, shown beside its due date — the due
+   *  date is the deadline, so a task closed early would otherwise look odd. */
+  const doneNote = (task: Task) => {
+    if (task.status !== 'done' || !task.doneAt) return null;
+    const d = new Date(task.doneAt);
+    if (isNaN(d.getTime())) return null;
+    return (
+      <small className="tx-done-at">
+        {(lang === 'ar' ? 'نُفّذت: ' : 'בוצעה: ') + formatDMY(d)}
+      </small>
+    );
+  };
 
   const openCount = (state.tasksArr || []).filter((x) => x.status !== 'done').length;
   const placeholder = taskText(
@@ -213,7 +237,10 @@ export function TasksScreen() {
                   <span className="kx-c tx-c-mid">{caseName(c, lang) || '—'}</span>
                   <span className="kx-c tx-c-mid tx-c-who">{clientDisplayName(cl, lang) || '—'}</span>
                   <span className="kx-c tx-c-mid"><bdi>{c.caseNumber || '—'}</bdi></span>
-                  <span className="kx-c tx-c-mid tx-c-due">{due.text}</span>
+                  <span className="kx-c tx-c-mid tx-c-due">
+                    <span>{due.text}</span>
+                    {doneNote(task)}
+                  </span>
                   <span className="kx-c kx-c-n">
                     <span className={'tx-lbl ' + sCls(task.status)}>{taskStatusLabel(task.status, lang)}</span>
                   </span>
@@ -358,7 +385,10 @@ export function TasksScreen() {
                       <div className="row-title">{c.caseNumber || '-'}</div>
                       <div className="sub">{caseName(c, lang) || ''}</div>
                     </td>
-                    <td>{due.text}</td>
+                    <td>
+                      {due.text}
+                      {doneNote(task)}
+                    </td>
                     <td>
                       <span className={'task-status-badge ' + taskStatusClass(task.status)}>
                         {taskStatusLabel(task.status, lang)}
@@ -458,7 +488,10 @@ export function TasksScreen() {
                       <span className="task-mobile-due-label-v135">
                         {taskText('מועד אחרון: ', 'الموعد النهائي: ', lang)}
                       </span>
-                      <span className="task-mobile-due-value-v135">{due.text}</span>
+                      <span className="task-mobile-due-value-v135">
+                        {due.text}
+                        {doneNote(task)}
+                      </span>
                     </div>
                   )}
                   {task.notes && (

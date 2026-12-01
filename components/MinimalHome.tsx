@@ -5,6 +5,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useFitToScreen } from '@/hooks/useFitToScreen';
 import { UpcomingAgendaModal } from './UpcomingAgendaModal';
+import { UsefulFormsModal, usefulFormsLabel } from './UsefulFormsModal';
 
 /**
  * Home page — "Minimalist Design" (Settings → home style = minimalist).
@@ -138,6 +139,11 @@ export function MinimalHome({
             <i className="fas fa-arrow-left mn-arrow" aria-hidden />
           </button>
         )}
+        <button type="button" className="mn-link" onClick={() => modalStack.open(<UsefulFormsModal />)}>
+          <i className="far fa-file-lines" aria-hidden />
+          <span>{usefulFormsLabel(lang)}</span>
+          <i className="fas fa-arrow-left mn-arrow" aria-hidden />
+        </button>
         <button type="button" className="mn-link" onClick={() => go('analytics')}>
           <i className="fas fa-chart-line" aria-hidden />
           <span>{T.analytics}</span>
