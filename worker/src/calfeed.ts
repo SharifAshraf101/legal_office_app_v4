@@ -109,7 +109,14 @@ const KIND_LABEL: Record<string, string> = {
   deadline: 'מועד אחרון',
 };
 
-function eventLines(e: Row, stamp: string): string[] {
+/** Text with a line through every letter (a combining stroke): a calendar
+ *  service shows plain text only, so this is how a heading is struck through. */
+const struck = (s: string) => [...s].map((ch) => (ch === ' ' ? ch : ch + '̶')).join('');
+
+function eventLines(row: Row, stamp: string): string[] {
+  // "Postponed" travels as a suffix of the stored type (lib/cloudflare.ts).
+  const postponed = /:postponed$/.test(str(row.type));
+  const e: Row = postponed ? { ...row, type: str(row.type).replace(/:postponed$/, '') } : row;
   const raw = str(e.date_time);
   const allDay = /^\d{4}-\d{2}-\d{2}$/.test(raw);
   const start = new Date(allDay ? raw + 'T00:00:00Z' : raw);
@@ -148,8 +155,11 @@ function eventLines(e: Row, stamp: string): string[] {
   const line = [client, caseTitle && !subject.includes(caseTitle) ? caseTitle : '', court, caseNumber, subject]
     .filter(Boolean)
     .join(' · ');
-  const summary = line ? kind + ' - ' + line : kind;
+  const plainSummary = line ? kind + ' - ' + line : kind;
+  // A postponed hearing: marked in red and struck through, as on the office's screen.
+  const summary = postponed ? '❌ נדחה - ' + struck(plainSummary) : plainSummary;
   const details = [
+    postponed ? 'הדיון נדחה (סומן במערכת המשרד).' : '',
     TYPE_LABEL[str(e.type).toLowerCase()] ? 'סוג: ' + TYPE_LABEL[str(e.type).toLowerCase()] : '',
     client ? 'לקוח: ' + client : '',
     caseTitle ? 'תיק: ' + caseTitle : '',
