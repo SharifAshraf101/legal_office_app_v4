@@ -46740,3 +46740,10 @@ html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1
  * behind the tiles. */
 html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col,html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col > .detail-grid,html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col .case-detail-mobile-fields-v220{background:none !important;background-color:transparent !important;border:0 !important;box-shadow:none !important}
 html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col > .detail-grid{padding:0 !important}
+
+/* Search screen (modern design): no empty bands - above the title, between the
+ * title and its subtitle, and inside the search card around the box and the tabs. */
+html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-hero{margin-top:0 !important}
+html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-hero-text{gap:0 !important}
+html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-h{line-height:1.15 !important}
+html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-card{padding-top:10px !important;padding-bottom:10px !important;gap:10px !important}
