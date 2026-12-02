@@ -210,7 +210,7 @@ export function CaseContextMenu({
       </div>
       <div className="ccm-row">
         <span className="ccm-label">{L.hearing}</span>
-        <span className="ccm-value" dir="ltr">{nextHearing ? formatDMYTime(new Date(nextHearing.dateTime)) : L.none}</span>
+        <span className="ccm-value" dir="ltr" data-postponed={nextHearing?.postponed ? '1' : undefined}>{nextHearing ? formatDMYTime(new Date(nextHearing.dateTime)) : L.none}</span>
       </div>
 
       <div className="ccm-sep" />

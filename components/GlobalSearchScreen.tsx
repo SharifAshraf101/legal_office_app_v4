@@ -352,12 +352,12 @@ export function GlobalSearchScreen() {
                     key={e.id}
                     fa={<i className="fas fa-calendar-check" />}
                     main={
-                      <>
+                      <span data-postponed={e.postponed ? '1' : undefined}>
                         {reminderDisplayTitle(ar ? e.titleAr || e.title : e.title || e.titleAr) || '-'}
                         {eventWho(e) && <span className="gx-who"> · {eventWho(e)}</span>}
-                      </>
+                      </span>
                     }
-                    meta={<span className="gx-when">{eventWhen(e.dateTime)}</span>}
+                    meta={<span className="gx-when" data-postponed={e.postponed ? '1' : undefined}>{eventWhen(e.dateTime)}</span>}
                     onOpen={() => modalStack.open(<CalendarEventDetail source="event" id={e.id} />)}
                   />
                 ))}
@@ -512,7 +512,7 @@ export function GlobalSearchScreen() {
                   <div className="avatar">
                     <i className="fas fa-calendar-check" />
                   </div>
-                  <div>
+                  <div data-postponed={e.postponed ? '1' : undefined}>
                     <div className="row-title">
                       {reminderDisplayTitle(lang === 'ar' ? e.titleAr || e.title : e.title || e.titleAr)}
                       {eventWho(e) ? ' · ' + eventWho(e) : ''}

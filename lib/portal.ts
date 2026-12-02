@@ -22,7 +22,7 @@ import {
 import { money } from './cases';
 import { normalizePhoneForLinks, phonesMatch } from './clients';
 import { LS, lsGet, lsSet } from './storage';
-import { clearBotHistoryOnServer, pushBotTurn } from './botHistorySync';
+import { clearBotHistoryOnServer, pushBotDownload, pushBotTurn } from './botHistorySync';
 
 /** Source line 3825. */
 export function portalLabel(lang: Lang): string {
@@ -505,7 +505,8 @@ export function caseStatusSummary(
         ? ' — ' + (lang === 'ar'
             ? nextEvent.event.titleAr || nextEvent.event.title
             : nextEvent.event.title || nextEvent.event.titleAr)
-        : '')
+        : '') +
+      (nextEvent.event.postponed ? (lang === 'ar' ? ' (تم تأجيل الجلسة)' : ' (הדיון נדחה)') : '')
     : lang === 'ar'
       ? 'لا توجد مواعيد قادمة.'
       : 'אין מועדים קרובים.';
@@ -1098,6 +1099,11 @@ export function clearPortalBotHistory(clientId: string): void {
     (x) => String(x.clientId) !== String(clientId),
   );
   savePortalBotHistory(rest);
+  // The "downloaded" marks belong to the conversation that was cleared.
+  lsSet(
+    LS.PORTAL_BOT_DOWNLOADS,
+    JSON.stringify(loadPortalBotDownloads().filter((d) => String(d.clientId) !== String(clientId))),
+  );
 }
 
 // ---- Bot download events (localStorage) ----------------------------------
@@ -1131,7 +1137,7 @@ export function recordPortalBotDownload(
   if (!clientId || !docId) return;
   const items = loadPortalBotDownloads();
   items.unshift({
-    id: 'DL-' + Date.now(),
+    id: 'DL-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
     clientId: String(clientId),
     docId: String(docId),
     fileName: String(fileName || ''),
@@ -1139,6 +1145,25 @@ export function recordPortalBotDownload(
   });
   // Cap at 1000 to keep the localStorage payload bounded.
   lsSet(LS.PORTAL_BOT_DOWNLOADS, JSON.stringify(items.slice(0, 1000)));
+  // …and to the office's database: the download happens on the client's
+  // phone, and the office has to see it on its own devices.
+  pushBotDownload(items[0]);
+}
+
+/** Merge downloads pulled from the server into the local copy (by id, newest
+ *  first). True when something was added. */
+export function mergePortalBotDownloads(events: PortalBotDownloadEvent[]): boolean {
+  const items = loadPortalBotDownloads();
+  const have = new Set(items.map((x) => String(x.id)));
+  const add = (Array.isArray(events) ? events : []).filter(
+    (x) => x && x.id && x.clientId && x.docId && !have.has(String(x.id)),
+  );
+  if (!add.length) return false;
+  const all = [...items, ...add].sort(
+    (a, b) => new Date(b.time).getTime() - new Date(a.time).getTime(),
+  );
+  lsSet(LS.PORTAL_BOT_DOWNLOADS, JSON.stringify(all.slice(0, 1000)));
+  return true;
 }
 
 /**

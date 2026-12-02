@@ -111,7 +111,7 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
         </div>
         <div>
           <div className="lh-label">
-            {label}:&nbsp;<span className="lh-date">{formatCaseDateTime(h.date, lang)}</span>
+            {label}:&nbsp;<span className="lh-date" data-postponed={h.postponed ? '1' : undefined}>{formatCaseDateTime(h.date, lang)}</span>
           </div>
         </div>
       </div>

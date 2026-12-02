@@ -200,13 +200,18 @@ function normalizeTask(
   };
 }
 
+const POSTPONED_SUFFIX = ':postponed';
+
 function normalizeEvent(
   r: Row,
   clientByUuid: Record<string, string>,
   caseByUuid: Record<string, string>,
   caseBySource: Record<string, Case>,
 ): CalendarEvent | null {
-  const rawType = String(first(r, ['type', 'event_type', 'category'], 'hearingMeeting'));
+  // "Postponed" travels as a suffix of the stored type (no column of its own).
+  const storedType = String(first(r, ['type', 'event_type', 'category'], 'hearingMeeting'));
+  const postponed = storedType.endsWith(POSTPONED_SUFFIX);
+  const rawType = postponed ? storedType.slice(0, -POSTPONED_SUFFIX.length) || 'hearingMeeting' : storedType;
   const title = String(first(r, ['title', 'name', 'subject'], ''));
   // Filter out rows that are actually tasks/documents/notes/calls — by their
   // TYPE only. We must NOT match the free-text TITLE: a legitimate hearing
@@ -255,6 +260,7 @@ function normalizeEvent(
     // modal); anything else is a hearing. Collapsing reminder→hearingMeeting
     // here would drop the type on the first cloud reload.
     type: rawType === 'meeting' ? 'meeting' : rawType === 'reminder' ? 'reminder' : 'hearingMeeting',
+    ...(postponed ? { postponed: true } : {}),
     supabaseId: String(first(r, ['id'], '')),
   };
 }
@@ -768,7 +774,7 @@ function eventToRow(e: CalendarEvent): Record<string, unknown> {
     date_time: emptyToNull(e.dateTime),
     description: emptyToNull(e.description),
     description_ar: emptyToNull(e.descriptionAr),
-    type: e.type || 'hearingMeeting',
+    type: (e.type || 'hearingMeeting') + (e.postponed ? POSTPONED_SUFFIX : ''),
   };
 }
 

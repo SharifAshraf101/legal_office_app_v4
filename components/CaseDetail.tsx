@@ -697,8 +697,8 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
                 data-v220="1"
               >
                 <BoxedField label={lang === 'ar' ? 'اسم الموكل' : 'שם לקוח'} value={clientLabel} />
-                <BoxedField label={lang === 'ar' ? 'نوع الدعوى' : 'מהות התביעה'} value={titleStr} />
-                <BoxedField label={lang === 'ar' ? 'رقم الملف' : 'מספר תיק'} value={c.caseNumber || ''} full />
+                <BoxedField label={lang === 'ar' ? 'رقم الملف' : 'מספר תיק'} value={c.caseNumber || ''} />
+                <BoxedField label={lang === 'ar' ? 'نوع الدعوى' : 'מהות התביעה'} value={titleStr} full />
                 <BoxedField label={lang === 'ar' ? 'المحكمة' : 'בית משפט'} value={court || ''} />
                 <BoxedField
                   label={lang === 'ar' ? 'الدين' : 'יתרת חוב'}
@@ -1337,6 +1337,35 @@ function CaseTimelineSection({
   // "עריכה" mode: each row shows a delete button, for removing an entry that was
   // added to the wrong case.
   const [editMode, setEditMode] = useState(startEdit);
+  // Edit mode also lets a document's displayed name be changed (the stored
+  // file keeps its own name, so its summary and draft stay attached).
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+
+  const saveRename = () => {
+    const name = renameValue.trim();
+    const id = renamingId;
+    setRenamingId(null);
+    if (!id || !name) return;
+    const doc = state.documentsArr.find((d) => String(d.id) === String(id));
+    if (!doc) return;
+    const shown = (lang === 'ar' ? doc.titleAr || doc.title : doc.title || doc.titleAr) || doc.fileName || '';
+    if (name === shown) return;
+    // The other language's name follows when it was empty or the same name.
+    const follows = (v: string | undefined) => !v || v === shown;
+    dispatch({
+      type: 'SET_DOCUMENTS',
+      documents: state.documentsArr.map((d) =>
+        String(d.id) === String(id)
+          ? {
+              ...d,
+              title: lang !== 'ar' || follows(d.title) ? name : d.title,
+              titleAr: lang === 'ar' || follows(d.titleAr) ? name : d.titleAr,
+            }
+          : d,
+      ),
+    });
+  };
 
   const removeEntry = async (e: TimelineEntry) => {
     const name = e.title ? ' "' + e.title + '"' : '';
@@ -1394,8 +1423,8 @@ function CaseTimelineSection({
 
   const labels =
     lang === 'ar'
-      ? { clear: 'إلغاء التحديد', note: 'ملاحظة', call: 'مكالمة', task: 'مهمة', document: 'مستند', open: 'فتح المستند', empty: 'لا توجد إدخالات في الجدول الزمني.', edit: 'تحرير', done: 'إنهاء', remove: 'حذف' }
-      : { clear: 'ניקוי בחירה', note: 'הערה', call: 'שיחה', task: 'משימה', document: 'מסמך', open: 'פתח מסמך', empty: 'אין רשומות בציר הזמן.', edit: 'עריכה', done: 'סיום', remove: 'מחיקה' };
+      ? { clear: 'إلغاء التحديد', note: 'ملاحظة', call: 'مكالمة', task: 'مهمة', document: 'مستند', open: 'فتح المستند', empty: 'لا توجد إدخالات في الجدول الزمني.', edit: 'تحرير', done: 'إنهاء', remove: 'حذف', rename: 'تغيير اسم المستند', save: 'حفظ الاسم' }
+      : { clear: 'ניקוי בחירה', note: 'הערה', call: 'שיחה', task: 'משימה', document: 'מסמך', open: 'פתח מסמך', empty: 'אין רשומות בציר הזמן.', edit: 'עריכה', done: 'סיום', remove: 'מחיקה', rename: 'שינוי שם המסמך', save: 'שמירת השם' };
 
   const FILTERS: { key: TimelineFilterType; cls: string; icon: string }[] = [
     { key: 'note', cls: 'filter-note', icon: 'fa-note-sticky' },
@@ -1406,6 +1435,7 @@ function CaseTimelineSection({
 
   return (
     <>
+      <div className="case-timeline-sticky">
       <div className="case-timeline-search-row">
         <input
           className="case-timeline-search"
@@ -1443,6 +1473,7 @@ function CaseTimelineSection({
           <span>{editMode ? labels.done : labels.edit}</span>
         </button>
       </div>
+      </div>
       <div
         id="caseTimelineList"
         className={'detail-grid' + (editMode ? ' timeline-edit-mode' : '')}
@@ -1477,7 +1508,29 @@ function CaseTimelineSection({
                     </span>
                     <span className="timeline-date-small timeline-date-near-icon">{e.date || ''}</span>
                   </span>
-                  {e.type === 'document' && e.docId ? (
+                  {e.type === 'document' && e.docId && renamingId === e.docId ? (
+                    <input
+                      autoFocus
+                      type="text"
+                      value={renameValue}
+                      onChange={(ev) => setRenameValue(ev.target.value)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter') saveRename();
+                        else if (ev.key === 'Escape') setRenamingId(null);
+                      }}
+                      aria-label={labels.rename}
+                      style={{
+                        flex: '1 1 220px',
+                        minWidth: 0,
+                        height: 36,
+                        padding: '0 10px',
+                        border: '1.5px solid var(--primary)',
+                        borderRadius: 10,
+                        font: 'inherit',
+                        fontWeight: 700,
+                      }}
+                    />
+                  ) : e.type === 'document' && e.docId ? (
                     <span
                       className="timeline-doc-link"
                       onDoubleClick={() => onOpenDoc(e.docId as string)}
@@ -1495,6 +1548,24 @@ function CaseTimelineSection({
                   {e.description && <em className="sub timeline-inline-description">{e.description}</em>}
                 </span>
               </span>
+              {editMode && e.type === 'document' && e.docId && (
+                <button
+                  type="button"
+                  className="timeline-entry-delete-btn"
+                  style={{ borderColor: '#bfdbfe', background: '#eff6ff', color: '#1d4ed8' }}
+                  onClick={() => {
+                    if (renamingId === e.docId) saveRename();
+                    else {
+                      setRenameValue(e.title === '-' ? '' : e.title);
+                      setRenamingId(e.docId as string);
+                    }
+                  }}
+                  aria-label={(renamingId === e.docId ? labels.save : labels.rename) + (e.title ? ' ' + e.title : '')}
+                  title={renamingId === e.docId ? labels.save : labels.rename}
+                >
+                  <i className={'fas ' + (renamingId === e.docId ? 'fa-check' : 'fa-pen')} />
+                </button>
+              )}
               {editMode && (
                 <button
                   type="button"
@@ -2741,11 +2812,13 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
     label: string;
     value: string;
     valueClass?: string;
+    postponed?: boolean;
   }> = [
     {
       icon: 'fa-calendar-alt',
       label: T.lastHearing,
       value: lastHearingLabel,
+      postponed: !!lastPast?.postponed,
       valueClass: 'tw-text-blue-600',
     },
     { icon: 'fa-user', label: T.client, value: clientLabel },
@@ -2898,6 +2971,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                     'tw-text-[11px] lg:tw-text-base lg:tw-truncate tw-font-extrabold tw-leading-tight tw-break-words ' +
                     (card.valueClass || 'tw-text-slate-900')
                   }
+                  data-postponed={card.postponed ? '1' : undefined}
                 >
                   {card.value}
                 </div>
@@ -3036,7 +3110,10 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                   aria-hidden="true"
                 />
               </h3>
-              <div className="tw-text-center tw-text-base tw-font-extrabold tw-text-slate-900">
+              <div
+                className="tw-text-center tw-text-base tw-font-extrabold tw-text-slate-900"
+                data-postponed={upcoming?.postponed ? '1' : undefined}
+              >
                 {hearingLabel}
               </div>
               <div className="tw-mt-1 tw-text-center tw-text-xs tw-text-slate-500">

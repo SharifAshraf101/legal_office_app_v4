@@ -71,6 +71,7 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
         role="button"
         tabIndex={0}
         data-calendar-item-id={item.id || ''}
+        data-postponed={(item as { postponed?: boolean }).postponed ? '1' : undefined}
         data-calendar-source={entry.source}
         onClick={open}
         onKeyDown={(e) => {
@@ -110,6 +111,7 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
         tabIndex={0}
         title={secondary}
         data-calendar-item-id={item.id || ''}
+        data-postponed={(item as { postponed?: boolean }).postponed ? '1' : undefined}
         data-calendar-source={entry.source}
         onClick={open}
         onKeyDown={(e) => {
@@ -136,6 +138,7 @@ export function CalendarAgendaRow({ entry }: { entry: CalendarItem }) {
     <div
       className="calendar-agenda-row"
       data-calendar-item-id={item.id || ''}
+        data-postponed={(item as { postponed?: boolean }).postponed ? '1' : undefined}
       data-calendar-source={entry.source}
       onClick={() =>
         modalStack.open(

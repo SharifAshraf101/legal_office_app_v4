@@ -3253,9 +3253,9 @@ function BotChatScreen({
       return;
     }
 
-    // Lawyer view — keep the in-app preview.
+    // Lawyer view — keep the in-app preview. Not recorded: the "downloaded"
+    // mark says the CLIENT took the file, not that the office looked at it.
     modalStack.open(<DocumentPreviewModal doc={doc} />);
-    recordAccess();
   };
 
   // Append a per-case status summary as a fresh Q+A to the chat
@@ -3358,7 +3358,8 @@ function BotChatScreen({
               key={`dlbadge-${key++}-${arg}`}
               className="tw-mx-1 tw-text-xs tw-font-bold tw-text-red-600"
             >
-              ✓ {lang === 'ar' ? 'تم تنزيل الملف' : 'הקובץ הורד'}
+              <i className="fas fa-download" aria-hidden />{' '}
+              {lang === 'ar' ? 'تم تنزيل الملف' : 'הקובץ הורד'}
             </span>,
           );
         }

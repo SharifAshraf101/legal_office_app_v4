@@ -46721,3 +46721,22 @@ html body:not(#uf1):not(#uf2):not(#uf3):not(#uf4):not(#uf5):not(#uf6) .modal.uf-
 html body:not(#uf1):not(#uf2):not(#uf3):not(#uf4):not(#uf5):not(#uf6) .modal.uf-modal .uf-val{grid-template-columns:minmax(0,1fr)!important}
 html body:not(#uf1):not(#uf2):not(#uf3):not(#uf4):not(#uf5):not(#uf6) .modal.uf-modal .uf-actions .uf-btn{flex:1 1 auto!important}
 }
+
+/* Calendar: a hearing marked "postponed" (CalendarEventDetail) is struck through
+ * wherever the calendar lists it; the round check that marks it. */
+html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) [data-postponed="1"], html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) [data-postponed="1"] :is(b,em,small,span,strong,bdi,div){text-decoration:line-through !important;text-decoration-thickness:2px !important;text-decoration-color:#dc2626 !important}
+html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) [data-postponed="1"] :is(i,button,button *){text-decoration:none !important}
+html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) .calendar-postponed-row{display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:12px !important;cursor:pointer !important}
+html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) .calendar-postponed-row input{appearance:none !important;-webkit-appearance:none !important;flex:none !important;width:24px !important;height:24px !important;min-width:24px !important;margin:0 !important;padding:0 !important;border:2px solid #14294a !important;border-radius:50% !important;background:#fff !important;cursor:pointer !important;box-shadow:none !important}
+html body:not(#pp1):not(#pp2):not(#pp3):not(#pp4):not(#pp5):not(#pp6) .calendar-postponed-row input:checked{background:radial-gradient(circle,#dc2626 0 52%,#fff 56%) !important;border-color:#dc2626 !important}
+
+/* Case screen: the search row and the filter chips stay pinned at the top of
+ * the scrolling area (the timeline entries scroll beneath them). */
+html body:not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .case-timeline-sticky{position:sticky !important;top:0 !important;z-index:30 !important;margin:0 !important;padding:10px 0 8px !important;background:#F8FAFC !important}
+html body.dark:not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .case-timeline-sticky{background:var(--surface,#0F172A) !important}
+html body:not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-timeline-sticky{background:#0a1830 !important}
+html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-timeline-sticky{background:#fff !important}
+/* Light designs: the case fields stand on the page itself - no tinted box
+ * behind the tiles. */
+html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col,html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col > .detail-grid,html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col .case-detail-mobile-fields-v220{background:none !important;background-color:transparent !important;border:0 !important;box-shadow:none !important}
+html body:is([data-home-style="modern"],[data-home-style="minimalist"]):not(#cd1):not(#cd2):not(#cd3):not(#cd4):not(#cd5):not(#cd6) .modal.ck-classic .case-detail-fields-col > .detail-grid{padding:0 !important}

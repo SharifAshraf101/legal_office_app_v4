@@ -64,9 +64,9 @@ export function caseHearingCandidates(
   events: CalendarEvent[],
   lang: Lang,
   eventTypeLabel: (type: string) => string,
-): { date: Date; title: string; id?: string }[] {
+): { date: Date; title: string; id?: string; postponed?: boolean }[] {
   const c = cases.find((x) => x.id === caseId);
-  const out: { date: Date; title: string; id?: string }[] = [];
+  const out: { date: Date; title: string; id?: string; postponed?: boolean }[] = [];
   for (const e of events) {
     if (e.caseId !== caseId) continue;
     if (!['hearingMeeting', 'hearing', 'meeting'].includes(String(e.type))) continue;
@@ -78,7 +78,7 @@ export function caseHearingCandidates(
       lang === 'ar'
         ? e.titleAr || e.title || eventTypeLabel(String(e.type))
         : e.title || e.titleAr || eventTypeLabel(String(e.type));
-    out.push({ date: d, title, id: String(e.id ?? '') || undefined });
+    out.push({ date: d, title, id: String(e.id ?? '') || undefined, postponed: !!e.postponed });
   }
   if (c?.lastHearing) {
     const raw = String(c.lastHearing).includes('T')
@@ -99,7 +99,7 @@ export function getCaseHearingForStatus(
   events: CalendarEvent[],
   lang: Lang,
   eventTypeLabel: (type: string) => string,
-): { date: Date; title: string; id?: string } | null {
+): { date: Date; title: string; id?: string; postponed?: boolean } | null {
   const c = cases.find((x) => x.id === caseId);
   const candidates = caseHearingCandidates(caseId, cases, events, lang, eventTypeLabel);
   if (!candidates.length) return null;

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { DocumentPreviewModal } from './DocumentPreviewModal';
+import { TaskModal } from './TaskModal';
 import { useT } from '@/hooks/useT';
 import { officeAuthHeader } from '@/lib/officeToken';
 
@@ -309,6 +310,28 @@ export function BriefingScreen() {
     { k: 't', label: T.tasks, n: data.tasksToday.length, fa: 'fa-list-check', tone: 'c' },
     { k: 'o', label: T.overdue, n: data.overdue.count, fa: 'fa-hourglass-end', tone: data.overdue.count ? 'd' : 'c' },
   ];
+  // A hearing marked "postponed" in the calendar is struck through here too.
+  const isPostponed = (eventId: string) =>
+    state.eventsList.some((x) => x.postponed && String(x.id).toUpperCase() === String(eventId).toUpperCase());
+  // A task row opens that task (the briefing's ids come from the server).
+  const taskRow = (taskId: string) => {
+    const open = () => {
+      const task = state.tasksArr.find((x) => String(x.id).toUpperCase() === String(taskId).toUpperCase());
+      if (task) modalStack.open(<TaskModal editTaskId={String(task.id)} />);
+    };
+    return {
+      role: 'button' as const,
+      tabIndex: 0,
+      style: { cursor: 'pointer' },
+      onClick: open,
+      onKeyDown: (ev: { key: string; preventDefault: () => void }) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          open();
+        }
+      },
+    };
+  };
   const caseLine = (c: CaseRef, t: typeof T = T) =>
     [c.clientName, c.caseNumber && `${t.caseNo} ${c.caseNumber}`, c.court].filter(Boolean).join(' · ');
 
@@ -354,7 +377,7 @@ export function BriefingScreen() {
                   const C = L[cl];
                   return (
                     <article key={h.eventId} className={'bf-hc' + (cl === 'ar' ? ' bf-in-ar' : '')} lang={cl} dir="rtl">
-                      <header className="bf-hctop">
+                      <header className="bf-hctop" data-postponed={isPostponed(h.eventId) ? '1' : undefined}>
                         <span className="bf-time">{h.time || C.allDay}</span>
                         <div className="bf-hcname">
                           <b>{h.caseTitle || h.title}</b>
@@ -445,7 +468,7 @@ export function BriefingScreen() {
               {data.events.length ? (
                 <ul className="bf-list">
                   {data.events.map((e) => (
-                    <li key={e.id}>
+                    <li key={e.id} data-postponed={isPostponed(e.id) ? '1' : undefined}>
                       <span className="bf-time bf-time-sm">{e.time || T.allDay}</span>
                       <div>
                         <b>
@@ -476,7 +499,7 @@ export function BriefingScreen() {
               {data.tasksToday.length ? (
                 <ul className="bf-list">
                   {data.tasksToday.map((t) => (
-                    <li key={t.id}>
+                    <li key={t.id} {...taskRow(t.id)}>
                       <span className={'bf-prio bf-prio-' + (['high', 'urgent'].includes(t.priority) ? 'h' : t.priority === 'low' ? 'l' : 'm')}>
                         {T.prio[t.priority] || T.prio.medium}
                       </span>
@@ -495,8 +518,13 @@ export function BriefingScreen() {
                   <i className="fas fa-triangle-exclamation" aria-hidden /> {T.overdueNote(data.overdue.count)}
                   <ul>
                     {data.overdue.items.slice(0, 3).map((t) => (
-                      <li key={t.id}>
+                      <li key={t.id} {...taskRow(t.id)}>
                         <span>{shortDate(t.dueDate, lang)}</span> {t.title}
+                        {caseLine(t) && (
+                          <em style={{ display: 'block', fontStyle: 'normal', fontSize: '0.92em', opacity: 0.8 }}>
+                            {caseLine(t)}
+                          </em>
+                        )}
                       </li>
                     ))}
                   </ul>

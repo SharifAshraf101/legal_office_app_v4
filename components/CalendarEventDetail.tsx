@@ -31,7 +31,7 @@ export interface CalendarEventDetailProps {
 }
 
 export function CalendarEventDetail({ source, id }: CalendarEventDetailProps) {
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
   const { t, lang } = useT();
   const modalStack = useModalStack();
 
@@ -84,6 +84,16 @@ export function CalendarEventDetail({ source, id }: CalendarEventDetailProps) {
   const title = lang === 'ar' ? 'تفاصيل الموعد' : 'פרטי יומן';
   const natureLabel = lang === 'ar' ? 'ماهية الموعد' : 'מהות המועד';
   const noteLabel = lang === 'ar' ? 'ملاحظة' : 'הערה';
+  const postponedLabel = lang === 'ar' ? 'تأجيل الجلسة' : 'דחיית הדיון';
+  const postponed = source === 'event' && !!(item as CalendarEvent).postponed;
+  // Marking the hearing as postponed strikes its entry through in the calendar.
+  const togglePostponed = () =>
+    dispatch({
+      type: 'SET_EVENTS',
+      events: state.eventsList.map((e) =>
+        String(e.id) === String(id) ? { ...e, postponed: !postponed } : e,
+      ),
+    });
 
   return (
     <Modal onClose={close} className="calendar-detail-v1" hideBackBtn={true}>
@@ -114,18 +124,24 @@ export function CalendarEventDetail({ source, id }: CalendarEventDetailProps) {
         <DetailRow label={t('caseType')} value={parts.caseType} />
         <DetailRow label={t('court')} value={parts.court} />
         <DetailRow label={t('caseNumber')} value={parts.caseNumber} />
-        <DetailRow label={t('date')} value={dateText} />
+        <DetailRow label={t('date')} value={dateText} postponed={postponed} />
+        {source === 'event' && (
+          <label className="detail-row calendar-postponed-row">
+            <input type="checkbox" checked={postponed} onChange={togglePostponed} />
+            <strong>{postponedLabel}</strong>
+          </label>
+        )}
         {importNote && <DetailRow label={noteLabel} value={importNote} />}
       </div>
     </Modal>
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string }) {
+function DetailRow({ label, value, postponed }: { label: string; value: string; postponed?: boolean }) {
   return (
     <div className="detail-row">
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong data-postponed={postponed ? '1' : undefined}>{value}</strong>
     </div>
   );
 }

@@ -64,6 +64,8 @@ export interface CalendarEvent {
   description?: string;
   descriptionAr?: string;
   type?: EventType | string;
+  /** The hearing was postponed: the calendar shows the entry struck through. */
+  postponed?: boolean;
   supabaseId?: string;
 }
 

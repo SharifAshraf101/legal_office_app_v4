@@ -468,6 +468,7 @@ function WeekView({ focus, items }: { focus: Date; items: ReturnType<typeof cale
                       key={k}
                       className="cal-event"
                       data-calendar-item-id={entry.item.id || ''}
+                      data-postponed={(entry.item as { postponed?: boolean }).postponed ? '1' : undefined}
                       data-calendar-source={entry.source}
                       style={{ cursor: 'pointer' }}
                       onClick={() =>
@@ -546,6 +547,7 @@ function MonthView({ focus, items }: { focus: Date; items: ReturnType<typeof cal
                     key={k}
                     className="cal-event"
                     data-calendar-item-id={entry.item.id || ''}
+                      data-postponed={(entry.item as { postponed?: boolean }).postponed ? '1' : undefined}
                     data-calendar-source={entry.source}
                     style={{ cursor: 'pointer' }}
                     onClick={() =>

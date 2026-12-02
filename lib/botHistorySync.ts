@@ -8,7 +8,14 @@
 import { useEffect, useState } from 'react';
 import { getPortalToken } from './cloudflare';
 import { officeAuthHeader } from './officeToken';
-import { loadPortalBotHistory, mergePortalBotHistory, type PortalBotHistoryItem } from './portal';
+import {
+  loadPortalBotDownloads,
+  loadPortalBotHistory,
+  mergePortalBotDownloads,
+  mergePortalBotHistory,
+  type PortalBotDownloadEvent,
+  type PortalBotHistoryItem,
+} from './portal';
 
 const WORKER_URL = process.env.NEXT_PUBLIC_WORKER_URL || '';
 const EVENT = 'portal-bot-history-updated';
@@ -27,6 +34,21 @@ export function pushBotTurn(turn: PortalBotHistoryItem): void {
   }).catch(() => undefined);
 }
 
+/** Send one "the client downloaded this document" note to the office's
+ *  database. Only from a client's own link: the office opening a document to
+ *  look at it is not a download by the client. */
+export function pushBotDownload(download: PortalBotDownloadEvent): void {
+  if (typeof window === 'undefined' || !WORKER_URL) return;
+  const t = getPortalToken();
+  if (!t) return;
+  void fetch(WORKER_URL + '/api/bot-history', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ t, download }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 /** Pull the server's turns into the local copy; tells open screens to re-read. */
 export async function pullBotHistory(): Promise<void> {
   if (typeof window === 'undefined' || !WORKER_URL) return;
@@ -39,8 +61,9 @@ export async function pullBotHistory(): Promise<void> {
       { headers: auth, cache: 'no-store' },
     );
     if (!res.ok) return;
-    const data = (await res.json()) as { turns?: PortalBotHistoryItem[] };
+    const data = (await res.json()) as { turns?: PortalBotHistoryItem[]; downloads?: PortalBotDownloadEvent[] };
     const turns = data.turns || [];
+    const downloads = data.downloads || [];
     // A client's phone: turns asked before conversations were stored on the
     // server exist only here — send them up (the server keeps only this
     // link's own client's turns).
@@ -49,8 +72,16 @@ export async function pullBotHistory(): Promise<void> {
       for (const local of loadPortalBotHistory()) {
         if (local?.id && !onServer.has(String(local.id))) pushBotTurn(local);
       }
+      // Same for documents downloaded before downloads were stored on the
+      // server: they are noted only on this phone — send them up.
+      const dlOnServer = new Set(downloads.map((x) => String(x.id)));
+      for (const local of loadPortalBotDownloads()) {
+        if (local?.id && !dlOnServer.has(String(local.id))) pushBotDownload(local);
+      }
     }
-    if (mergePortalBotHistory(turns)) window.dispatchEvent(new Event(EVENT));
+    const newTurns = mergePortalBotHistory(turns);
+    const newDownloads = mergePortalBotDownloads(downloads);
+    if (newTurns || newDownloads) window.dispatchEvent(new Event(EVENT));
   } catch {
     /* offline — keep the local copy */
   }

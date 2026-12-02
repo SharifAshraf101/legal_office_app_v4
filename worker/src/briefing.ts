@@ -101,6 +101,8 @@ export async function handleBriefing(env: Env, ctx: Ctx, url: URL): Promise<unkn
     };
   };
 
+  // "Postponed" travels as a suffix of the stored type (lib/cloudflare.ts).
+  for (const e of events) e.type = str(e.type).replace(/:postponed$/, '');
   const dayEvents = events
     .map((e) => ({ e, p: israelParts(e.date_time) }))
     .filter((x) => x.p.day === day)

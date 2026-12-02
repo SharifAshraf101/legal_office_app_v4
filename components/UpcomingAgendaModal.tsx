@@ -227,7 +227,10 @@ export function UpcomingAgendaModal() {
                       <b>{dayTopLine(entry.date, dayKey)}{ar ? '، ' : ', '}{dayDateLine(entry.date, dayKey)}</b>
                     </div>
                   )}
-                  <div className={'ug-item' + (conflict ? ' conflict-blink ug-clash' : '') + (sameClient ? ' conflict-same-client' : '')}>
+                  <div
+                    className={'ug-item' + (conflict ? ' conflict-blink ug-clash' : '') + (sameClient ? ' conflict-same-client' : '')}
+                    data-postponed={(entry.item as { postponed?: boolean }).postponed ? '1' : undefined}
+                  >
                     <span className="ug-time">
                       <i className="far fa-clock" aria-hidden />
                       <bdi>{timeOf(entry.date)}</bdi>
