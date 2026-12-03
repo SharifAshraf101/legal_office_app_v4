@@ -34,6 +34,7 @@ import {
   netSyncStoreFile,
 } from './netsync';
 import { calendarFeedResponse, officeFeed } from './calfeed';
+import { mailStoreFile } from './mailsync';
 import { purgeDismissedEvents, rememberDismissed } from './dismissed';
 import { createAuth, runAuthMigrations } from './auth';
 import { provisionOfficeDb } from './provision';
@@ -200,6 +201,16 @@ export default {
           console.warn('[netsync] filing failed', e);
         }
       }
+      return json(r.body, request, env, r.status);
+    }
+
+    // A document that arrived by e-mail, sent by the make.com scenario watching
+    // the office's mailbox (its own bridge token). The case is worked out and
+    // the file is filed in mailsync.ts.
+    if (method === 'POST' && path === '/api/mail/file') {
+      const r = await mailStoreFile(request, env, {
+        upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes),
+      });
       return json(r.body, request, env, r.status);
     }
 
@@ -974,7 +985,7 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
       return json(r.body, request, env, r.status);
     }
     if (method === 'POST' && path === '/api/netmishpat/file-to-case') {
-      const b = (await request.json().catch(() => ({}))) as { id?: unknown; force?: unknown };
+      const b = (await request.json().catch(() => ({}))) as { id?: unknown; force?: unknown; caseId?: unknown };
       const r = await netSyncFileToCaseRoute(env, ctx, b, {
         upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes),
       });

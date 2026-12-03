@@ -429,8 +429,12 @@ export async function netSyncFile(env: Env, ctx: Ctx, id: string): Promise<Respo
   if (!doc || !doc.file_key) return { status: 404, body: { error: 'no file' } };
   const obj = await env.DOCS.get(doc.file_key);
   if (!obj) return { status: 404, body: { error: 'no file' } };
+  // A document that came by e-mail may be a Word file or a picture.
   return new Response(obj.body, {
-    headers: { 'Content-Type': 'application/pdf', 'Cache-Control': 'private, no-store' },
+    headers: {
+      'Content-Type': obj.httpMetadata?.contentType || 'application/pdf',
+      'Cache-Control': 'private, no-store',
+    },
   });
 }
 
@@ -492,6 +496,7 @@ type NmRow = {
   filed_doc_id: string | null;
   filed_case_id: string | null;
   source: string | null;
+  summary: string | null;
 };
 
 export async function netSyncFileToCase(
@@ -500,10 +505,14 @@ export async function netSyncFileToCase(
   nmId: number,
   deps: FilingDeps,
   force = false,
+  /** The case itself (CS-NNNN), when it is known some other way than by the
+   *  court's number: chosen by the lawyer on screen, or worked out from an
+   *  e-mail (mailsync.ts). */
+  caseIdOverride = '',
 ): Promise<Filing> {
   const nm = await db
     .prepare(
-      `SELECT id, title, case_number, doc_date, doc_type, case_name, file_key, filed_doc_id, filed_case_id, source
+      `SELECT id, title, case_number, doc_date, doc_type, case_name, file_key, filed_doc_id, filed_case_id, source, summary
          FROM nm_documents WHERE id = ?1`,
     )
     .bind(nmId)
@@ -519,15 +528,18 @@ export async function netSyncFileToCase(
     return { status };
   };
 
+  const wanted = String(caseIdOverride || '').toUpperCase();
   const key = caseNumberKey(nm.case_number);
-  if (!key) return note('no_case_number');
+  if (!wanted && !key) return note('no_case_number');
 
   const user = env.USER_ID;
   const cases = await db
     .prepare('SELECT source_id, client_source_id, case_number, title FROM cases WHERE user_id = ?1')
     .bind(user)
     .all<{ source_id: string; client_source_id: string | null; case_number: string | null; title: string | null }>();
-  const matches = (cases.results || []).filter((c) => caseNumberKey(c.case_number) === key);
+  const matches = (cases.results || []).filter((c) =>
+    wanted ? String(c.source_id).toUpperCase() === wanted : caseNumberKey(c.case_number) === key,
+  );
   if (matches.length === 0) return note('no_case');
   if (matches.length > 1) return note('ambiguous');
   const cs = matches[0];
@@ -602,7 +614,10 @@ export async function netSyncFileToCase(
     [clientId, caseId, stem, docId]
       .filter(Boolean)
       .map((p) => cleanSegment(p, 'x'))
-      .join('_') + '.pdf';
+      .join('_') +
+    '.' +
+    // a document that came by e-mail keeps its own kind (Word, a picture…)
+    (/\.([A-Za-z0-9]{2,5})$/.exec(nm.file_key)?.[1] || 'pdf').toLowerCase();
 
   const obj = await env.DOCS.get(nm.file_key);
   if (!obj) return note('error:file_missing');
@@ -625,8 +640,16 @@ export async function netSyncFileToCase(
         cs.source_id,
         cs.client_source_id,
         stem,
-        nm.source === 'net-batei-hadin' ? 'יובא מנט בתי הדין השרעיים' : 'יובא מנט המשפט',
-        nm.source === 'net-batei-hadin' ? 'استُورد من موقع المحاكم الشرعية' : 'استُورد من نت همشباط',
+        nm.source === 'mail'
+          ? ['התקבל בדואר אלקטרוני', nm.summary].filter(Boolean).join(' · ')
+          : nm.source === 'net-batei-hadin'
+            ? 'יובא מנט בתי הדין השרעיים'
+            : 'יובא מנט המשפט',
+        nm.source === 'mail'
+          ? ['ورد بالبريد الإلكتروني', nm.summary].filter(Boolean).join(' · ')
+          : nm.source === 'net-batei-hadin'
+            ? 'استُورد من موقع المحاكم الشرعية'
+            : 'استُورد من نت همشباط',
         fileName,
         up.path || `${folder}/${fileName}`,
         nm.doc_date || now.slice(0, 10),
@@ -665,13 +688,15 @@ export async function netSyncRetryPending(env: Env, db: D1Database, deps: Filing
 export async function netSyncFileToCaseRoute(
   env: Env,
   ctx: Ctx,
-  body: { id?: unknown; force?: unknown },
+  body: { id?: unknown; force?: unknown; caseId?: unknown },
   deps: FilingDeps,
 ): Promise<Result> {
   if (!isOperator(env, ctx)) return { status: 403, body: { error: 'not_available' } };
   const id = Number(body.id);
   if (!Number.isInteger(id)) return { status: 400, body: { error: 'id required' } };
-  const filing = await netSyncFileToCase(env, ctx.db, id, deps, body.force === true);
+  const caseId = typeof body.caseId === 'string' ? body.caseId.trim() : '';
+  // A case picked by hand is the lawyer's own decision: nothing to second-guess.
+  const filing = await netSyncFileToCase(env, ctx.db, id, deps, body.force === true || !!caseId, caseId);
   return { status: 200, body: { ok: filing.status === 'filed', filing } };
 }
 

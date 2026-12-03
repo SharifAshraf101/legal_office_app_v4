@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/hooks/useT';
+import { useAppState } from '@/hooks/useAppState';
 import { formatDMYTime } from '@/lib/dates';
 import { officeAuthHeader } from '@/lib/officeToken';
 
@@ -73,7 +74,11 @@ const WORKER_URL = (process.env.NEXT_PUBLIC_WORKER_URL || '').replace(/\/$/, '')
 const L = {
   he: {
     intro:
-      'נתונים שנשלחו מנט המשפט ומנט בתי הדין באמצעות תוסף הדפדפן. מסמך שנשמר שם מתויק אוטומטית בתיק הלקוח לפי מספר התיק.',
+      'נתונים שנשלחו מנט המשפט ומנט בתי הדין באמצעות תוסף הדפדפן, וקבצים שהתקבלו בדואר האלקטרוני. מסמך מתויק אוטומטית בתיק הלקוח כשהתיק ודאי; אחרת בוחרים כאן את התיק.',
+    mail: 'דואר אלקטרוני',
+    pickCase: 'בחירת תיק לתיוק…',
+    stMailNoMatch: 'לא זוהה תיק מתוך המייל',
+    stMailAmbiguous: 'לא ברור לאיזה תיק שייך המייל',
     colFiling: 'תיוק בתיק',
     filed: 'תויק',
     fileNow: 'תייק בתיק',
@@ -99,6 +104,8 @@ const L = {
     pages: 'עמודים שנשלחו',
     tabNew: 'חדשים לבדיקה',
     tabDocs: 'כל המסמכים',
+    tabMail: 'מיילים',
+    emptyMail: 'עדיין לא התקבלו קבצים בדואר האלקטרוני.',
     tabCases: 'תיקים',
     tabPages: 'שליחות אחרונות',
     tabHearings: 'דיונים',
@@ -156,7 +163,11 @@ const L = {
   },
   ar: {
     intro:
-      'بيانات أُرسلت من نت همشباط ومن موقع المحاكم الشرعية عبر إضافة المتصفح. المستند الذي يُحفظ هناك يُؤرشَف تلقائياً في ملف الموكل حسب رقم الملف.',
+      'بيانات أُرسلت من نت همشباط ومن موقع المحاكم الشرعية عبر إضافة المتصفح، وملفات وردت بالبريد الإلكتروني. يُؤرشَف المستند تلقائياً في ملف الموكل عندما يكون الملف مؤكداً؛ وإلا يُختار الملف هنا.',
+    mail: 'البريد الإلكتروني',
+    pickCase: 'اختيار ملف للأرشفة…',
+    stMailNoMatch: 'لم يُحدَّد ملف من الرسالة',
+    stMailAmbiguous: 'غير واضح لأي ملف تعود الرسالة',
     colFiling: 'الأرشفة في الملف',
     filed: 'أُرشف',
     fileNow: 'أرشِف في الملف',
@@ -182,6 +193,8 @@ const L = {
     pages: 'صفحات مُرسلة',
     tabNew: 'جديدة للمراجعة',
     tabDocs: 'كل المستندات',
+    tabMail: 'البريد الإلكتروني',
+    emptyMail: 'لم ترد ملفات بالبريد الإلكتروني بعد.',
     tabCases: 'الملفات',
     tabPages: 'آخر الإرسالات',
     tabHearings: 'الجلسات',
@@ -244,7 +257,7 @@ const CMD_SQL =
 const CMD_SECRET = 'npx wrangler secret put NM_BRIDGE_TOKEN --config wrangler.v4.toml';
 const CMD_DEPLOY = 'npx wrangler deploy --config wrangler.v4.toml';
 
-type Tab = 'new' | 'docs' | 'hearings' | 'cases' | 'pages' | 'setup';
+type Tab = 'new' | 'docs' | 'mail' | 'hearings' | 'cases' | 'pages' | 'setup';
 
 function when(iso: string | null | undefined): string {
   if (!iso) return '';
@@ -254,6 +267,7 @@ function when(iso: string | null | undefined): string {
 
 export function NetSyncScreen() {
   const { lang } = useT();
+  const { state } = useAppState();
   const t = L[lang === 'ar' ? 'ar' : 'he'];
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState(false);
@@ -337,14 +351,14 @@ export function NetSyncScreen() {
 
   // File a received PDF in the client's case (the Worker matches the case by
   // its court number). `force` files it although a similar document is there.
-  const fileToCase = async (id: number, force: boolean) => {
+  const fileToCase = async (id: number, force: boolean, caseId?: string) => {
     setFilingId(id);
     try {
       await fetch(WORKER_URL + '/api/netmishpat/file-to-case', {
         method: 'POST',
         headers: { ...officeAuthHeader(), 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ id, force }),
+        body: JSON.stringify(caseId ? { id, force, caseId } : { id, force }),
       });
     } catch {
       /* the reload below shows the stored state */
@@ -353,6 +367,16 @@ export function NetSyncScreen() {
       setFilingId(null);
     }
   };
+
+  // The office's cases, for picking one by hand: client · case · court number.
+  const caseOptions = state.casesArr
+    .map((c) => {
+      const cl = state.clients.find((x) => x.id === c.clientId);
+      const name = cl ? (lang === 'ar' ? cl.nameAr || cl.name : cl.name || cl.nameAr) : '';
+      const title = lang === 'ar' ? c.titleAr || c.title : c.title || c.titleAr;
+      return { id: c.id, label: [name, title, c.caseNumber].filter(Boolean).join(' · ') || c.id };
+    })
+    .sort((a, b) => a.label.localeCompare(b.label, lang === 'ar' ? 'ar' : 'he'));
 
   const filingCell = (d: Doc) => {
     if (d.filed_doc_id) {
@@ -366,9 +390,14 @@ export function NetSyncScreen() {
     if (filingId === d.id) return <span className="ns-muted">{t.filing}</span>;
     const st = d.filing_status || '';
     const dup = st.startsWith('duplicate:');
+    const mail = d.source === 'mail';
     const why = dup
       ? `${t.stDuplicate} (${st.slice(10)})`
-      : st === 'no_case'
+      : mail && st === 'no_case_number'
+        ? t.stMailNoMatch
+        : mail && st === 'ambiguous'
+          ? t.stMailAmbiguous
+          : st === 'no_case'
         ? t.stNoCase
         : st === 'no_case_number'
           ? t.stNoNumber
@@ -385,6 +414,22 @@ export function NetSyncScreen() {
             {dup ? t.fileAnyway : t.fileNow}
           </button>
         )}
+        {/* The case could not be told for certain: the lawyer picks it. */}
+        {!dup && (
+          <select
+            className="ns-pick"
+            value=""
+            onChange={(e) => e.target.value && void fileToCase(d.id, true, e.target.value)}
+            aria-label={t.pickCase}
+          >
+            <option value="">{t.pickCase}</option>
+            {caseOptions.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        )}
       </>
     );
   };
@@ -399,7 +444,7 @@ export function NetSyncScreen() {
     }
   };
 
-  const sourceName = (s: string) => (s === 'net-batei-hadin' ? t.sharia : t.court);
+  const sourceName = (s: string) => (s === 'mail' ? t.mail : s === 'net-batei-hadin' ? t.sharia : t.court);
   const docs = data?.documents || [];
   const fresh = docs.filter((d) => !d.reviewed);
   const counts = data?.counts;
@@ -577,6 +622,7 @@ export function NetSyncScreen() {
               [
                 ['new', t.tabNew],
                 ['docs', t.tabDocs],
+                ['mail', t.tabMail],
                 ['hearings', t.tabHearings],
                 ['cases', t.tabCases],
                 ['pages', t.tabPages],
@@ -611,6 +657,7 @@ export function NetSyncScreen() {
             )}
 
             {tab === 'docs' && docTable(docs, t.emptyDocs)}
+            {tab === 'mail' && docTable(docs.filter((d) => d.source === 'mail'), t.emptyMail)}
 
             {tab === 'cases' &&
               ((data.cases || []).length === 0 ? (

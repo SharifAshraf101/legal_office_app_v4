@@ -46747,3 +46747,8 @@ html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(
 html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-hero-text{gap:0 !important}
 html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-h{line-height:1.15 !important}
 html body[data-home-style="modern"]:not(#gs1):not(#gs2):not(#gs3):not(#gs4):not(#gs5):not(#gs6) .gx-root.gx-modern .sx-card{padding-top:10px !important;padding-bottom:10px !important;gap:10px !important}
+
+
+/* "סנכרון נט": picking a case by hand for a document whose case is not certain. */
+.ns-pick { display:block; margin-top:6px; max-width:240px; padding:6px 8px; border:1px solid var(--ns-line); border-radius:8px; background:var(--ns-card); color:var(--ns-ink); font:inherit; font-size:14px; cursor:pointer; }
+.ns-pick:hover, .ns-pick:focus { border-color:var(--ns-gold); outline:none; }

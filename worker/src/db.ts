@@ -32,6 +32,9 @@ export interface Env {
   // sends to POST /api/netmishpat/ingest. A secret of its own, not APP_TOKEN:
   //   npx wrangler secret put NM_BRIDGE_TOKEN -c wrangler.v4.toml
   NM_BRIDGE_TOKEN?: string;
+  // Documents arriving by e-mail (worker/src/mailsync.ts): the token the
+  // make.com scenario sends. Optional - without it NM_BRIDGE_TOKEN is used.
+  MAIL_BRIDGE_TOKEN?: string;
   // Case-law research for reply drafts: the office's two case-law connectors
   // (MCP servers), reached by the model itself while it writes the draft.
   // URL + access token of each; a server without a URL is simply not used.
