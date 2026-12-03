@@ -100,17 +100,22 @@ export function getCaseHearingForStatus(
   lang: Lang,
   eventTypeLabel: (type: string) => string,
 ): { date: Date; title: string; id?: string; postponed?: boolean } | null {
-  const c = cases.find((x) => x.id === caseId);
-  const candidates = caseHearingCandidates(caseId, cases, events, lang, eventTypeLabel);
-  if (!candidates.length) return null;
-  const now = new Date();
-  if (c && c.status === 'active') {
-    const future = candidates
-      .filter((x) => x.date >= now)
-      .sort((a, b) => a.date.getTime() - b.date.getTime());
-    if (future.length) return future[0];
-  }
-  return [...candidates].sort((a, b) => b.date.getTime() - a.date.getTime())[0];
+  const all = caseHearingCandidates(caseId, cases, events, lang, eventTypeLabel);
+  if (!all.length) return null;
+  // A hearing marked "postponed" in the calendar is not the case's hearing any
+  // more: the next one on file takes its place (and it comes back the moment
+  // the mark is removed). The case's own lastHearing field may still carry the
+  // postponed day, so that copy is dropped with it.
+  const postponedDays = new Set(all.filter((x) => x.postponed).map((x) => x.date.toDateString()));
+  const live = all.filter((x) => !x.postponed && !(!x.id && postponedDays.has(x.date.toDateString())));
+  // Nothing else on file: the postponed hearing is still shown (struck through)
+  // so the mark stays reachable from the case.
+  const candidates = (live.length ? live : all).sort((a, b) => a.date.getTime() - b.date.getTime());
+  // A hearing stays on the case for 24 hours after it was held, then the next
+  // one takes over. With no later hearing on file it stays until one is
+  // recorded.
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  return candidates.find((x) => x.date.getTime() >= cutoff) || candidates[candidates.length - 1];
 }
 
 /** Source line 4187. Formats a hearing datetime per locale. */

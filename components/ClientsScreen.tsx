@@ -168,6 +168,8 @@ export function ClientsScreen() {
             {filtered.length === 0 && <div className="kx-none">{L.empty}</div>}
             {filtered.map((c) => {
               const displayName = ar ? c.nameAr || c.name : c.name;
+              const otherRaw = String((ar ? c.name : c.nameAr) || '').trim();
+              const otherName = otherRaw && otherRaw !== String(displayName || '').trim() ? otherRaw : '';
               const counts = clientCaseCounts(c.id, state.casesArr);
               return (
                 <div
@@ -186,11 +188,23 @@ export function ClientsScreen() {
                   onContextMenu={(e) => onRowMenu(e, c.id)}
                 >
                   <span className="kx-c kx-c-num" dir="ltr">{c.id}</span>
-                  <span className="kx-c kx-c-name">
-                    <b>{displayName}</b>
-                    <small>
-                      {L.id}: <bdi>{c.idNumber || '-'}</bdi>
-                    </small>
+                  <span
+                    className="kx-c kx-c-name"
+                    style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 18 }}
+                  >
+                    <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <b>{displayName}</b>
+                      <small>
+                        {L.id}: <bdi>{c.idNumber || '-'}</bdi>
+                      </small>
+                    </span>
+                    {/* The client's name in the other language (Arabic beside the
+                     *  Hebrew, Hebrew beside the Arabic), toward the phone column. */}
+                    {otherName && (
+                      <b lang={ar ? 'he' : 'ar'} dir="rtl" style={{ minWidth: 0, fontWeight: 700 }}>
+                        {otherName}
+                      </b>
+                    )}
                   </span>
                   <span className="kx-c kx-c-tel">
                     <i className="fas fa-phone" aria-hidden />
