@@ -141,6 +141,33 @@ const COALESCE_ON_UPDATE = new Set([
   'summary_he', 'summary_ar', 'draft_he', 'draft_ar', 'draft_orig',
 ]);
 
+// Columns declared NOT NULL with a default. An explicit null for one of them
+// (make.com sends null whenever Claude left the field empty) fails the whole
+// save with a constraint error, so a null here means "not given": a new row
+// takes the default, an existing row keeps what it has.
+const NOT_NULL_WITH_DEFAULT: Record<string, Set<string>> = {
+  cases: new Set(['status', 'agreed_fee']),
+  tasks: new Set(['title', 'status', 'priority']),
+  calendar_events: new Set(['type']),
+  payments: new Set(['amount', 'type']),
+  timeline_items: new Set(['type']),
+};
+
+/** D1 binds only text, numbers, booleans and null. Anything else (a list of
+ *  tasks, an object) would throw and fail the save, so it is stored as text. */
+function bindable(v: unknown): unknown {
+  if (v === undefined || v === null) return null;
+  if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+  if (Array.isArray(v) && v.every((x) => typeof x === 'string' || typeof x === 'number')) {
+    return v.join('; ');
+  }
+  try {
+    return JSON.stringify(v);
+  } catch {
+    return String(v);
+  }
+}
+
 export interface BuiltStatement {
   sql: string;
   binds: unknown[];
@@ -185,8 +212,12 @@ export function buildUpsert(
     row = { ...row, source_id: ids[ids.length - 1].toUpperCase() };
   }
 
-  const present = allowed.filter((c) => row[c] !== undefined);
-  if (!present.includes('source_id')) return null;
+  const keepDefault = NOT_NULL_WITH_DEFAULT[table];
+  const present = allowed.filter(
+    (c) => row[c] !== undefined && !(row[c] === null && keepDefault?.has(c)),
+  );
+  // No usable key: the row is skipped (and counted as skipped), not an error.
+  if (!present.includes('source_id') || !String(row.source_id ?? '').trim()) return null;
 
   const now = new Date().toISOString();
   const id = typeof row.id === 'string' && row.id ? row.id : crypto.randomUUID();
@@ -195,7 +226,7 @@ export function buildUpsert(
   const binds: unknown[] = [
     userId,
     id,
-    ...present.map((c) => (row[c] === undefined ? null : row[c])),
+    ...present.map((c) => bindable(row[c])),
     now,
   ];
   const placeholders = cols.map(() => '?').join(', ');

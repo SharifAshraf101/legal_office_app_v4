@@ -4046,7 +4046,14 @@ async function handleWhatsAppSummary(request: Request, env: Env, ctx: Ctx): Prom
                         AND w.timestamp > COALESCE(o.last_out, 0)
                         AND w.timestamp > COALESCE(s.seen_ts, 0) THEN 1 ELSE 0 END) AS unseen,
               MAX(CASE WHEN w.direction = 'incoming'
-                        AND w.timestamp > COALESCE(o.last_out, 0) THEN w.timestamp END) AS waiting_since
+                        AND w.timestamp > COALESCE(o.last_out, 0) THEN w.timestamp END) AS waiting_since,
+              -- the sender's own last message: what a caller who is not a
+              -- client asked, shown in the "not clients" list of the hub
+              MAX(CASE WHEN w.direction = 'incoming' THEN w.timestamp END) AS last_in_ts,
+              (SELECT substr(COALESCE(x.message_text, ''), 1, 400)
+                 FROM whatsapp_messages x
+                WHERE x.client_phone = w.client_phone AND x.direction = 'incoming'
+                ORDER BY x.timestamp DESC LIMIT 1) AS last_in_text
          FROM whatsapp_messages w
          LEFT JOIN (SELECT client_phone, MAX(timestamp) AS last_out
                       FROM whatsapp_messages

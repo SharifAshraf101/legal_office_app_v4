@@ -1,11 +1,11 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { CalendarEventDetail } from './CalendarEventDetail';
 import { useT } from '@/hooks/useT';
-import { formatCaseDateTime, getCaseHearingForStatus } from '@/lib/cases';
+import { caseHearingCandidates, formatCaseDateTime, getCaseHearingForStatus } from '@/lib/cases';
 
 /**
  * Port of lastHearingCardHtml (source line 4191). Shows either:
@@ -21,6 +21,7 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
   const { lang } = useT();
   const modalStack = useModalStack();
   const lastTap = useRef(0);
+  const [listOpen, setListOpen] = useState(false);
 
   const c = state.casesArr.find((x) => x.id === caseId);
   const active = !!c && c.status === 'active';
@@ -78,6 +79,63 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
     }
   };
 
+  // "כל מועדי הדיונים": every hearing of the case from its opening until now —
+  // the ones that were held, and the ones that were postponed (struck through,
+  // whatever their date). A hearing still ahead is the card's own line.
+  const pastHearings = (() => {
+    const all = caseHearingCandidates(caseId, state.casesArr, state.eventsList, lang, eventTypeLabel);
+    // the case's own lastHearing field repeats a calendar entry of the same day
+    const eventDays = new Set(all.filter((x) => x.id).map((x) => x.date.toDateString()));
+    const now = Date.now();
+    return all
+      .filter((x) => x.id || !eventDays.has(x.date.toDateString()))
+      .filter((x) => x.postponed || x.date.getTime() <= now)
+      .sort((a, b) => a.date.getTime() - b.date.getTime());
+  })();
+  const allBtn = (
+    <button
+      type="button"
+      className="lh-all-btn"
+      aria-expanded={listOpen}
+      onClick={(e) => {
+        e.stopPropagation();
+        setListOpen((v) => !v);
+      }}
+    >
+      <i className="fas fa-list-ul" /> {lang === 'ar' ? 'جميع مواعيد الجلسات' : 'כל מועדי הדיונים'}
+    </button>
+  );
+  const allList = listOpen && (
+    <div className="lh-all-list" onClick={(e) => e.stopPropagation()}>
+      {pastHearings.length === 0 ? (
+        <div className="lh-all-empty">
+          {lang === 'ar' ? 'لا توجد جلسات سابقة مسجلة' : 'לא נרשמו דיונים עד היום'}
+        </div>
+      ) : (
+        pastHearings.map((x, i) => (
+          <div
+            key={(x.id || 'case') + ':' + i}
+            className={'lh-all-row' + (x.id ? ' lh-all-row-link' : '')}
+            onClick={() => {
+              if (x.id) modalStack.open(<CalendarEventDetail source="event" id={x.id} />);
+            }}
+          >
+            <span className="lh-all-num">{i + 1}.</span>
+            <span className="lh-all-date" data-postponed={x.postponed ? '1' : undefined}>
+              {formatCaseDateTime(x.date, lang)}
+            </span>
+            <span className="lh-all-title" data-postponed={x.postponed ? '1' : undefined}>
+              {x.title}
+            </span>
+            {x.postponed && (
+              <span className="lh-all-tag">{lang === 'ar' ? 'تأجّلت' : 'נדחה'}</span>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+  );
+
   if (!h) {
     return (
       <div className="case-last-hearing-card no-hearing">
@@ -92,6 +150,8 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
             </div>
           </div>
         </div>
+        {allBtn}
+        {allList}
       </div>
     );
   }
@@ -115,6 +175,8 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
           </div>
         </div>
       </div>
+      {allBtn}
+      {allList}
     </div>
   );
 }

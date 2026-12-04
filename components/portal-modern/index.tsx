@@ -119,6 +119,8 @@ type ClientRow = {
    *  in the system, so the chat can still be opened and answered. */
   phone?: string;
   unknownSender?: boolean;
+  /** The sender's own last message (the "not clients" list shows it). */
+  lastText?: string;
 };
 
 /** One row of GET /api/whatsapp-summary. */
@@ -129,6 +131,9 @@ type WhatsAppPhoneSummary = {
   /** Unanswered AND arrived after the chat was last opened. */
   unseen?: number | null;
   waiting_since: number | null;
+  /** The sender's own last message: when, and its text. */
+  last_in_ts?: number | null;
+  last_in_text?: string | null;
 };
 
 /** Hub time label: today -> HH:MM, yesterday -> "אתמול", else DD/MM. */
@@ -351,6 +356,45 @@ function PortalShell({
     return out.sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
   }, [state.clients, clients, waSummary, lang]);
 
+  // The third list: everyone who wrote to the office's WhatsApp from a number
+  // that belongs to no client — a possible new client. Unlike the pending list
+  // they STAY here after the message was opened, so an inquiry is never lost
+  // (it used to vanish from every list the moment it was read).
+  const prospectsWa = useMemo<ClientRow[]>(() => {
+    const clientPhones = new Set<string>();
+    for (const c of state.clients) {
+      const key = normalizePhoneForLinks(c.phone);
+      if (key) clientPhones.add(key);
+    }
+    const out: ClientRow[] = [];
+    for (const [key, wa] of waSummary) {
+      if (clientPhones.has(key)) continue;
+      const lastIn = Number(wa.last_in_ts) || 0;
+      if (!lastIn) continue; // the office wrote to this number; nobody wrote from it
+      const unseen = Number(wa.unseen) || 0;
+      const waiting = (Number(wa.unanswered) || 0) > 0;
+      const local = key.startsWith('972') ? '0' + key.slice(3) : '+' + key;
+      out.push({
+        id: 'wa:' + key,
+        name: local,
+        caseNo: '',
+        caseType: lang === 'ar' ? 'رقم غير مسجَّل كموكّل' : 'מספר שאינו רשום כלקוח',
+        cases: [],
+        time: hubTimeLabel(lastIn, lang),
+        unread: unseen,
+        waiting,
+        avatar: '?',
+        status: waiting ? 'online' : 'offline',
+        lastTs: lastIn,
+        phoneDigits: key,
+        phone: key,
+        unknownSender: true,
+        lastText: String(wa.last_in_text || '').trim(),
+      });
+    }
+    return out.sort((a, b) => (b.lastTs || 0) - (a.lastTs || 0));
+  }, [state.clients, waSummary, lang]);
+
   const [screen, setScreen] = useState<Screen>(deepLink ? 'gate' : 'chooser');
   const [selectedClient, setSelectedClient] = useState<ClientRow | null>(null);
   // The raw matched client (deep link) — kept so the ClientRow can be rebuilt in
@@ -528,6 +572,7 @@ function PortalShell({
         <HubScreen
           clients={clients}
           pending={pendingWa}
+          prospects={prospectsWa}
           onOpenChat={openChat}
           onBack={() => setScreen('chooser')}
           lang={lang}
@@ -782,10 +827,13 @@ function TopBar({
 function HubScreen({
   clients,
   pending,
+  prospects,
   onOpenChat,
   onBack,
   lang,
 }: {
+  /** Senders who are not clients of the office (the third list). */
+  prospects: ClientRow[];
   clients: ClientRow[];
   /** Senders whose message is neither answered nor opened (the second list). */
   pending: ClientRow[];
@@ -796,6 +844,9 @@ function HubScreen({
   const { state: appState } = useAppState();
   const pendingTitle = lang === 'ar' ? 'رسائل لم يُرد عليها' : 'הודעות שטרם נענו';
   const pendingEmpty = lang === 'ar' ? 'لا توجد رسائل بانتظار الرد' : 'אין הודעות שממתינות למענה';
+  const prospectsTitle = lang === 'ar' ? 'متوجّهون ليسوا موكّلين' : 'פונים שאינם לקוחות';
+  const prospectsEmpty = lang === 'ar' ? 'لا توجد توجّهات من غير الموكّلين' : 'אין פניות ממי שאינו לקוח';
+  const noText = lang === 'ar' ? 'رسالة بدون نص' : 'הודעה ללא טקסט';
   const T = {
     title:
       lang === 'ar' ? 'مركز التواصل مع الموكلين' : 'מרכז תקשורת עם לקוחות',
@@ -862,7 +913,7 @@ function HubScreen({
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <div className="wh-cols">
+        <div className="wh-cols wh-cols-3">
         <section className="wh-col">
         <h3 className="wh-title">{ar ? 'محادثات الموكلين' : 'שיחות הלקוחות'}</h3>
         <div className="wh-list">
@@ -929,6 +980,34 @@ function HubScreen({
             ))}
           </div>
         </section>
+        <section className="wh-col wh-col-prospects">
+          <h3 className="wh-title">
+            {prospectsTitle}
+            {prospects.length > 0 && <span className="wh-count">{prospects.length}</span>}
+          </h3>
+          <div className="wh-list">
+            {prospects.length === 0 && <div className="wh-none">{prospectsEmpty}</div>}
+            {prospects.map((p) => (
+              <div key={p.id} className={'wh-entry' + (p.unread > 0 ? ' wh-new' : '')}>
+                <div className="wh-box">
+                  <button type="button" className="wh-main" onClick={() => onOpenChat(p)} aria-label={p.name}>
+                    <span className="wh-av" aria-hidden>{p.avatar}</span>
+                    <span className="wh-txt">
+                      <b>
+                        {p.status === 'online' && <span className="wh-dot" aria-hidden />}
+                        <bdi>{p.name}</bdi>
+                        {p.unread > 0 && <span className="wh-badge" aria-label={unreadLabel(p.unread)}>{p.unread}</span>}
+                      </b>
+                      <small className="wh-ask" dir="auto">{p.lastText || noText}</small>
+                    </span>
+                    <i className="far fa-comment wh-go" aria-hidden />
+                  </button>
+                </div>
+                <span className="wh-when">{p.time || ''}</span>
+              </div>
+            ))}
+          </div>
+        </section>
         </div>
       </div>
     );
@@ -985,6 +1064,29 @@ function HubScreen({
                     >
                       <span className="tw-truncate tw-font-bold tw-text-slate-900"><bdi>{client.name}</bdi></span>
                       <span className="tw-grid tw-h-6 tw-min-w-6 tw-place-items-center tw-rounded-full tw-bg-red-600 tw-px-2 tw-text-xs tw-font-bold tw-text-white">{client.unread}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {prospects.length > 0 && (
+              <div className="tw-mb-5">
+                <div className="tw-mb-3 tw-text-sm tw-font-semibold tw-text-amber-700">{prospectsTitle}</div>
+                <div className="tw-flex tw-flex-col tw-gap-2">
+                  {prospects.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => onOpenChat(p)}
+                      className="tw-flex tw-flex-col tw-gap-1 tw-rounded-2xl tw-border tw-border-amber-200 tw-bg-amber-50 tw-px-4 tw-py-3 tw-text-start"
+                    >
+                      <span className="tw-flex tw-items-center tw-justify-between tw-gap-3">
+                        <span className="tw-truncate tw-font-bold tw-text-slate-900"><bdi>{p.name}</bdi></span>
+                        <span className="tw-text-xs tw-text-slate-500">{p.time}</span>
+                      </span>
+                      <span className="tw-text-sm tw-text-slate-700" dir="auto" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {p.lastText || noText}
+                      </span>
                     </button>
                   ))}
                 </div>

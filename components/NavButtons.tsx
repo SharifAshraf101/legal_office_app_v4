@@ -2,6 +2,7 @@
 
 import { useAppState } from '@/hooks/useAppState';
 import { useIsOperatorOffice, useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
+import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
 
 /**
@@ -91,6 +92,7 @@ function tabLabel(
 export function NavButtons({ mobile = false }: { mobile?: boolean } = {}) {
   const { state, dispatch } = useAppState();
   const { t, lang } = useT();
+  const modalStack = useModalStack();
   // The portal runs on the operator's WhatsApp number — hidden for tenants.
   // The communication tab needs WhatsApp: the operator, or a connected office.
   const waEnabled = useWhatsAppEnabled();
@@ -116,7 +118,13 @@ export function NavButtons({ mobile = false }: { mobile?: boolean } = {}) {
             type="button"
             className={'nav-btn' + (active ? ' active' : '')}
             data-tab={id}
-            onClick={() => dispatch({ type: 'SET_TAB', tab: id })}
+            onClick={() => {
+              // A screen opened on top (case details, calendar entry…) would
+              // keep covering the tab that was just chosen, so the choice
+              // seemed to do nothing until it was closed by hand.
+              modalStack.closeAll();
+              dispatch({ type: 'SET_TAB', tab: id });
+            }}
           >
             <i className={'fas ' + (ICONS[id] ?? 'fa-circle') + ' nav-icon-' + id} />
             <span>{tabLabel(id, lang, t)}</span>
