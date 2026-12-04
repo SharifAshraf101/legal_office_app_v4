@@ -3306,16 +3306,29 @@ function BotChatScreen({
   // Render history oldest-first (addPortalBotHistory unshifts newest, so
   // we reverse the working copy for chat-style display).
   const orderedHistory = [...history].reverse();
+  // Office time, like every other time in the app. An unreadable timestamp
+  // shows nothing rather than breaking the transcript.
   const formatBubbleTime = (iso: string) => {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'he-IL-u-nu-latn', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return '';
-    }
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : formatHM(d);
+  };
+  const dayOf = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : formatDMY(d);
+  };
+  // "Conversation started · 03.12.2026" — placed before the first question of
+  // every day the client talked to the bot, so the transcript shows when each
+  // visit took place (the bubbles themselves carry only the hour).
+  const dayHeader = (i: number) => {
+    const day = dayOf(orderedHistory[i].time);
+    if (!day || (i > 0 && dayOf(orderedHistory[i - 1].time) === day)) return null;
+    return (
+      <div className="tw-flex tw-w-full tw-justify-center">
+        <div className="tw-w-fit tw-rounded-full tw-bg-slate-100 tw-px-4 tw-py-1 tw-text-xs tw-font-medium tw-text-slate-500">
+          {(lang === 'ar' ? 'بداية المحادثة' : 'תחילת השיחה') + ' · ' + day}
+        </div>
+      </div>
+    );
   };
 
   // Handle a double-click on a blue file-name link in a bot answer.
@@ -3586,8 +3599,9 @@ function BotChatScreen({
               <span className="bc-av" aria-hidden><i className="fas fa-robot" /></span>
               <div className="bc-say">{greet}</div>
             </div>
-            {orderedHistory.map((h) => (
+            {orderedHistory.map((h, i) => (
               <div key={h.id} className="bc-pair">
+                {dayHeader(i)}
                 <div className="bc-msg bc-client">
                   <span className="bc-av" aria-hidden><i className="far fa-user" /></span>
                   <div className="bc-say">
@@ -3720,8 +3734,9 @@ function BotChatScreen({
             followed by the bot's answer (neutral slate). The two bubbles
             now use clearly different hues + borders so the dialogue
             scans as two voices, not one. */}
-        {orderedHistory.map((h) => (
+        {orderedHistory.map((h, i) => (
           <div key={h.id} className="tw-space-y-3">
+            {dayHeader(i)}
             <div className="tw-flex tw-justify-end">
               <div className="tw-max-w-[78%] tw-whitespace-pre-line tw-rounded-3xl tw-rounded-tl-md tw-border tw-border-blue-300 tw-bg-blue-200 tw-p-4 tw-text-sm tw-leading-7 tw-text-blue-950 tw-shadow-sm">
                 {h.question}
