@@ -26,6 +26,52 @@ const WORKER_URL =
   process.env.NEXT_PUBLIC_WORKER_URL ||
   'https://legal-office-api-v4.sharifashraf.workers.dev';
 const APP_TOKEN = process.env.APP_TOKEN || process.env.NEXT_PUBLIC_APP_TOKEN || '';
+// A sender who is not a client is handed to the intake conversation (a Make
+// scenario) instead of getting the fixed "not recognised" reply. Both values
+// must be set; with either one missing nothing is forwarded and unknown senders
+// are answered exactly as before.
+const PROSPECT_WEBHOOK_URL = process.env.PROSPECT_WEBHOOK_URL || '';
+const PROSPECT_WEBHOOK_SECRET = process.env.PROSPECT_WEBHOOK_SECRET || '';
+
+type OfficeClients = Awaited<ReturnType<typeof loadOfficeClients>>;
+
+/**
+ * Hand one text message of a non-client to the intake conversation. True only
+ * when the scenario accepted it — the caller then stays silent, because the
+ * answer comes from there. Never called for a known client, nor when the client
+ * list could not be read (an unknown status is not "not a client").
+ */
+async function forwardProspect(payload: {
+  phone: string;
+  contactName: string;
+  message: string;
+  messageId: string;
+  timestamp: number;
+  messageType: string;
+}): Promise<boolean> {
+  try {
+    const res = await fetch(PROSPECT_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: payload.phone,
+        contact_name: payload.contactName,
+        message: payload.message,
+        message_id: payload.messageId,
+        timestamp: new Date(payload.timestamp).toISOString(),
+        message_type: payload.messageType,
+        client_exists: false,
+        webhook_secret: PROSPECT_WEBHOOK_SECRET,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) console.error('[WhatsApp webhook] prospect forward answered', res.status);
+    return res.ok;
+  } catch (e) {
+    console.error('[WhatsApp webhook] prospect forward failed:', e);
+    return false;
+  }
+}
 
 /**
  * Transcribe an incoming voice message in the background: download the clip
@@ -140,8 +186,9 @@ async function routeToBot(
   portalBase: string,
   selfBase: string,
   from: string,
+  preloaded?: OfficeClients,
 ): Promise<void> {
-  const clients = await loadOfficeClients(WORKER_URL, APP_TOKEN);
+  const clients = preloaded ?? (await loadOfficeClients(WORKER_URL, APP_TOKEN));
 
   // Any matching client record counts as "known". A phone shared by two
   // family-member clients (two matching rows) used to fall through to the
@@ -196,6 +243,11 @@ export async function POST(req: NextRequest) {
   }
 
   const from = message.from as string;
+  const messageId = String(message.id || '');
+  const contactName = String(
+    (body as { entry?: Array<{ changes?: Array<{ value?: { contacts?: Array<{ profile?: { name?: string } }> } }> }> })
+      ?.entry?.[0]?.changes?.[0]?.value?.contacts?.[0]?.profile?.name || '',
+  );
   const timestamp = parseInt(message.timestamp) * 1000;
 
   let messageType = 'text';
@@ -307,10 +359,37 @@ export async function POST(req: NextRequest) {
 
   after(async () => {
     try {
+      // A non-client's text goes to the intake conversation — every message,
+      // not only the first of a session, since that conversation continues.
+      // A client is never forwarded; an empty list means the lookup failed, and
+      // then nobody is treated as a non-client.
+      let clients: OfficeClients | undefined;
+      if (
+        PROSPECT_WEBHOOK_URL &&
+        PROSPECT_WEBHOOK_SECRET &&
+        messageType === 'text' &&
+        messageText.trim() &&
+        messageId
+      ) {
+        clients = await loadOfficeClients(WORKER_URL, APP_TOKEN);
+        if (clients.length && !isKnownClient(clients, from)) {
+          const accepted = await forwardProspect({
+            phone: from,
+            contactName,
+            message: messageText,
+            messageId,
+            timestamp,
+            messageType,
+          });
+          if (accepted) return; // answered from there — no "not recognised" reply
+        }
+        if (!clients.length) clients = undefined;
+      }
+
       const lastTs = await priorConversationTs(from, timestamp);
       const isNewSession = lastTs == null || timestamp - lastTs >= SESSION_GAP_MS;
       if (isNewSession) {
-        await routeToBot(portalBase, selfBase, from);
+        await routeToBot(portalBase, selfBase, from, clients);
       }
     } catch (e) {
       console.error('routeToBot (background) failed:', e);
