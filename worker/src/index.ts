@@ -73,6 +73,7 @@ import {
   submitSignature,
 } from './sign';
 import { handleBriefing, handleBriefingArgument } from './briefing';
+import { anthropicFetch, setUsagePrice, setUsageTenant, usageReport, withUsageScope } from './usage';
 import { addOfficeForm, deleteOfficeForm, listOfficeForms, officeFormFile } from './officeForms';
 import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
 import { officeClearTurns, officeListTurns, officeSaveTurn, portalListTurns, portalSaveTurn } from './botHistory';
@@ -149,7 +150,14 @@ export default {
     );
   },
 
+  // Every request runs inside a usage scope, so that each model call made on
+  // its behalf is counted against its office (worker/src/usage.ts).
   async fetch(request: Request, env: Env, execCtx?: ExecutionContext): Promise<Response> {
+    return withUsageScope(env, new URL(request.url).pathname, () => routeRequest(request, env, execCtx));
+  },
+};
+
+async function routeRequest(request: Request, env: Env, execCtx?: ExecutionContext): Promise<Response> {
     try {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -358,6 +366,14 @@ export default {
           ),
         }));
         return json({ offices }, request, env);
+      }
+      // What each office spent on the model this month (worker/src/usage.ts).
+      if (method === 'GET' && path === '/api/admin/usage') {
+        return json(await usageReport(env, url.searchParams.get('month') || ''), request, env);
+      }
+      if (method === 'POST' && path === '/api/admin/usage-prices') {
+        const r = await setUsagePrice(env, (await request.json().catch(() => ({}))) as Record<string, unknown>);
+        return json(r.body, request, env, r.status);
       }
       if (method === 'GET' && path === '/api/admin/payments') {
         const tenantId = (url.searchParams.get('tenantId') || '').trim();
@@ -717,6 +733,7 @@ export default {
     if (!ctx) {
       return json({ error: 'unauthorized' }, request, env, 401);
     }
+    setUsageTenant(ctx.tenantId);
 
     // ----- subscription gate (Phase 4). A lapsed office keeps FULL READ access
     //       — its own case files are never held hostage — but loses every write
@@ -1028,8 +1045,7 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
         500,
       );
     }
-  },
-};
+}
 
 // ---------------------------------------------------------------------------
 // GET /api/load
@@ -3076,7 +3092,7 @@ async function handleSuggestAction(request: Request, env: Env, ctx: Ctx): Promis
   let representedParty = '';
   let authorSide = '';
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await anthropicFetch({
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY || '',
@@ -3256,7 +3272,7 @@ async function handleSplitDecision(request: Request, env: Env): Promise<Response
   let hearingDate = '';
   let hearingTime = '';
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await anthropicFetch({
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY || '',
@@ -3334,7 +3350,7 @@ async function handleTranslate(request: Request, env: Env): Promise<Response> {
     target === 'he' ? 'העברית' : target === 'en' ? 'English' : 'العربية';
   let out = '';
   try {
-    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    const resp = await anthropicFetch({
       method: 'POST',
       headers: {
         'x-api-key': env.ANTHROPIC_API_KEY || '',

@@ -16,6 +16,8 @@
 // parsing (no copy is ever made) and to stop making the copies we don't need.
 
 /** Anthropic's maximum total request size for the Messages API. */
+import { meterAnthropic } from './usage';
+
 export const ANTHROPIC_MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
 /**
@@ -122,6 +124,8 @@ export async function callAnthropicWithRetry(
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!isRetryableStatus(response.status) || attempt === maxAttempts) {
+        // Counted against the office this call was made for (worker/src/usage.ts).
+        await meterAnthropic(response);
         return { response, attempts: attempt };
       }
       // Prefer the server's own pacing hint when it gives one.

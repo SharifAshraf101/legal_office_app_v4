@@ -10,6 +10,7 @@
 // Tasks, hearings and the suggested action still come from the app (the brain
 // screen and the hearing sweep), off what these steps store.
 
+import { withUsageScope } from './usage';
 import { Buffer } from 'node:buffer';
 import { AR_GLOSSARY } from './arabicGlossary';
 import type { Env } from './db';
@@ -233,7 +234,8 @@ export async function handleDocQueue(
 ): Promise<void> {
   for (const msg of batch.messages) {
     try {
-      await processJob(env, msg.body, runDraft);
+      // Counted against the office the document belongs to (worker/src/usage.ts).
+      await withUsageScope(env, 'doc-pipeline:' + msg.body.stage, () => processJob(env, msg.body, runDraft), msg.body.tenantId);
       msg.ack();
     } catch (e) {
       // A background reply draft gets ONE more run, not the queue's three: each

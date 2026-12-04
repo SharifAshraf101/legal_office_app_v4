@@ -1013,6 +1013,8 @@ export default function AdminPage() {
                 {others.map(officeCard)}
               </div>
             )}
+
+            <UsagePanel token={token} offices={offices} />
           </>
         )}
       </div>
@@ -1405,6 +1407,244 @@ function BillingPanel({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+interface UsageRow {
+  tenant_id: string;
+  model: string;
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+}
+
+interface UsagePrice {
+  model: string;
+  input_usd: number;
+  output_usd: number;
+}
+
+const thisMonth = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()).slice(0, 7);
+
+const count = (n: number) => Number(n || 0).toLocaleString('he-IL');
+
+/**
+ * What each office spent on the model in a month: the calls and tokens the
+ * Worker counted (worker/src/usage.ts). Cost appears only for a model whose
+ * price the operator entered here (USD per million tokens) — prices are the
+ * operator's to state, the counts are measured.
+ */
+function UsagePanel({ token, offices }: { token: string; offices: Office[] }) {
+  const [month, setMonth] = useState(thisMonth());
+  const [rows, setRows] = useState<UsageRow[]>([]);
+  const [prices, setPrices] = useState<UsagePrice[]>([]);
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [draft, setDraft] = useState<Record<string, { input: string; output: string }>>({});
+  const [saving, setSaving] = useState('');
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setState('loading');
+    try {
+      const res = await fetch(`${WORKER_URL}/api/admin/usage?month=${encodeURIComponent(month)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setState('error');
+        return;
+      }
+      const data = (await res.json()) as { rows?: UsageRow[]; prices?: UsagePrice[] };
+      setRows(data.rows || []);
+      setPrices(data.prices || []);
+      setState('idle');
+    } catch {
+      setState('error');
+    }
+  }, [token, month]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const priceOf = (model: string) => prices.find((p) => p.model === model);
+  // Cached input is billed at a fraction of the input price (read) or a little
+  // above it (write); the count the API reports as input excludes both.
+  const cost = (r: UsageRow): number | null => {
+    const p = priceOf(r.model);
+    if (!p) return null;
+    return (
+      (r.input_tokens * p.input_usd +
+        r.cache_read_tokens * p.input_usd * 0.1 +
+        r.cache_write_tokens * p.input_usd * 1.25 +
+        r.output_tokens * p.output_usd) /
+      1_000_000
+    );
+  };
+  const usd = (n: number) => '$' + n.toFixed(2);
+
+  const officeName = (id: string) => offices.find((o) => o.id === id)?.name || id;
+  const tenantIds = Array.from(new Set(rows.map((r) => r.tenant_id)));
+  const models = Array.from(new Set(rows.map((r) => r.model))).sort();
+
+  const savePrice = async (model: string) => {
+    const d = draft[model];
+    if (!d) return;
+    setSaving(model);
+    try {
+      const res = await fetch(`${WORKER_URL}/api/admin/usage-prices`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ model, input_usd: Number(d.input), output_usd: Number(d.output) }),
+      });
+      if (res.ok) {
+        setDraft((x) => {
+          const next = { ...x };
+          delete next[model];
+          return next;
+        });
+        await load();
+      } else {
+        setState('error');
+      }
+    } catch {
+      setState('error');
+    } finally {
+      setSaving('');
+    }
+  };
+
+  const cell: React.CSSProperties = { padding: '7px 8px', textAlign: 'start', fontSize: 12.5 };
+  const head: React.CSSProperties = { ...cell, color: muted, fontWeight: 700, fontSize: 11.5 };
+
+  return (
+    <div style={{ marginTop: 26 }}>
+      <SectionTitle text="שימוש ב-AI לפי משרד" icon="fa-chart-column" color={indigo} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => setMonth(e.target.value || thisMonth())}
+          style={{ ...fieldStyle, width: 170 }}
+          aria-label="חודש"
+        />
+        <button type="button" style={ghostBtn} onClick={() => void load()}>
+          רענון
+        </button>
+        {state === 'loading' && <span style={{ color: muted, fontSize: 12.5 }}>טוען…</span>}
+        {state === 'error' && (
+          <span style={{ color: '#b91c1c', fontSize: 12.5 }}>הפעולה נכשלה. נסה שוב.</span>
+        )}
+      </div>
+
+      {rows.length === 0 ? (
+        <div style={emptyBox}>אין שימוש רשום בחודש זה.</div>
+      ) : (
+        <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
+          {tenantIds.map((id) => {
+            const mineRows = rows.filter((r) => r.tenant_id === id);
+            const costs = mineRows.map(cost);
+            const priced = costs.filter((c): c is number => c !== null);
+            const total = priced.reduce((a, b) => a + b, 0);
+            return (
+              <div key={id} style={{ ...card, display: 'block' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontWeight: 800, fontSize: 14, color: ink }}>
+                  <span>{id === 'unknown' ? 'לא משויך למשרד' : officeName(id)}</span>
+                  <span>
+                    {priced.length === 0
+                      ? 'לא הוזן מחיר'
+                      : usd(total) + (priced.length < costs.length ? ' (חלקי)' : '')}
+                  </span>
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 6 }}>
+                    <thead>
+                      <tr>
+                        <th style={head}>מודל</th>
+                        <th style={head}>קריאות</th>
+                        <th style={head}>טוקנים נכנסים</th>
+                        <th style={head}>טוקנים יוצאים</th>
+                        <th style={head}>עלות משוערת</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mineRows.map((r, i) => (
+                        <tr key={r.model} style={{ borderTop: `1px solid ${line}` }}>
+                          <td style={{ ...cell, direction: 'ltr' }}>{r.model}</td>
+                          <td style={cell}>{count(r.calls)}</td>
+                          <td style={cell}>
+                            {count(r.input_tokens + r.cache_read_tokens + r.cache_write_tokens)}
+                          </td>
+                          <td style={cell}>{count(r.output_tokens)}</td>
+                          <td style={cell}>{costs[i] === null ? '—' : usd(costs[i] as number)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {models.length > 0 && (
+        <div style={{ ...card, display: 'block' }}>
+          <div style={{ fontWeight: 800, fontSize: 13.5, color: ink }}>מחירי המודלים</div>
+          <div style={{ color: muted, fontSize: 12, margin: '4px 0 8px' }}>
+            דולר למיליון טוקנים, לפי מחירון Anthropic. העלות מחושבת רק למודל שהוזן לו מחיר.
+          </div>
+          <div style={{ display: 'grid', gap: 8 }}>
+            {models.map((m) => {
+              const p = priceOf(m);
+              const d = draft[m] || {
+                input: p ? String(p.input_usd) : '',
+                output: p ? String(p.output_usd) : '',
+              };
+              const valid =
+                d.input !== '' && d.output !== '' && Number(d.input) >= 0 && Number(d.output) >= 0;
+              return (
+                <div key={m} style={{ display: 'flex', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{ minWidth: 170, fontSize: 12.5, direction: 'ltr', paddingBottom: 9 }}>{m}</div>
+                  <label style={{ width: 110 }}>
+                    <span style={labelStyle}>קלט</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={d.input}
+                      onChange={(e) => setDraft((x) => ({ ...x, [m]: { ...d, input: e.target.value } }))}
+                      style={fieldStyle}
+                    />
+                  </label>
+                  <label style={{ width: 110 }}>
+                    <span style={labelStyle}>פלט</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={d.output}
+                      onChange={(e) => setDraft((x) => ({ ...x, [m]: { ...d, output: e.target.value } }))}
+                      style={fieldStyle}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    style={{ ...ghostBtn, opacity: !draft[m] || !valid || saving === m ? 0.5 : 1 }}
+                    disabled={!draft[m] || !valid || saving === m}
+                    onClick={() => void savePrice(m)}
+                  >
+                    שמירה
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
