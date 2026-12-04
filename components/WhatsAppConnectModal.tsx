@@ -189,14 +189,18 @@ export function WhatsAppConnectModal() {
       </details>
 
       <label style={label} htmlFor="wa-pnid">Phone Number ID</label>
-      <input id="wa-pnid" dir="ltr" style={field} value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} inputMode="numeric" autoComplete="off" />
+      {/* A text box followed by a password box looks like a sign-in form, and the
+          browser then fills in the office's saved e-mail and password. These
+          are not sign-in details: "new-password" tells it to keep its saved
+          ones out. */}
+      <input id="wa-pnid" name="wa-phone-number-id" dir="ltr" style={field} value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="off" />
       <label style={label} htmlFor="wa-token">
         Access Token{' '}
         {cfg?.connected && <span style={{ fontWeight: 400, color: 'var(--muted)' }}>({settingsText('שמור מוצפן — הזן רק כדי להחליף', 'محفوظ مشفّراً — أدخله فقط للاستبدال')})</span>}
       </label>
-      <input id="wa-token" dir="ltr" type="password" style={field} value={accessToken} onChange={(e) => setAccessToken(e.target.value)} autoComplete="off" />
+      <input id="wa-token" name="wa-access-token" dir="ltr" type="password" style={field} value={accessToken} onChange={(e) => setAccessToken(e.target.value)} autoComplete="new-password" />
       <label style={label} htmlFor="wa-secret">App Secret</label>
-      <input id="wa-secret" dir="ltr" type="password" style={field} value={appSecret} onChange={(e) => setAppSecret(e.target.value)} autoComplete="off" />
+      <input id="wa-secret" name="wa-app-secret" dir="ltr" type="password" style={field} value={appSecret} onChange={(e) => setAppSecret(e.target.value)} autoComplete="new-password" />
 
       <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
         <button
