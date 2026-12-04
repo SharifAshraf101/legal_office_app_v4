@@ -1470,7 +1470,10 @@ function UsagePanel({ token, offices }: { token: string; offices: Office[] }) {
     void load();
   }, [load]);
 
-  const priceOf = (model: string) => prices.find((p) => p.model === model);
+  // The API names a model with its version date (claude-haiku-4-5-20251001);
+  // a price entered for the plain name (claude-haiku-4-5) covers it too.
+  const priceOf = (model: string) =>
+    prices.find((p) => p.model === model) || prices.find((p) => model.startsWith(p.model + '-'));
   // Cached input is billed at a fraction of the input price (read) or a little
   // above it (write); the count the API reports as input excludes both.
   const cost = (r: UsageRow): number | null => {
