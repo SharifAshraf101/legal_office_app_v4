@@ -74,6 +74,7 @@ import {
 } from './sign';
 import { handleBriefing, handleBriefingArgument } from './briefing';
 import { anthropicFetch, setUsagePrice, setUsageTenant, usageReport, withUsageScope } from './usage';
+import { getProspectBotSettings, saveProspectBotSettings } from './prospectBot';
 import { addOfficeForm, deleteOfficeForm, listOfficeForms, officeFormFile } from './officeForms';
 import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
 import { officeClearTurns, officeListTurns, officeSaveTurn, portalListTurns, portalSaveTurn } from './botHistory';
@@ -813,6 +814,27 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
     return handleSaveWhatsAppMessage(request, env, ctx);
   }
   // The office's own WhatsApp connection (settings screen) and sending from it.
+  // The automatic conversation with senders who are not clients (prospectBot.ts).
+  if (path === '/api/prospect-bot') {
+    if (method === 'GET') {
+      return json(
+        {
+          settings: await getProspectBotSettings(env, ctx.tenantId),
+          whatsapp_connected: !!(await configForTenant(env, ctx.tenantId)),
+        },
+        request,
+        env,
+      );
+    }
+    if (method === 'POST') {
+      const r = await saveProspectBotSettings(
+        env,
+        ctx.tenantId,
+        (await request.json().catch(() => ({}))) as Record<string, unknown>,
+      );
+      return json(r.body, request, env, r.status);
+    }
+  }
   if (path === '/api/whatsapp-config') {
     const webhookUrl = url.origin + '/api/whatsapp-webhook';
     if (method === 'GET') return json(await publicConfig(env, ctx.tenantId, webhookUrl), request, env);

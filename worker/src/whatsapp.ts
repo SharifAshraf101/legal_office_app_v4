@@ -11,6 +11,7 @@
 import { D1HttpDatabase } from './d1http';
 import type { Env } from './db';
 import { normalizePhone, portalLink } from './portal';
+import { prospectReply } from './prospectBot';
 
 /** A client writing after this much silence starts a new conversation and gets
  *  the bot link again (same window as the operator's webhook). */
@@ -439,9 +440,9 @@ export async function webhookReceive(
         if (p.type === 'audio' && p.mediaId) {
           waitUntil(transcribeForOffice(env, db, cfg, p.mediaId));
         }
-        if (newConversation || p.type !== 'text') {
-          waitUntil(inviteToBot(env, db, cfg, from, { newConversation, nonText: p.type !== 'text' }));
-        }
+        // Every message: a sender who is not a client may be in the middle of
+        // the office's automatic conversation (worker/src/prospectBot.ts).
+        waitUntil(inviteToBot(env, db, cfg, from, { newConversation, nonText: p.type !== 'text' }));
       }
     }
   }
@@ -476,8 +477,9 @@ async function transcribeForOffice(env: Env, db: D1Database, cfg: WhatsAppConfig
  *  - A sender who is not a client and wrote something other than text (a voice
  *    note, a picture, a document, a video): told that it cannot be answered,
  *    with the office's telephone — on every such message.
- *  - A sender who is not a client, first text of a conversation: the office's
- *    "not recognised" reply. */
+ *  - A sender who is not a client, a text: the office's automatic conversation
+ *    when it is switched on (prospectBot.ts); otherwise, on the first text of a
+ *    conversation, the office's "not recognised" reply. */
 async function inviteToBot(
   env: Env,
   db: D1Database,
@@ -514,6 +516,9 @@ ${link}
         `مرحباً، لا أستطيع الرد على رسالة غير نصية (تسجيل صوتي، صورة، مستند أو فيديو) أو إبداء رأي بشأنها.` +
         `${phone ? ` يُفضَّل الاتصال بمكتب المحامي على الهاتف ${phone}.` : ' يُفضَّل الاتصال بمكتب المحامي.'}`;
     } else {
+      // The office's automatic conversation, when it switched one on.
+      if (await prospectReply(env, db, cfg, from)) return;
+      if (!what.newConversation) return;
       message =
         `שלום, מספר הטלפון אינו מזוהה כלקוח במערכת.${phone ? ` לפניות נא ליצור קשר עם המשרד: ${phone}.` : ''}
 

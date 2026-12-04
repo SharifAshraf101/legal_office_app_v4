@@ -23,6 +23,7 @@ import { getDeviceRole, setDeviceRole, type DeviceRole } from '@/lib/device';
 import { availableFontsForLang } from '@/lib/translations';
 import { DropboxConnectModal } from './DropboxConnectModal';
 import { WhatsAppConnectModal } from './WhatsAppConnectModal';
+import { ProspectBotModal } from './ProspectBotModal';
 import { useIsOperatorOffice } from '@/hooks/useIsOperatorOffice';
 import { Modal } from './Modal';
 import type { FontSize, Lang, Theme } from '@/types';
@@ -294,6 +295,13 @@ export function SettingsDrawer() {
               onClick={() => modalStack.open(<WhatsAppConnectModal />)}
             >
               {settingsText('חיבור מספר WhatsApp של המשרד', 'ربط رقم WhatsApp الخاص بالمكتب')}
+            </button>
+            <button
+              type="button"
+              className="mini-btn"
+              onClick={() => modalStack.open(<ProspectBotModal />)}
+            >
+              {settingsText('שיחה אוטומטית עם פונים שאינם לקוחות', 'محادثة آلية مع متوجّهين ليسوا موكّلين')}
             </button>
           </div>
           <div className="settings-save-hint">

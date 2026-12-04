@@ -118,6 +118,22 @@ export async function meterAnthropic(response: Response | null): Promise<void> {
   }
 }
 
+/** How many calls were counted today for one office and one feature — for a
+ *  feature that keeps a daily ceiling. Unknown reads as none. */
+export async function usageCallsToday(env: Env, tenantId: string, feature: string): Promise<number> {
+  try {
+    await ensure(env);
+    const row = await env.CONTROL_DB.prepare(
+      'SELECT SUM(calls) AS n FROM ai_usage WHERE tenant_id = ?1 AND day = ?2 AND feature = ?3',
+    )
+      .bind(tenantId, officeDay(), feature)
+      .first<{ n: number | null }>();
+    return Number(row?.n) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** A direct call to the Messages API, counted like the others. */
 export async function anthropicFetch(init: RequestInit): Promise<Response> {
   const response = await fetch('https://api.anthropic.com/v1/messages', init);
