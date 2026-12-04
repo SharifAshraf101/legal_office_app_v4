@@ -316,6 +316,7 @@ const OTHER_OFFICE_KEYS = [
   LS.LAST_TASK_DROPBOX_PATH,
   LS.OFFICE_NAME,
   LS.OFFICE_ADDRESS,
+  'office_getting_started_dismissed_v1',
   'law_dismissed_event_ids_v1',
   'law_dismissed_events_synced_v1',
   'law_decision_import_keys_v1',

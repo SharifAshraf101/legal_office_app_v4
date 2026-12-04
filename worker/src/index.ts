@@ -73,6 +73,7 @@ import {
   submitSignature,
 } from './sign';
 import { handleBriefing, handleBriefingArgument } from './briefing';
+import { addOfficeForm, deleteOfficeForm, listOfficeForms, officeFormFile } from './officeForms';
 import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
 import { officeClearTurns, officeListTurns, officeSaveTurn, portalListTurns, portalSaveTurn } from './botHistory';
 import { handleDocQueue, idsFromFileName, type DocJob, type PipelineCtx } from './docpipeline';
@@ -761,6 +762,17 @@ export default {
     }
     if (method === 'POST' && path === '/api/upload-photo') {
       return handleUploadPhoto(request, env, ctx);
+    }
+    // The office's own forms (worker/src/officeForms.ts).
+    if (path === '/api/office-forms') {
+      if (method === 'GET') return listOfficeForms(request, env, ctx);
+      if (method === 'POST') return addOfficeForm(request, env, ctx);
+    }
+    if (method === 'GET' && path === '/api/office-forms/file') {
+      return officeFormFile(request, env, ctx);
+    }
+    if (method === 'POST' && path === '/api/office-forms/delete') {
+      return deleteOfficeForm(request, env, ctx);
     }
     if (method === 'GET' && path === '/api/legal-actions') {
       return handleLegalActions(request, env, ctx);
@@ -2251,14 +2263,15 @@ async function handleDraft(
   // The draft above was written without searching the case-law databases.
   // Adam does that part — on the lawyer's computer, where "דין רגע" and the
   // Sharia rulings database are connected to the office's Claude subscription —
-  // and returns the draft with its citations to the "טיוטת אדם" card. The
-  // connectors are the operator's own, so only the operator's drafts are sent.
+  // and returns the draft with its citations to the "טיוטת אדם" card. Every
+  // office's drafts are sent: there is one Adam for all of them, and another
+  // office's request is noted in the control database so that he finds it
+  // (trackAdamJob below) — the same way its manual requests reach him.
   let adamJob = '';
   if (
     draftText &&
     docId &&
     caseSrc &&
-    ctx.tenantId === env.USER_ID &&
     env.ADAM_AUTO_CASELAW !== '0' &&
     !research.length
   ) {
@@ -2286,6 +2299,9 @@ async function handleDraft(
         request: 'בקשה אוטומטית של המערכת: חיזוק טיוטת התגובה בפסיקה. הטיוטה שבשדה currentDraft הוכנה אוטומטית, בלי חיפוש פסיקה. יש לחפש פסיקה רלוונטית בשני המאגרים המחוברים (מאגר הפסיקה השרעית ודין רגע), לשלב אותה בטיוטה במקומות המתאימים בטיעון, ולהחזיר את הטיוטה המלאה עם האזכורים. בלי התייעצות עם יוסף וסעיד.',
         requestedAt: new Date().toISOString(),
       });
+      if (adamJob) {
+        await trackAdamJob(env, ctx.tenantId, { status: 200, body: { job: { id: adamJob, status: 'pending' } } });
+      }
     } catch (e) {
       console.warn('[draft] could not send the draft to Adam', e);
     }

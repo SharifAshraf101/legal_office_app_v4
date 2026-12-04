@@ -9,6 +9,7 @@ import { getTimeGreeting } from '@/lib/greeting';
 import { officeAuthHeader } from '@/lib/officeToken';
 import { UpcomingAgendaModal } from './UpcomingAgendaModal';
 import { ClassicHome } from './ClassicHome';
+import { GettingStarted } from './GettingStarted';
 import { MinimalHome } from './MinimalHome';
 
 /**
@@ -95,6 +96,7 @@ export function HomeDashboard() {
   // "Minimalist" (Settings): the editorial home from the office's design.
   if (state.homeStyle === 'minimalist') {
     return (
+      <>
       <MinimalHome
         cards={cards.map((c) => ({
           id: c.id,
@@ -105,6 +107,8 @@ export function HomeDashboard() {
         unseenWa={unseenWa}
         lang={lang === 'ar' ? 'ar' : 'he'}
       />
+      <GettingStarted lang={lang === 'ar' ? 'ar' : 'he'} />
+      </>
     );
   }
 
@@ -112,6 +116,7 @@ export function HomeDashboard() {
   // data, laid out anew — dark navy and gold, or the same page light.
   if (state.homeStyle === 'classic' || state.homeStyle === 'modern') {
     return (
+      <>
       <ClassicHome
         cards={cards.map((c) => ({
           id: c.id,
@@ -123,6 +128,8 @@ export function HomeDashboard() {
         lang={lang === 'ar' ? 'ar' : 'he'}
         variant={state.homeStyle === 'modern' ? 'modern' : 'classic'}
       />
+      <GettingStarted lang={lang === 'ar' ? 'ar' : 'he'} />
+      </>
     );
   }
 

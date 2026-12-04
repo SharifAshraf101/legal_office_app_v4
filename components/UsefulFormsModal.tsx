@@ -1,9 +1,18 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
 import { FORM_FILES, FORM_TEMPLATES, type FormCat, type FormTemplate } from '@/lib/formTemplates';
+import {
+  OFFICE_FORM_ACCEPT,
+  OFFICE_FORM_MAX_BYTES,
+  deleteOfficeForm,
+  downloadOfficeForm,
+  listOfficeForms,
+  uploadOfficeForm,
+  type OfficeForm,
+} from '@/lib/officeForms';
 import { isOperatorOffice } from '@/lib/officeToken';
 import { FormWizard } from './FormWizard';
 import { Modal } from './Modal';
@@ -47,6 +56,60 @@ export function UsefulFormsModal() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [active, setActive] = useState<FormTemplate | null>(null);
   const close = () => modalStack.close(modalStack.topId() ?? 0);
+
+  // The office's own forms: files it uploaded, kept in its own storage.
+  const [own, setOwn] = useState<OfficeForm[]>([]);
+  const [ownBusy, setOwnBusy] = useState(false);
+  const [ownMsg, setOwnMsg] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    let alive = true;
+    listOfficeForms().then((list) => {
+      if (alive && list) setOwn(list);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const addOwn = async (file: File | undefined) => {
+    if (!file) return;
+    setOwnMsg('');
+    if (file.size > OFFICE_FORM_MAX_BYTES) {
+      setOwnMsg(ar ? 'الملف أكبر من 15 ميغابايت.' : 'הקובץ גדול מ-15 מ"ב.');
+      return;
+    }
+    const base = file.name.replace(/\.[^.]+$/, '');
+    const title = (window.prompt(ar ? 'اسم النموذج:' : 'שם הטופס:', base) || '').trim();
+    if (!title) return;
+    setOwnBusy(true);
+    const r = await uploadOfficeForm(file, title);
+    setOwnBusy(false);
+    if (r.form) {
+      setOwn((list) => [r.form as OfficeForm, ...list]);
+      return;
+    }
+    const why: Record<string, [string, string]> = {
+      unsupported_type: ['אפשר להעלות קובץ PDF או Word בלבד.', 'يمكن رفع ملف PDF أو Word فقط.'],
+      file_too_large: ['הקובץ גדול מ-15 מ"ב.', 'الملف أكبر من 15 ميغابايت.'],
+      too_many_forms: ['הגעת למספר הטפסים המרבי (100).', 'بلغت الحد الأقصى لعدد النماذج (100).'],
+      subscription_required: ['המנוי אינו פעיל – אי אפשר להוסיף טפסים.', 'الاشتراك غير فعّال – لا يمكن إضافة نماذج.'],
+    };
+    const m = why[r.error || ''] || ['העלאת הטופס נכשלה. נסה שוב.', 'فشل رفع النموذج. حاول مرة أخرى.'];
+    setOwnMsg(ar ? m[1] : m[0]);
+  };
+
+  const removeOwn = async (f: OfficeForm) => {
+    if (!window.confirm((ar ? 'حذف النموذج "' : 'למחוק את הטופס "') + f.title + '"?')) return;
+    if (await deleteOfficeForm(f.id)) setOwn((list) => list.filter((x) => x.id !== f.id));
+    else setOwnMsg(ar ? 'فشل حذف النموذج.' : 'מחיקת הטופס נכשלה.');
+  };
+
+  const ownShown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (cat !== 'all' && cat !== 'general') return [];
+    return own.filter((f) => !q || f.title.toLowerCase().includes(q));
+  }, [own, query, cat]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -121,10 +184,55 @@ export function UsefulFormsModal() {
               : 'הטפסים מוצעים כשירות ואינם מהווים ייעוץ משפטי. השימוש בהם הוא על אחריות המשתמש בלבד.'}
           </span>
         </p>
-        {shown.length === 0 ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, width: 'min(1080px, calc(100% - 64px))', margin: '14px auto 4px' }}>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={OFFICE_FORM_ACCEPT}
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              void addOwn(f);
+            }}
+          />
+          <button type="button" className="uf-dl" aria-disabled={ownBusy} onClick={() => !ownBusy && fileRef.current?.click()}>
+            <i className={'fas ' + (ownBusy ? 'fa-spinner fa-spin' : 'fa-upload')} aria-hidden />
+            <span>{ownBusy ? (ar ? 'جارٍ الرفع...' : 'מעלה...') : ar ? 'إضافة نموذج خاص بالمكتب' : 'הוספת טופס של המשרד'}</span>
+          </button>
+          <span style={{ fontSize: 14, color: '#5b6b85' }}>
+            {ownMsg || (ar ? 'ملف PDF أو Word – يظهر لمكتبك فقط.' : 'קובץ PDF או Word – מוצג למשרד שלך בלבד.')}
+          </span>
+        </div>
+        {shown.length === 0 && ownShown.length === 0 ? (
           <div className="uf-none">{ar ? 'لا توجد نماذج مطابقة.' : 'לא נמצאו טפסים מתאימים.'}</div>
         ) : (
           <div className="uf-grid">
+            {ownShown.map((f) => (
+              <article key={'own-' + f.id} className="uf-card">
+                <span className="uf-ico" aria-hidden>
+                  <i className="fas fa-building-columns" />
+                </span>
+                <h3 className="uf-title">{f.title}</h3>
+                <p className="uf-desc">{ar ? 'نموذج خاص بالمكتب' : 'טופס של המשרד'}</p>
+                <div className="uf-foot">
+                  <button type="button" className="uf-more" onClick={() => void removeOwn(f)}>
+                    <i className="far fa-trash-can" aria-hidden />
+                    <span>{ar ? 'حذف' : 'מחיקה'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="uf-dl"
+                    onClick={async () => {
+                      if (!(await downloadOfficeForm(f))) setOwnMsg(ar ? 'فشل تنزيل النموذج.' : 'הורדת הטופס נכשלה.');
+                    }}
+                  >
+                    <i className="fas fa-download" aria-hidden />
+                    <span>{(ar ? 'تنزيل' : 'הורדה') + (f.ext === 'pdf' ? ' · PDF' : ' · Word')}</span>
+                  </button>
+                </div>
+              </article>
+            ))}
             {shown.map((f) => (
               <article key={f.id} className="uf-card">
                 <span className="uf-ico" aria-hidden>

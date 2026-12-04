@@ -439,7 +439,9 @@ export async function webhookReceive(
         if (p.type === 'audio' && p.mediaId) {
           waitUntil(transcribeForOffice(env, db, cfg, p.mediaId));
         }
-        if (newConversation) waitUntil(inviteToBot(env, db, cfg, from));
+        if (newConversation || p.type !== 'text') {
+          waitUntil(inviteToBot(env, db, cfg, from, { newConversation, nonText: p.type !== 'text' }));
+        }
       }
     }
   }
@@ -469,9 +471,20 @@ async function transcribeForOffice(env: Env, db: D1Database, cfg: WhatsAppConfig
   }
 }
 
-/** First message of a conversation: a known client gets their signed bot
- *  link, an unknown number the office's "not recognised" reply. */
-async function inviteToBot(env: Env, db: D1Database, cfg: WhatsAppConfig, from: string): Promise<void> {
+/** The office's automatic reply to an incoming message.
+ *  - A known client, on the first message of a conversation: their signed bot link.
+ *  - A sender who is not a client and wrote something other than text (a voice
+ *    note, a picture, a document, a video): told that it cannot be answered,
+ *    with the office's telephone — on every such message.
+ *  - A sender who is not a client, first text of a conversation: the office's
+ *    "not recognised" reply. */
+async function inviteToBot(
+  env: Env,
+  db: D1Database,
+  cfg: WhatsAppConfig,
+  from: string,
+  what: { newConversation: boolean; nonText: boolean },
+): Promise<void> {
   try {
     const rs = await db
       .prepare('SELECT full_name, full_name_ar, phone FROM clients WHERE user_id = ?1')
@@ -479,23 +492,37 @@ async function inviteToBot(env: Env, db: D1Database, cfg: WhatsAppConfig, from: 
       .all<{ full_name: string | null; full_name_ar: string | null; phone: string | null }>();
     const me = normalizePhone(from);
     const client = (rs.results ?? []).find((c) => c.phone && normalizePhone(c.phone) === me);
+    const phone = cfg.display_phone || '';
     let message: string;
     if (client) {
+      if (!what.newConversation) return;
       const name = String(client.full_name || client.full_name_ar || '').trim();
       const link = await portalLink(env, cfg.tenant_id, from);
       message =
         `שלום${name ? ' ' + name : ''}, כדי לקבל מידע על התיק שלך — סטטוס, דיונים, תשלומים ומסמכים — ` +
-        `היכנס/י לבוט הלקוחות:\n${link}\n\n` +
+        `היכנס/י לבוט הלקוחות:
+${link}
+
+` +
         `مرحباً، للاطلاع على معلومات ملفك (الحالة، الجلسات، المدفوعات والمستندات) ادخل إلى بوت الموكلين عبر الرابط أعلاه.`;
-    } else {
-      const phone = cfg.display_phone || '';
+    } else if (what.nonText) {
       message =
-        `שלום, מספר הטלפון אינו מזוהה כלקוח במערכת.${phone ? ` לפניות נא ליצור קשר עם המשרד: ${phone}.` : ''}\n\n` +
+        `שלום, אין ביכולתי להתייחס להודעה שאינה הודעת טקסט (הקלטה, תמונה, מסמך או וידאו) או להביע עמדה לגביה.` +
+        `${phone ? ` מומלץ להתקשר למשרד עורך הדין בטלפון ${phone}.` : ' מומלץ להתקשר למשרד עורך הדין.'}
+
+` +
+        `مرحباً، لا أستطيع الرد على رسالة غير نصية (تسجيل صوتي، صورة، مستند أو فيديو) أو إبداء رأي بشأنها.` +
+        `${phone ? ` يُفضَّل الاتصال بمكتب المحامي على الهاتف ${phone}.` : ' يُفضَّل الاتصال بمكتب المحامي.'}`;
+    } else {
+      message =
+        `שלום, מספר הטלפון אינו מזוהה כלקוח במערכת.${phone ? ` לפניות נא ליצור קשר עם המשרד: ${phone}.` : ''}
+
+` +
         `مرحباً، رقم هاتفك غير مسجّل كموكل لدينا.${phone ? ` للتواصل مع المكتب: ${phone}.` : ''}`;
     }
     await sendFromOffice(env, db, cfg, { to: from, message });
   } catch (e) {
-    console.warn('[whatsapp] bot invite failed', e);
+    console.warn('[whatsapp] automatic reply failed', e);
   }
 }
 

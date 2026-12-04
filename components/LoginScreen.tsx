@@ -31,6 +31,9 @@ const STRINGS = {
     toSignUp: 'אין לך חשבון? פתיחת משרד חדש',
     toSignIn: 'כבר יש חשבון? התחברות',
     working: 'רגע…',
+    noAccessTitle: 'אין עדיין גישה למשרד',
+    noAccessBody:
+      'ההתחברות הצליחה, אך המשרד ממתין לאישור מנהל המערכת או שהגישה אליו הושעתה. לבירור נא לפנות למנהל המערכת.',
     pendingTitle: 'החשבון נוצר בהצלחה',
     pendingBody:
       'המשרד שלך ממתין לאישור מנהל המערכת. עם האישור תקבל גישה מלאה עם ההתחברות הבאה.',
@@ -54,6 +57,9 @@ const STRINGS = {
     toSignUp: 'ليس لديك حساب؟ افتح مكتباً جديداً',
     toSignIn: 'لديك حساب؟ سجّل الدخول',
     working: 'لحظة…',
+    noAccessTitle: 'لا يوجد وصول إلى المكتب بعد',
+    noAccessBody:
+      'تم تسجيل الدخول، لكن المكتب بانتظار موافقة مدير النظام أو أنّ الوصول إليه معلَّق. للاستفسار يُرجى التواصل مع مدير النظام.',
     pendingTitle: 'تم إنشاء الحساب',
     pendingBody:
       'مكتبك بانتظار موافقة مدير النظام. عند الموافقة ستحصل على وصول كامل في تسجيل الدخول التالي.',
@@ -76,6 +82,8 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  // Signed in, but the office has no data access (pending or suspended).
+  const [noAccess, setNoAccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   // The admin link is shown ONLY on the operator's own device (where the admin
   // token was stored). Every other office never sees it.
@@ -97,6 +105,18 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         const res = await signIn.email({ email: email.trim(), password });
         if (res.error) {
           setError(res.error.message || t.errGeneric);
+          return;
+        }
+        // An office whose setup did not complete is signed in but has no data
+        // access yet: say so, instead of opening an empty app. Only a clear
+        // refusal counts — a network failure must not look like "pending".
+        const probe = await fetch(
+          (process.env.NEXT_PUBLIC_WORKER_URL || '') + '/api/load',
+          { headers: officeAuthHeader(), cache: 'no-store' },
+        ).catch(() => null);
+        if (probe && probe.status === 401) {
+          setNoAccess(true);
+          setPending(true);
           return;
         }
         onAuthed();
@@ -212,15 +232,16 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         {pending ? (
           <>
             <h1 style={{ margin: '0 0 10px', fontSize: 23, letterSpacing: '-.02em', color: 'var(--text)' }}>
-              {t.pendingTitle}
+              {noAccess ? t.noAccessTitle : t.pendingTitle}
             </h1>
             <p style={{ margin: '0 0 22px', color: 'var(--muted)', fontSize: 14.5, lineHeight: 1.6 }}>
-              {t.pendingBody}
+              {noAccess ? t.noAccessBody : t.pendingBody}
             </p>
             <button
               type="button"
               onClick={() => {
                 setPending(false);
+                setNoAccess(false);
                 setMode('signin');
                 setPassword('');
               }}
