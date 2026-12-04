@@ -24,6 +24,7 @@ import {
 import { useAppState } from '@/hooks/useAppState';
 import { useFitToScreen } from '@/hooks/useFitToScreen';
 import { useModalStack } from '@/hooks/useModalStack';
+import { WhatsAppConnectModal } from '@/components/WhatsAppConnectModal';
 import { useT } from '@/hooks/useT';
 import {
   clientDisplayName,
@@ -1144,6 +1145,17 @@ function ChooserScreen({
   lang: 'he' | 'ar';
 }) {
   const waEnabled = useWhatsAppEnabled();
+  const chooserModals = useModalStack();
+  // An office that has not connected its WhatsApp number yet sees the same two
+  // choices; either one opens the connection screen, and nothing is sent or
+  // shown from another office's number.
+  const connect = () => chooserModals.open(<WhatsAppConnectModal />);
+  const pickWhatsApp = waEnabled ? onPickWhatsApp : connect;
+  const pickBot = waEnabled ? onPickBot : connect;
+  const notConnected =
+    lang === 'ar'
+      ? 'لم يُربط رقم WhatsApp بالمكتب بعد — اضغط للربط'
+      : 'עדיין לא חובר מספר WhatsApp למשרד — לחיצה לחיבור';
   const { state: appState } = useAppState();
   // Phones: the gateway fills exactly one screen (shrunk if needed), no scroll.
   const cpRef = useRef<HTMLDivElement>(null);
@@ -1243,17 +1255,15 @@ function ChooserScreen({
           <p className="cp-sub">{C.sub}</p>
         </header>
         <div className="cp-cards">
-          {waEnabled && (
-            <button type="button" className="cp-choice cp-bot" onClick={onPickBot}>
-              <i className="fas fa-briefcase cp-choice-fa" aria-hidden />
-              <b>{C.bot}</b>
-              <span className="cp-choice-text">{C.botSub}</span>
-              <span className="cp-go" aria-hidden>
-                <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
-              </span>
-            </button>
-          )}
-          <button type="button" className="cp-choice cp-wa" onClick={onPickWhatsApp}>
+          <button type="button" className="cp-choice cp-bot" onClick={pickBot}>
+            <i className="fas fa-briefcase cp-choice-fa" aria-hidden />
+            <b>{C.bot}</b>
+            <span className="cp-choice-text">{waEnabled ? C.botSub : notConnected}</span>
+            <span className="cp-go" aria-hidden>
+              <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
+            </span>
+          </button>
+          <button type="button" className="cp-choice cp-wa" onClick={pickWhatsApp}>
             <i className="fab fa-whatsapp cp-choice-fa" aria-hidden />
             <b>WhatsApp</b>
             {waNumber && (
@@ -1261,7 +1271,7 @@ function ChooserScreen({
                 {waNumber}
               </span>
             )}
-            <span className="cp-choice-text">{C.waSub}</span>
+            <span className="cp-choice-text">{waEnabled ? C.waSub : notConnected}</span>
             <span className="cp-go" aria-hidden>
               <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
             </span>
@@ -1309,7 +1319,7 @@ function ChooserScreen({
       <div className="tw-grid tw-w-full tw-max-w-md tw-grid-cols-1 tw-gap-[clamp(0.5rem,1.5vh,1.5rem)]">
         <button
           type="button"
-          onClick={onPickWhatsApp}
+          onClick={pickWhatsApp}
           className="tw-group tw-flex tw-flex-col tw-items-center tw-gap-[clamp(0.35rem,1vh,1rem)] tw-rounded-[clamp(1rem,3vh,2rem)] tw-border tw-border-slate-200 tw-bg-[#FDFBF5] tw-shadow-sm tw-transition hover:tw-border-emerald-400 hover:tw-shadow-md tw-p-[clamp(0.5rem,2vh,2.5rem)]"
         >
           <div className="tw-grid tw-place-items-center tw-rounded-full tw-bg-emerald-500 tw-text-white tw-shadow-sm tw-transition group-hover:tw-scale-105 tw-h-[clamp(2.5rem,9vh,7rem)] tw-w-[clamp(2.5rem,9vh,7rem)]">
@@ -1320,16 +1330,15 @@ function ChooserScreen({
               {T.whatsapp}
             </div>
             <div className="tw-mt-0.5 tw-text-slate-500 tw-text-[clamp(0.65rem,1.4vh,0.875rem)]">
-              {T.whatsappSub}
+              {waEnabled ? T.whatsappSub : notConnected}
             </div>
           </div>
         </button>
         {/* The client bot works for every office with WhatsApp: each invite
             carries a signed link scoped to that office and that client. */}
-        {waEnabled && (
         <button
           type="button"
-          onClick={onPickBot}
+          onClick={pickBot}
           className="tw-group tw-flex tw-flex-col tw-items-center tw-gap-[clamp(0.35rem,1vh,1rem)] tw-rounded-[clamp(1rem,3vh,2rem)] tw-border tw-border-slate-200 tw-bg-[#FDFBF5] tw-shadow-sm tw-transition hover:tw-border-indigo-400 hover:tw-shadow-md tw-p-[clamp(0.5rem,2vh,2.5rem)]"
         >
           <div className="tw-grid tw-place-items-center tw-rounded-full tw-bg-indigo-500 tw-text-white tw-shadow-sm tw-transition group-hover:tw-scale-105 tw-h-[clamp(2.5rem,9vh,7rem)] tw-w-[clamp(2.5rem,9vh,7rem)]">
@@ -1340,11 +1349,10 @@ function ChooserScreen({
               {T.bot}
             </div>
             <div className="tw-mt-0.5 tw-text-slate-500 tw-text-[clamp(0.65rem,1.4vh,0.875rem)]">
-              {T.botSub}
+              {waEnabled ? T.botSub : notConnected}
             </div>
           </div>
         </button>
-        )}
       </div>
     </div>
   );

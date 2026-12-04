@@ -101,7 +101,6 @@ export function NavButtons({ mobile = false }: { mobile?: boolean } = {}) {
   const isOperator = useIsOperatorOffice();
   const tabs = ORDER.filter(
     (id) =>
-      (waEnabled || id !== 'portal') &&
       (isOperator || id !== 'netsync') &&
       !(mobile && DESKTOP_ONLY.has(id)),
   );

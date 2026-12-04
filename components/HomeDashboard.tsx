@@ -35,13 +35,9 @@ const HOME_CARDS: { id: string; icon: string; titleKey: string; titleAr?: string
   { id: 'portal', icon: 'fa-link', titleKey: 'portal' },
 ];
 
-// The portal runs on the OPERATOR's WhatsApp number, so a tenant office must
-// not see it. `.home-card-grid` is a fixed four-area grid, so the card is
-// SWAPPED (for tasks — the other daily driver) rather than dropped, which
-// would leave a hole in the layout.
-const TENANT_HOME_CARDS = HOME_CARDS.map((c) =>
-  c.id === 'portal' ? { id: 'tasks', icon: 'fa-circle-check', titleKey: 'tasks' } : c,
-);
+// Every office has the communication gate, like the operator office. An office
+// that has not connected its WhatsApp number yet is offered the connection
+// inside the gate (ChooserScreen), and nothing is sent until it connects.
 
 function portalLabel(lang: 'he' | 'ar'): string {
   return lang === 'ar' ? 'بوابة تواصل الموكلون' : 'שער תקשורת עם לקוחות';
@@ -87,7 +83,7 @@ export function HomeDashboard() {
   const { t, lang } = useT();
   const modalStack = useModalStack();
   const waEnabled = useWhatsAppEnabled();
-  const cards = waEnabled ? HOME_CARDS : TENANT_HOME_CARDS;
+  const cards = HOME_CARDS;
   const unseenWa = useUnseenWhatsApp(waEnabled);
 
   const brandName = state.officeName || t('firmName');

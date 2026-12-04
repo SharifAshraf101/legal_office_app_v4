@@ -79,9 +79,6 @@ function ActiveScreen({
   // that connected its own (each office then reads and sends only its own).
   // Without it the tab is hidden — and a stale `currentTab` restored from a
   // previous session falls back home.
-  if (tab === 'portal' && !waEnabled) {
-    return <HomeDashboard />;
-  }
   // "סנכרון נט" belongs to the operator office (see NavButtons); likewise.
   if (tab === 'netsync' && !isOperator) {
     return <HomeDashboard />;
