@@ -121,6 +121,22 @@ export function unknownSenderMessage(): string {
   );
 }
 
+/** Sent to a sender who is not a client and wrote something other than text
+ *  (a voice note, a picture, a document, a video). The intake conversation
+ *  reads text only, so such a message gets no answer on its merits — the person
+ *  is told so and pointed to the office's telephone. Both languages, since the
+ *  message itself says nothing about which one the sender reads. */
+export function prospectNonTextMessage(): string {
+  return (
+    `שלום, אין ביכולתי להתייחס להודעה שאינה הודעת טקסט (הקלטה, תמונה, מסמך או וידאו) או להביע עמדה לגביה. ` +
+    `מומלץ להתקשר למשרד עורך הדין בטלפון ${OFFICE_PHONE}.
+
+` +
+    `مرحباً، لا أستطيع الرد على رسالة غير نصية (تسجيل صوتي، صورة، مستند أو فيديو) أو إبداء رأي بشأنها. ` +
+    `يُفضَّل الاتصال بمكتب المحامي على الهاتف ${OFFICE_PHONE}.`
+  );
+}
+
 interface StoredMessage {
   direction?: string;
   message_text?: string;

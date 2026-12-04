@@ -5,6 +5,7 @@ import {
   clientNameForPhone,
   fetchPortalLink,
   isKnownClient,
+  prospectNonTextMessage,
   loadOfficeClients,
   resolvePortalBase,
   unknownSenderMessage,
@@ -382,6 +383,19 @@ export async function POST(req: NextRequest) {
             messageType,
           });
           if (accepted) return; // answered from there — no "not recognised" reply
+        }
+        if (!clients.length) clients = undefined;
+      }
+
+      // A non-client's voice note, picture, document or video: the intake
+      // conversation reads text only, so the sender is told that it cannot be
+      // answered and is pointed to the office's telephone. Same rule as above —
+      // a failed lookup treats nobody as a non-client.
+      if (PROSPECT_WEBHOOK_URL && PROSPECT_WEBHOOK_SECRET && messageType !== 'text') {
+        clients = await loadOfficeClients(WORKER_URL, APP_TOKEN);
+        if (clients.length && !isKnownClient(clients, from)) {
+          await sendText(selfBase, from, prospectNonTextMessage());
+          return;
         }
         if (!clients.length) clients = undefined;
       }

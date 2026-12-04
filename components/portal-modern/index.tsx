@@ -1,7 +1,7 @@
 'use client';
 
 import { officeMarkup } from '@/lib/contentClass';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Bot,
   CalendarDays,
@@ -57,7 +57,7 @@ import {
 } from '@/lib/portal';
 import { useBotHistoryPull, useBotHistoryVersion } from '@/lib/botHistorySync';
 import { caseName } from '@/lib/cases';
-import { formatDMY } from '@/lib/dates';
+import { formatDMY, formatHM } from '@/lib/dates';
 import { isOperatorOffice, officeAuthHeader } from '@/lib/officeToken';
 import { getPortalOffice, getPortalToken } from '@/lib/cloudflare';
 import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
@@ -1658,6 +1658,10 @@ type ChatMessage = {
   type: 'text' | 'file' | 'image' | 'voice' | 'bot-help';
   text: string;
   time: string;
+  /** When the message was sent or received (ms). Absent on a bubble added on
+   *  this screen a moment ago — that one counts as now. Drives the date line
+   *  that opens each day of the conversation. */
+  ts?: number;
   /** True for an OPTIMISTIC outgoing bubble added on send, before its D1 twin
    *  is polled back. The poll merge reconciles it (adopts the D1 id) instead of
    *  appending a duplicate. Cleared once reconciled. */
@@ -1760,7 +1764,8 @@ function ClientChatScreen({
             type: 'voice',
             text: lang === 'ar' ? 'رسالة صوتية' : 'הודעה קולית',
             transcript: raw.startsWith('🎤') ? raw.replace(/^🎤\s*/, '') : '',
-            time: new Date(m.timestamp).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }),
+            time: formatHM(new Date(m.timestamp)),
+            ts: new Date(m.timestamp).getTime(),
             voiceUrl: mediaSrc,
             mimeType: m.media_mime_type || undefined,
           };
@@ -1770,7 +1775,8 @@ function ClientChatScreen({
           side: m.direction === 'incoming' ? 'client' : 'office',
           type: isImage ? 'image' : isDocument ? 'file' : 'text',
           text: isImage ? imageCaption : label || (m.message_text || ''),
-          time: new Date(m.timestamp).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }),
+          time: formatHM(new Date(m.timestamp)),
+          ts: new Date(m.timestamp).getTime(),
           documentUrl: isDocument ? mediaSrc : undefined,
           imageUrl: isImage ? mediaSrc : undefined,
           mimeType: m.media_mime_type || undefined,
@@ -2436,24 +2442,30 @@ function ClientChatScreen({
            *  the bot chat, giving bubbles identical inset from the
            *  visible chat area boundaries. */}
           <div ref={chatListRef} onScroll={onChatScroll} className="portal-wa-chat-list tw-flex-1 tw-space-y-4 tw-overflow-y-auto tw-p-5 tw-mx-auto tw-w-full tw-max-w-4xl">
-            {/* "היום" pill — wrapped in a flex `justify-center` row
-             *  so it lands at the true horizontal center of the
-             *  chat area regardless of any padding asymmetry on
-             *  the surrounding bubbles or scroll list. */}
-            <div className="portal-wa-chat-today-row tw-flex tw-w-full tw-justify-center">
-              <div className="portal-wa-chat-today tw-w-fit tw-rounded-full tw-bg-slate-100 tw-px-4 tw-py-1 tw-text-xs tw-font-medium tw-text-slate-500">
-                {T.today}
-              </div>
-            </div>
-            {messages.map((m) => (
-              <MessageBubble
-                key={m.id}
-                message={m}
-                onClientFileDoubleClick={openAddDocumentFromClientFile}
-                onOpenBotLogin={onOpenBotLogin}
-                lang={lang}
-              />
-            ))}
+            {/* A date line opens every day of the conversation, so it is clear
+             *  when it began and when each later exchange took place. Office
+             *  time, like every other date in the app. */}
+            {messages.map((m, i) => {
+              const day = formatDMY(new Date(m.ts ?? Date.now()));
+              const prev = i > 0 ? formatDMY(new Date(messages[i - 1].ts ?? Date.now())) : '';
+              return (
+                <Fragment key={m.id}>
+                  {day !== prev && (
+                    <div className="portal-wa-chat-today-row tw-flex tw-w-full tw-justify-center">
+                      <div className="portal-wa-chat-today tw-w-fit tw-rounded-full tw-bg-slate-100 tw-px-4 tw-py-1 tw-text-xs tw-font-medium tw-text-slate-500">
+                        {day === formatDMY(new Date()) ? `${T.today} · ${day}` : day}
+                      </div>
+                    </div>
+                  )}
+                  <MessageBubble
+                    message={m}
+                    onClientFileDoubleClick={openAddDocumentFromClientFile}
+                    onOpenBotLogin={onOpenBotLogin}
+                    lang={lang}
+                  />
+                </Fragment>
+              );
+            })}
           </div>
           {/* Fixed bot-help banner — pinned directly above the composer so it
            *  stays in view instead of scrolling away at the top of the chat. */}
