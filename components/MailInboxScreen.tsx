@@ -8,7 +8,8 @@ import { officeAuthHeader } from '@/lib/officeToken';
 
 /**
  * "דואר נכנס" — documents that reach the office by e-mail and are filed in
- * the client's case (worker/src/mailinbox.ts).
+ * the client's case (worker/src/mailinbox.ts). Shown to every office but the
+ * operator as the "מיילים" tab of its "סנכרון נט" screen.
  *
  * Every office has an address of its own on the system's mail domain. The
  * office sets its mailbox to forward its mail there; each attached document is
@@ -162,7 +163,7 @@ function when(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '' : formatDMYTime(d);
 }
 
-export function MailInboxScreen() {
+export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang } = useT();
   const { state } = useAppState();
   const t = L[lang === 'ar' ? 'ar' : 'he'];
@@ -303,8 +304,11 @@ export function MailInboxScreen() {
 
   const docs = data?.documents || [];
 
+  // Inside the "סנכרון נט" screen (its "מיילים" tab) the frame is that screen's.
+  const Frame = embedded ? 'div' : 'section';
+
   return (
-    <section className="ns-root">
+    <Frame className={embedded ? undefined : 'ns-root'} style={embedded ? { display: 'grid', gap: 12, padding: 12 } : undefined}>
       <header className="ns-head">
         <p className="ns-intro">
           {t.intro}{' '}
@@ -479,6 +483,6 @@ export function MailInboxScreen() {
           </div>
         </>
       )}
-    </section>
+    </Frame>
   );
 }

@@ -116,3 +116,25 @@ export class D1HttpDatabase {
     return out;
   }
 }
+
+/**
+ * Many statements that do not depend on one another (a court page sent by the
+ * browser extension is a hundred small inserts). The native binding takes them
+ * as one batch; over HTTP they would be a hundred round-trips in a row, so they
+ * go a few at a time side by side.
+ */
+export async function runIndependent(db: D1Database, statements: D1PreparedStatement[], atOnce = 6): Promise<void> {
+  if (!statements.length) return;
+  if (!((db as unknown) instanceof D1HttpDatabase)) {
+    await db.batch(statements);
+    return;
+  }
+  let next = 0;
+  const worker = async () => {
+    while (next < statements.length) {
+      const s = statements[next++];
+      await s.run();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(atOnce, statements.length) }, worker));
+}

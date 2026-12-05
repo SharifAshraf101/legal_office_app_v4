@@ -51,7 +51,7 @@ chrome.runtime.onStartup.addListener(restoreSites);
 // ---- שליחה ל-Worker ----
 async function push(payload) {
   const { endpoint, token } = await getConfig();
-  if (!endpoint || !token) return { ok: false, error: "יש להגדיר כתובת Worker וטוקן בהגדרות התוסף" };
+  if (!endpoint || !token) return { ok: false, error: "יש להזין את כתובת המערכת ואת מפתח המשרד בהגדרות התוסף" };
 
   const res = await fetch(`${endpoint}/api/netmishpat/ingest`, {
     method: "POST",
@@ -110,7 +110,7 @@ async function autoSet(a) { await chrome.storage.session.set({ auto: a }); }
 
 async function serverPending(hrefs, diag) {
   const { endpoint, token } = await getConfig();
-  if (!endpoint || !token) throw new Error("יש להגדיר כתובת Worker וטוקן בהגדרות התוסף");
+  if (!endpoint || !token) throw new Error("יש להזין את כתובת המערכת ואת מפתח המשרד בהגדרות התוסף");
   const res = await fetch(`${endpoint}/api/netmishpat/pending`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -339,8 +339,8 @@ chrome.downloads.onCreated.addListener(async (item) => {
   try {
     const { endpoint, token } = await getConfig();
     if (!endpoint || !token) {
-      await noteDownload(fileUrl, "חסרים כתובת או טוקן בהגדרות");
-      return tellTab(tabId, "יש להגדיר כתובת Worker וטוקן בהגדרות התוסף", false);
+      await noteDownload(fileUrl, "חסרים כתובת המערכת או מפתח המשרד בהגדרות");
+      return tellTab(tabId, "יש להזין את כתובת המערכת ואת מפתח המשרד בהגדרות התוסף", false);
     }
     const click = inAuto ? run.queue[run.i] : tabId != null ? (await sessionGet("viewers"))[tabId] : null;
 
@@ -411,7 +411,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === "NM_BLOB_FILE") {
     (async () => {
       const { endpoint, token } = await getConfig();
-      if (!endpoint || !token) throw new Error("יש להגדיר כתובת Worker וטוקן בהגדרות התוסף");
+      if (!endpoint || !token) throw new Error("יש להזין את כתובת המערכת ואת מפתח המשרד בהגדרות התוסף");
       const bin = atob(msg.b64 || "");
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

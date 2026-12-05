@@ -18,8 +18,8 @@
 import PostalMime from 'postal-mime';
 import { computeBilling, type TenantBillingRow } from './billing';
 import type { Env } from './db';
-import { ensureMailTable, fileMail, type MailOffice } from './mailsync';
-import { netSyncRetryPending, type FilingDeps } from './netsync';
+import { fileMail, type MailOffice } from './mailsync';
+import { ensureNetTables, netSyncRetryPending, type FilingDeps } from './netsync';
 import { usageCallsToday, withUsageScope } from './usage';
 import { tenantDb } from './whatsapp';
 
@@ -96,7 +96,7 @@ export async function mailInboxOverview(
   const row = await inboxOf(env, office.tenantId);
   let documents: unknown[] = [];
   try {
-    await ensureMailTable(env, office);
+    await ensureNetTables(env, office);
     // a document whose case was opened after it arrived is filed now
     await netSyncRetryPending(env, office.db, deps, office.tenantId);
     const rows = await office.db

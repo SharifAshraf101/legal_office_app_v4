@@ -25,7 +25,7 @@
 // lands in the case exactly like a document saved from the court's site.
 
 import type { Env } from './db';
-import { caseNumberKey, netSyncFileToCase, type FilingDeps } from './netsync';
+import { caseNumberKey, ensureNetTables, netSyncFileToCase, type FilingDeps } from './netsync';
 import { callAnthropicWithRetry } from './pdfLimits';
 
 type Result = { status: number; body: Record<string, unknown> };
@@ -359,30 +359,6 @@ export type IncomingFile = {
   bytes: ArrayBuffer;
 };
 
-const ensured = new Set<string>();
-/** The table the received files are kept in. The operator office has it from
- *  the "סנכרון נט" setup; every other office gets it the first time it is needed. */
-export async function ensureMailTable(env: Env, office: MailOffice): Promise<void> {
-  if (office.tenantId === env.USER_ID || ensured.has(office.tenantId)) return;
-  await office.db
-    .prepare(
-      `CREATE TABLE IF NOT EXISTS nm_documents (
-         id INTEGER PRIMARY KEY AUTOINCREMENT,
-         href TEXT UNIQUE NOT NULL,
-         title TEXT,
-         case_number TEXT,
-         source TEXT NOT NULL DEFAULT 'net-hamishpat',
-         first_seen_at TEXT NOT NULL,
-         reviewed INTEGER DEFAULT 0,
-         doc_date TEXT, doc_type TEXT, summary TEXT, case_name TEXT,
-         file_key TEXT, file_size INTEGER, file_at TEXT,
-         filed_doc_id TEXT, filed_case_id TEXT, filed_at TEXT, filing_status TEXT
-       )`,
-    )
-    .run();
-  ensured.add(office.tenantId);
-}
-
 /** POST /api/mail/file   (bridge token; multipart: file, from, fromName,
  *  subject, text, messageId, date, fileName) — the operator office's make.com
  *  scenario. Every other office's mail arrives at its own address
@@ -436,7 +412,7 @@ export async function fileMail(env: Env, office: MailOffice, deps: FilingDeps, m
   if (!bytes.byteLength) return { status: 200, body: { ok: true, status: 'skipped', reason: 'empty' } };
 
   const db = office.db;
-  await ensureMailTable(env, office);
+  await ensureNetTables(env, office);
   const from = (/[^\s<>"']+@[^\s<>"']+/.exec(field('from')) || [''])[0].toLowerCase();
   const fromName = field('fromName').slice(0, 120);
   const subject = field('subject').slice(0, 300);

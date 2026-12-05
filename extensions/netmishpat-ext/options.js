@@ -14,7 +14,7 @@ $("save").onclick = async () => {
   const origin = new URL(endpoint).origin + "/*";
   if (!/\.workers\.dev$/.test(new URL(endpoint).hostname)) {
     const granted = await chrome.permissions.request({ origins: [origin] });
-    if (!granted) return ($("msg").textContent = "לא אושרה הרשאה לדומיין של ה-Worker");
+    if (!granted) return ($("msg").textContent = "לא אושרה הרשאה לכתובת המערכת");
   }
   await chrome.storage.local.set({ endpoint, token });
   $("msg").textContent = "נשמר ✓";

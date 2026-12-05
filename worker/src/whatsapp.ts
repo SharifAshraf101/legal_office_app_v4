@@ -67,7 +67,7 @@ function b64(bytes: Uint8Array): string {
 }
 const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-async function encrypt(env: Env, plain: string): Promise<string> {
+export async function encrypt(env: Env, plain: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv },
@@ -77,7 +77,7 @@ async function encrypt(env: Env, plain: string): Promise<string> {
   return b64(iv) + '.' + b64(new Uint8Array(ct));
 }
 
-async function decrypt(env: Env, packed: string): Promise<string> {
+export async function decrypt(env: Env, packed: string): Promise<string> {
   const [iv, ct] = packed.split('.');
   const pt = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: unb64(iv) },

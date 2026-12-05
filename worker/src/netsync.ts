@@ -3,16 +3,89 @@
 //
 // The extension's own endpoint, POST /api/netmishpat/ingest, lives in
 // extensions/worker-snippet/netmishpat-ingest.ts and writes the nm_* tables
-// (extensions/worker-snippet/netmishpat.sql) in the OPERATOR office's database:
-// it is authorised by one bridge token (NM_BRIDGE_TOKEN), which belongs to that
-// office. The routes here are therefore the operator office's too.
+// (extensions/worker-snippet/netmishpat.sql).
+//
+// Every office has its own extension token (worker/src/netbridge.ts): what its
+// extension sends is written to that office's own database and storage. The
+// operator office's token is the NM_BRIDGE_TOKEN secret, as before.
 
+import { runIndependent } from './d1http';
 import type { Env } from './db';
 import type { Ctx } from './tenant';
 
 type Result = { status: number; body: Record<string, unknown> };
 
-const isOperator = (env: Env, ctx: Ctx) => ctx.tenantId === env.USER_ID;
+/** The office a page / a file belongs to: its id (the `user_id` of its rows)
+ *  and its own database. */
+export type NetOffice = { tenantId: string; db: D1Database };
+
+const ensuredTables = new Set<string>();
+/** The nm_* tables. The operator office has them from its original setup
+ *  (extensions/worker-snippet/*.sql); every other office gets them the first
+ *  time they are needed. */
+export async function ensureNetTables(env: Env, office: NetOffice): Promise<void> {
+  if (office.tenantId === env.USER_ID || ensuredTables.has(office.tenantId)) return;
+  const make = [
+    `CREATE TABLE IF NOT EXISTS nm_documents (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       href TEXT UNIQUE NOT NULL,
+       title TEXT,
+       case_number TEXT,
+       source TEXT NOT NULL DEFAULT 'net-hamishpat',
+       first_seen_at TEXT NOT NULL,
+       reviewed INTEGER DEFAULT 0,
+       doc_date TEXT, doc_type TEXT, summary TEXT, case_name TEXT,
+       file_key TEXT, file_size INTEGER, file_at TEXT,
+       filed_doc_id TEXT, filed_case_id TEXT, filed_at TEXT, filing_status TEXT
+     )`,
+    `CREATE TABLE IF NOT EXISTS nm_snapshots (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       source TEXT NOT NULL DEFAULT 'net-hamishpat',
+       url TEXT NOT NULL,
+       title TEXT,
+       captured_at TEXT,
+       case_numbers TEXT,
+       tables_json TEXT,
+       doc_links_json TEXT,
+       text_content TEXT,
+       created_at TEXT NOT NULL
+     )`,
+    `CREATE TABLE IF NOT EXISTS nm_cases (
+       case_number TEXT PRIMARY KEY,
+       case_type TEXT,
+       source TEXT NOT NULL DEFAULT 'net-hamishpat',
+       client_id INTEGER,
+       last_seen_url TEXT,
+       last_seen_at TEXT,
+       case_name TEXT
+     )`,
+    `CREATE TABLE IF NOT EXISTS nm_hearings (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       source TEXT NOT NULL DEFAULT 'net-hamishpat',
+       case_number TEXT NOT NULL,
+       hearing_date TEXT NOT NULL,
+       hearing_time TEXT NOT NULL DEFAULT '',
+       court TEXT,
+       case_name TEXT,
+       hearing_type TEXT,
+       judge TEXT,
+       status TEXT,
+       first_seen_at TEXT NOT NULL,
+       last_seen_at TEXT NOT NULL,
+       case_id TEXT,
+       event_id TEXT,
+       calendar_status TEXT,
+       UNIQUE (source, case_number, hearing_date, hearing_time)
+     )`,
+    'CREATE INDEX IF NOT EXISTS idx_nm_docs_case ON nm_documents(case_number)',
+    'CREATE INDEX IF NOT EXISTS idx_nm_docs_new ON nm_documents(reviewed, first_seen_at)',
+  ];
+  await runIndependent(
+    office.db,
+    make.map((sql) => office.db.prepare(sql)),
+  );
+  ensuredTables.add(office.tenantId);
+}
 
 // netmishpat.sql or netmishpat-details.sql has not been run yet
 const missingSchema = (e: unknown) =>
@@ -20,9 +93,10 @@ const missingSchema = (e: unknown) =>
 
 /** GET /api/netmishpat/overview */
 export async function netSyncOverview(env: Env, ctx: Ctx): Promise<Result> {
-  if (!isOperator(env, ctx)) return { status: 403, body: { error: 'not_available' } };
-  const base = { configured: !!env.NM_BRIDGE_TOKEN };
+  // an office other than the operator always has a token of its own
+  const base = { configured: ctx.tenantId === env.USER_ID ? !!env.NM_BRIDGE_TOKEN : true };
   try {
+    await ensureNetTables(env, ctx);
     const [counts, documents, cases, snapshots] = await ctx.db.batch([
       ctx.db.prepare(
         `SELECT (SELECT COUNT(*) FROM nm_cases) AS cases,
@@ -202,7 +276,7 @@ async function enrichShariaPage(db: D1Database, text: string): Promise<void> {
       db.prepare('UPDATE nm_cases SET case_name = ?1 WHERE case_number = ?2').bind(parties, caseNo),
     );
   }
-  if (stmts.length) await db.batch(stmts);
+  await runIndependent(db, stmts);
 }
 
 export async function enrichNetSync(db: D1Database, page: SentPage): Promise<void> {
@@ -268,6 +342,11 @@ export async function enrichNetSync(db: D1Database, page: SentPage): Promise<voi
     }
   }
 
+  // What is written above is done before what is taken out below: the rows
+  // taken out are those that got no date from the list.
+  await runIndependent(db, stmts);
+  stmts.length = 0;
+
   // A link to a place on the very page that was sent ("…#MessageA2") is part of
   // the page's own controls, not a document. The court's document viewer has
   // several, and its address contains "Document", so they were filed as such.
@@ -313,7 +392,7 @@ export async function enrichNetSync(db: D1Database, page: SentPage): Promise<voi
     }
   }
 
-  if (stmts.length) await db.batch(stmts);
+  await runIndependent(db, stmts);
 }
 
 // ---------------------------------------------------------------------------
@@ -327,7 +406,7 @@ export async function enrichNetSync(db: D1Database, page: SentPage): Promise<voi
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 
-function sameToken(a: string, b: string): boolean {
+export function sameToken(a: string, b: string): boolean {
   if (!a || a.length !== b.length) return false;
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -336,11 +415,7 @@ function sameToken(a: string, b: string): boolean {
 
 /** POST /api/netmishpat/file?name=…[&href=…&text=…&context=…]
  *  (bridge token; the body is the PDF) */
-export async function netSyncStoreFile(request: Request, env: Env): Promise<Result> {
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!env.NM_BRIDGE_TOKEN || !sameToken(token, env.NM_BRIDGE_TOKEN)) {
-    return { status: 401, body: { error: 'unauthorized' } };
-  }
+export async function netSyncStoreFile(request: Request, env: Env, office: NetOffice): Promise<Result> {
   const q = new URL(request.url).searchParams;
   const name = (q.get('name') || '').replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 180);
   if (!/\.pdf$/i.test(name)) return { status: 400, body: { error: 'name must be a .pdf' } };
@@ -355,13 +430,14 @@ export async function netSyncStoreFile(request: Request, env: Env): Promise<Resu
     return { status: 415, body: { error: 'not a PDF' } };
   }
 
-  const key = `${env.USER_ID}/netmishpat/${name}`;
+  const key = `${office.tenantId}/netmishpat/${name}`;
   await env.DOCS.put(key, bytes, { httpMetadata: { contentType: 'application/pdf' } });
 
   const now = new Date().toISOString();
   const href = q.get('href') || '';
   const row = listRowsFromText(q.get('context') || '')[0];
-  const db = env.DB;
+  const db = office.db;
+  await ensureNetTables(env, office);
   // which site it came from: the civil courts' (default) or the Sharia courts'
   const source = q.get('source') === 'net-batei-hadin' ? 'net-batei-hadin' : 'net-hamishpat';
 
@@ -718,13 +794,10 @@ export async function netSyncFileToCaseRoute(
  *  Which of these documents have no file here yet — what the extension's
  *  "import everything on the page" still has to open. `diag` is a description
  *  of the court viewer's toolbar, kept for fixing the save-button lookup. */
-export async function netSyncPending(request: Request, env: Env): Promise<Result> {
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!env.NM_BRIDGE_TOKEN || !sameToken(token, env.NM_BRIDGE_TOKEN)) {
-    return { status: 401, body: { error: 'unauthorized' } };
-  }
+export async function netSyncPending(request: Request, env: Env, office: NetOffice): Promise<Result> {
   const body = (await request.json().catch(() => ({}))) as { hrefs?: unknown; diag?: unknown };
-  const db = env.DB;
+  const db = office.db;
+  await ensureNetTables(env, office);
   if (typeof body.diag === 'string' && body.diag) {
     const now = new Date().toISOString();
     await db
@@ -908,7 +981,7 @@ type HearingRecord = {
 };
 
 /** Enter one kept hearing in the calendar (or say why not). */
-async function hearingToCalendar(env: Env, db: D1Database, h: HearingRecord): Promise<string> {
+async function hearingToCalendar(env: Env, db: D1Database, h: HearingRecord, user: string): Promise<string> {
   const set = async (status: string, caseId: string | null, eventId: string | null) => {
     await db
       .prepare('UPDATE nm_hearings SET calendar_status = ?1, case_id = COALESCE(?2, case_id), event_id = COALESCE(?3, event_id) WHERE id = ?4')
@@ -918,7 +991,6 @@ async function hearingToCalendar(env: Env, db: D1Database, h: HearingRecord): Pr
   };
   if (CANCELLED.test(h.status || '')) return set('cancelled', null, null);
 
-  const user = env.USER_ID;
   const key = caseNumberKey(h.case_number);
   const cases = await db
     .prepare('SELECT source_id, client_source_id, case_number FROM cases WHERE user_id = ?1')
@@ -1011,7 +1083,7 @@ async function hearingToCalendar(env: Env, db: D1Database, h: HearingRecord): Pr
 }
 
 /** The hearings on a sent page: kept, and entered in the calendar. */
-export async function enrichHearings(env: Env, db: D1Database, page: SentPage): Promise<number> {
+export async function enrichHearings(env: Env, db: D1Database, page: SentPage, userId = env.USER_ID): Promise<number> {
   const text = typeof page.text === 'string' ? page.text : '';
   const sharia = page.source === 'net-batei-hadin';
   if (sharia && !/\/discussions/i.test(String(page.url || ''))) return 0;
@@ -1019,7 +1091,8 @@ export async function enrichHearings(env: Env, db: D1Database, page: SentPage): 
   const rows = sharia ? shariaSittingsFromText(text) : sittingsFromText(text);
   if (!rows.length) return 0;
   const now = new Date().toISOString();
-  await db.batch(
+  await runIndependent(
+    db,
     rows.map((r) =>
       db
         .prepare(
@@ -1035,7 +1108,8 @@ export async function enrichHearings(env: Env, db: D1Database, page: SentPage): 
   );
   // A hearing whose hour the court moved comes back as a new row; the row with
   // the old hour (same case, same day, not on the page sent now) is dropped.
-  await db.batch(
+  await runIndependent(
+    db,
     rows.map((r) =>
       db
         .prepare(
@@ -1045,12 +1119,17 @@ export async function enrichHearings(env: Env, db: D1Database, page: SentPage): 
         .bind(source, r.caseNumber, r.date, now),
     ),
   );
-  return netSyncHearingsToCalendar(env, db, now);
+  return netSyncHearingsToCalendar(env, db, now, userId);
 }
 
 /** Every kept hearing that is not in the calendar yet and could be now — after
  *  a page was sent, and after a case was opened in the office's system. */
-export async function netSyncHearingsToCalendar(env: Env, db: D1Database, seenAt = ''): Promise<number> {
+export async function netSyncHearingsToCalendar(
+  env: Env,
+  db: D1Database,
+  seenAt = '',
+  userId = env.USER_ID,
+): Promise<number> {
   // `seenAt`: the hearings of the page sent just now — each is checked again
   // against the calendar (the court may have moved its hour).
   const waiting = await db
@@ -1066,7 +1145,7 @@ export async function netSyncHearingsToCalendar(env: Env, db: D1Database, seenAt
     .all<HearingRecord>();
   let added = 0;
   for (const h of waiting.results || []) {
-    if ((await hearingToCalendar(env, db, h)) === 'added') added++;
+    if ((await hearingToCalendar(env, db, h, userId)) === 'added') added++;
   }
   return added;
 }

@@ -14,12 +14,12 @@
 </head>
 <body>
   <h2>⚖ הגדרות גשר נט המשפט</h2>
-  <label for="endpoint">כתובת ה-Worker</label>
+  <label for="endpoint">כתובת המערכת</label>
   <input id="endpoint" placeholder="https://legal-office-api-v4.<account>.workers.dev">
-  <small>הכתובת של ה-Worker ‏legal-office-api-v4 שלך.</small>
-  <label for="token">טוקן גישה (NM_BRIDGE_TOKEN)</label>
+  <small>הכתובת שמופיעה במערכת המשרד, במסך "סנכרון נט" ← "התקנת התוסף".</small>
+  <label for="token">מפתח המשרד</label>
   <input id="token" type="password" placeholder="••••••••">
-  <small>אותו ערך שהגדרת ב-<code>wrangler secret put NM_BRIDGE_TOKEN</code>. נשמר במחשב זה בלבד.</small>
+  <small>המפתח שמופיע באותו מסך. נשמר במחשב זה בלבד.</small>
   <br><button id="save">שמור</button>
   <div id="msg"></div>
   <script src="options.js"></script>

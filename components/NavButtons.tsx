@@ -1,7 +1,7 @@
 'use client';
 
 import { useAppState } from '@/hooks/useAppState';
-import { useIsOperatorOffice, useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
+import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
 
@@ -26,7 +26,6 @@ const ICONS: Record<string, string> = {
   portal: 'fa-comment-dots',
   search: 'fa-magnifying-glass',
   netsync: 'fa-rotate',
-  mailinbox: 'fa-envelope-open-text',
   annexes: 'fa-folder-tree',
 };
 
@@ -70,7 +69,6 @@ function tabLabel(
   if (id === 'documents') return lang === 'ar' ? 'المستندات' : 'מסמכים';
   if (id === 'tasks') return lang === 'ar' ? 'مهام' : 'משימות';
   if (id === 'netsync') return lang === 'ar' ? 'تزامن النت' : 'סנכרון נט';
-  if (id === 'mailinbox') return lang === 'ar' ? 'البريد الوارد' : 'דואר נכנס';
   if (id === 'annexes') {
     // Two lines, like the portal label: the narrow sidebar button cuts a
     // single-line label short ("ادارة الملحق…").
@@ -98,21 +96,15 @@ export function NavButtons({ mobile = false }: { mobile?: boolean } = {}) {
   // The portal runs on the operator's WhatsApp number — hidden for tenants.
   // The communication tab needs WhatsApp: the operator, or a connected office.
   const waEnabled = useWhatsAppEnabled();
-  // "סנכרון נט" reads what the Net HaMishpat extension sent; the extension
-  // writes to the operator office only, so only that office gets the button.
-  // Every other office has "דואר נכנס" in its place: the documents that reached
-  // its own filing address (the operator sees its mail inside "סנכרון נט").
-  const isOperator = useIsOperatorOffice();
-  const tabs = ORDER.filter((id) => !(mobile && DESKTOP_ONLY.has(id))).map((id) =>
-    id === 'netsync' && !isOperator ? 'mailinbox' : id,
-  );
+  // "סנכרון נט" is every office's: each has its own extension token and its
+  // own filing address for e-mail (worker/src/netbridge.ts, mailinbox.ts).
+  const tabs = ORDER.filter((id) => !(mobile && DESKTOP_ONLY.has(id)));
 
   return (
     <>
       {tabs.map((id) => {
         const active =
           state.currentTab === id ||
-          (id === 'mailinbox' && state.currentTab === 'netsync') ||
           (id === 'finance' && state.currentTab === 'financeDetail');
         return (
           <button
@@ -125,12 +117,10 @@ export function NavButtons({ mobile = false }: { mobile?: boolean } = {}) {
               // keep covering the tab that was just chosen, so the choice
               // seemed to do nothing until it was closed by hand.
               modalStack.closeAll();
-              dispatch({ type: 'SET_TAB', tab: id === 'mailinbox' ? 'netsync' : id });
+              dispatch({ type: 'SET_TAB', tab: id });
             }}
           >
-            {/* the sidebar draws its icons from pictures keyed by this class;
-                "דואר נכנס" has no picture of its own and shares the sync one */}
-            <i className={'fas ' + (ICONS[id] ?? 'fa-circle') + ' nav-icon-' + (id === 'mailinbox' ? 'netsync' : id)} />
+            <i className={'fas ' + (ICONS[id] ?? 'fa-circle') + ' nav-icon-' + id} />
             <span>{tabLabel(id, lang, t)}</span>
           </button>
         );

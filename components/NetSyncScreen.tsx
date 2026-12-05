@@ -5,6 +5,8 @@ import { useT } from '@/hooks/useT';
 import { useAppState } from '@/hooks/useAppState';
 import { formatDMYTime } from '@/lib/dates';
 import { officeAuthHeader } from '@/lib/officeToken';
+import { useIsOperatorOffice } from '@/hooks/useIsOperatorOffice';
+import { MailInboxScreen } from './MailInboxScreen';
 
 /**
  * "סנכרון נט" — what the browser extension (extensions/netmishpat-ext) sent
@@ -13,8 +15,12 @@ import { officeAuthHeader } from '@/lib/officeToken';
  * latest pages sent. Read from GET /api/netmishpat/overview
  * (worker/src/netsync.ts).
  *
- * The extension works for the operator office only (one bridge token, one
- * database), so the sidebar offers this screen to that office alone.
+ * Every office has the screen: its extension carries the office's own token
+ * (worker/src/netbridge.ts) and writes to the office's own database. The
+ * operator office's setup steps are the developer's (a Worker secret); every
+ * other office downloads the extension here and pastes the address and the
+ * token this screen shows. Its "מיילים" tab is its incoming mail
+ * (MailInboxScreen) — the operator's mail is watched by a make.com scenario.
  */
 
 type Doc = {
@@ -160,6 +166,20 @@ const L = {
     workerUrl: 'כתובת ה-Worker',
     copy: 'העתקה',
     copied: 'הועתק',
+    oTitle: 'התקנת התוסף במחשב המשרד',
+    o1: 'להוריד את התוסף ולחלץ את הקובץ לתיקייה קבועה במחשב (למשל במסמכים). אין למחוק את התיקייה אחרי ההתקנה.',
+    oDownload: 'הורדת התוסף',
+    o2: 'ב-Chrome או ב-Edge: לפתוח את עמוד התוספים (להקליד chrome://extensions בשורת הכתובת), להפעיל "מצב מפתח" בפינה, ללחוץ "טעינת תוסף לא ארוז" (Load unpacked) ולבחור את התיקייה שחולצה.',
+    o3: 'לפתוח את הגדרות התוסף (לחיצה ימנית על סמל התוסף ← אפשרויות) ולהדביק שם את שני הערכים הבאים:',
+    oAddress: 'כתובת המערכת',
+    oToken: 'מפתח המשרד',
+    oTokenNote: 'המפתח שייך למשרד שלך בלבד. מי שמחזיק בו יכול לשלוח מסמכים למערכת של המשרד, ולכן אין למסור אותו.',
+    oRenew: 'מפתח חדש',
+    oRenewAsk: 'ליצור מפתח חדש? המפתח הנוכחי יפסיק לעבוד, ויהיה צריך להדביק את החדש בהגדרות התוסף בכל מחשב.',
+    oLastUsed: 'התוסף התחבר לאחרונה',
+    oNeverUsed: 'התוסף עדיין לא התחבר',
+    o4: 'בנט המשפט, אחרי התחברות: לפתוח תיק, רשימת החלטות או את "הדיונים שלי" וללחוץ על הכפתור הצף "שלח למערכת המשרד". בנט בתי הדין השרעיים: ללחוץ על סמל התוסף ולבחור "הפעל את הגשר באתר הזה".',
+    o5: 'מסמך שנשמר מתוך מציג המסמכים של בית המשפט נשלח למערכת ומתויק בתיק הלקוח לפי מספר התיק. דיונים נכנסים ליומן המשרד.',
   },
   ar: {
     intro:
@@ -249,6 +269,20 @@ const L = {
     workerUrl: 'عنوان الـ Worker',
     copy: 'نسخ',
     copied: 'تم النسخ',
+    oTitle: 'تثبيت الإضافة على حاسوب المكتب',
+    o1: 'نزّل الإضافة واستخرج الملف إلى مجلد ثابت على الحاسوب (مثلاً في المستندات). لا تحذف المجلد بعد التثبيت.',
+    oDownload: 'تنزيل الإضافة',
+    o2: 'في Chrome أو Edge: افتح صفحة الإضافات (اكتب chrome://extensions في شريط العنوان)، فعّل "وضع المطوّر" في الزاوية، اضغط "تحميل إضافة غير مضغوطة" (Load unpacked) واختر المجلد المستخرج.',
+    o3: 'افتح إعدادات الإضافة (نقرة يمنى على أيقونة الإضافة ← خيارات) والصق هناك القيمتين التاليتين:',
+    oAddress: 'عنوان النظام',
+    oToken: 'مفتاح المكتب',
+    oTokenNote: 'المفتاح خاص بمكتبك فقط. من يملكه يستطيع إرسال مستندات إلى نظام المكتب، فلا تعطه لغيرك.',
+    oRenew: 'مفتاح جديد',
+    oRenewAsk: 'إنشاء مفتاح جديد؟ المفتاح الحالي سيتوقف عن العمل، ويجب لصق الجديد في إعدادات الإضافة على كل حاسوب.',
+    oLastUsed: 'آخر اتصال للإضافة',
+    oNeverUsed: 'الإضافة لم تتصل بعد',
+    o4: 'في نت همشباط، بعد الدخول: افتح ملفًا أو قائمة قرارات أو "جلساتي" واضغط الزر العائم "أرسل إلى نظام المكتب". في موقع المحاكم الشرعية: اضغط أيقونة الإضافة واختر "فعّل الجسر في هذا الموقع".',
+    o5: 'المستند الذي يُحفظ من عارض مستندات المحكمة يُرسل إلى النظام ويُحفظ في ملف الموكّل بحسب رقم الملف. الجلسات تدخل تقويم المكتب.',
   },
 };
 
@@ -273,10 +307,16 @@ export function NetSyncScreen() {
   const [error, setError] = useState(false);
   const [tab, setTab] = useState<Tab>('new');
   const [copied, setCopied] = useState(false);
+  const [copiedToken, setCopiedToken] = useState(false);
   const [filingId, setFilingId] = useState<number | null>(null);
   // The refresh button: what it is doing, so a press that brings nothing new
   // is still seen to have worked.
   const [refresh, setRefresh] = useState<'idle' | 'busy' | 'done'>('idle');
+  const isOperator = useIsOperatorOffice();
+  // The office's own extension token (every office but the operator, whose
+  // token is a Worker secret).
+  const [bridge, setBridge] = useState<{ token: string; last_used_at?: string | null } | null>(null);
+  const [opened, setOpened] = useState(false);
 
   const load = useCallback(async () => {
     setError(false);
@@ -291,14 +331,41 @@ export function NetSyncScreen() {
       setData(d);
       // Nothing to show before the one-time setup is done: open on its steps
       if (!d.ready || !d.configured) setTab('setup');
+      // an office that has sent nothing yet starts on the installation steps
+      else if (!opened && !isOperator && !d.counts?.snapshots && !d.counts?.documents) setTab('setup');
+      setOpened(true);
+      if (!isOperator) {
+        const b = await fetch(WORKER_URL + '/api/netmishpat/bridge', {
+          headers: officeAuthHeader(),
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (b.ok) setBridge((await b.json()) as { token: string; last_used_at?: string | null });
+      }
     } catch {
       setError(true);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOperator]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const renewToken = async () => {
+    if (!window.confirm(t.oRenewAsk)) return;
+    try {
+      const res = await fetch(WORKER_URL + '/api/netmishpat/bridge', {
+        method: 'POST',
+        headers: { ...officeAuthHeader(), 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: '{}',
+      });
+      if (res.ok) setBridge((await res.json()) as { token: string; last_used_at?: string | null });
+    } catch {
+      /* the token on screen stays the working one */
+    }
+  };
 
   const setReviewed = async (body: { id: number; reviewed: boolean } | { all: true }) => {
     // Shown at once; the reload below brings the stored state either way
@@ -444,6 +511,16 @@ export function NetSyncScreen() {
     }
   };
 
+  const copyToken = async () => {
+    try {
+      await navigator.clipboard.writeText(bridge?.token || '');
+      setCopiedToken(true);
+      setTimeout(() => setCopiedToken(false), 1800);
+    } catch {
+      /* it is on the screen to copy by hand */
+    }
+  };
+
   const sourceName = (s: string) => (s === 'mail' ? t.mail : s === 'net-batei-hadin' ? t.sharia : t.court);
   const docs = data?.documents || [];
   const fresh = docs.filter((d) => !d.reviewed);
@@ -517,7 +594,57 @@ export function NetSyncScreen() {
       </div>
     );
 
-  const setup = (
+  // Every office but the operator: download, install, paste two values.
+  const officeSetup = (
+    <div className="ns-setup">
+      <h3>{t.oTitle}</h3>
+      <ol>
+        <li>
+          {t.o1}
+          <span className="ns-url">
+            <a className="ns-btn ns-btn-primary" href="/downloads/netmishpat-ext.zip" download>
+              <i className="fas fa-download" aria-hidden="true" /> {t.oDownload}
+            </a>
+          </span>
+        </li>
+        <li>{t.o2}</li>
+        <li>
+          {t.o3}
+          <span className="ns-url">
+            <span>{t.oAddress}:</span>
+            <code dir="ltr">{WORKER_URL}</code>
+            <button type="button" className="ns-btn" onClick={() => void copyUrl()}>
+              {copied ? t.copied : t.copy}
+            </button>
+          </span>
+          <span className="ns-url">
+            <span>{t.oToken}:</span>
+            <code dir="ltr">{bridge?.token || '…'}</code>
+            <button type="button" className="ns-btn" disabled={!bridge?.token} onClick={() => void copyToken()}>
+              {copiedToken ? t.copied : t.copy}
+            </button>
+            <button type="button" className="ns-btn" onClick={() => void renewToken()}>
+              {t.oRenew}
+            </button>
+          </span>
+          <small className="ns-sub">{t.oTokenNote}</small>
+          <small className="ns-sub">
+            {bridge?.last_used_at ? (
+              <>
+                {t.oLastUsed}: <span dir="ltr">{when(bridge.last_used_at)}</span>
+              </>
+            ) : (
+              t.oNeverUsed
+            )}
+          </small>
+        </li>
+        <li>{t.o4}</li>
+        <li>{t.o5}</li>
+      </ol>
+    </div>
+  );
+
+  const setup = isOperator ? (
     <div className="ns-setup">
       <h3>{t.setupTitle}</h3>
       <ol>
@@ -547,6 +674,8 @@ export function NetSyncScreen() {
         <li>{t.s6}</li>
       </ol>
     </div>
+  ) : (
+    officeSetup
   );
 
   return (
@@ -657,7 +786,8 @@ export function NetSyncScreen() {
             )}
 
             {tab === 'docs' && docTable(docs, t.emptyDocs)}
-            {tab === 'mail' && docTable(docs.filter((d) => d.source === 'mail'), t.emptyMail)}
+            {tab === 'mail' &&
+              (isOperator ? docTable(docs.filter((d) => d.source === 'mail'), t.emptyMail) : <MailInboxScreen embedded />)}
 
             {tab === 'cases' &&
               ((data.cases || []).length === 0 ? (

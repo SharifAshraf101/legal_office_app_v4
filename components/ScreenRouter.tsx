@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useBackHandler } from '@/hooks/useBackHandler';
-import { useIsOperatorOffice, useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
+import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { HomeDashboard } from './HomeDashboard';
 import { ClientsScreen } from './ClientsScreen';
 import { CasesScreen } from './CasesScreen';
@@ -18,7 +18,6 @@ import { AnalyticsScreen } from './AnalyticsScreen';
 import { BriefingScreen } from './BriefingScreen';
 import { AnnexesScreen } from './AnnexesScreen';
 import { NetSyncScreen } from './NetSyncScreen';
-import { MailInboxScreen } from './MailInboxScreen';
 
 /**
  * Switches on `currentTab` to render the active screen. Port of
@@ -75,17 +74,6 @@ function ActiveScreen({
   waEnabled: boolean;
   portalNavNonce: number;
 }) {
-  const isOperator = useIsOperatorOffice();
-  // The portal needs WhatsApp: the operator's original number, or an office
-  // that connected its own (each office then reads and sends only its own).
-  // Without it the tab is hidden — and a stale `currentTab` restored from a
-  // previous session falls back home.
-  // "סנכרון נט" belongs to the operator office (see NavButtons). Every other
-  // office has its incoming mail on the same tab.
-  if (tab === 'netsync' && !isOperator) {
-    return <MailInboxScreen />;
-  }
-
   switch (tab) {
     case 'home':
       return <HomeDashboard />;

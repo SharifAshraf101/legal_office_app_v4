@@ -109,7 +109,7 @@
           chrome.runtime.sendMessage({ type: "NM_DIAG" }, (d) => {
             if (chrome.runtime.lastError || !d) return toast(stale, false, 12000);
             if (!d.downloads) return toast(stale, false, 12000);
-            if (!d.configured) return toast("יש להגדיר כתובת Worker וטוקן בהגדרות התוסף", false, 12000);
+            if (!d.configured) return toast("יש להזין את כתובת המערכת ואת מפתח המשרד בהגדרות התוסף", false, 12000);
             const last = (d.seen || [])[0];
             const tail = last
               ? ` | הורדה אחרונה: ${last.result}${last.where ? " (" + last.where + ")" : ""}`

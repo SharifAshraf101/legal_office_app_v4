@@ -23,6 +23,7 @@ import { handleNetMishpat } from '../../extensions/worker-snippet/netmishpat-ing
 import {
   enrichHearings,
   enrichNetSync,
+  ensureNetTables,
   netSyncHearingsToCalendar,
   netSyncFile,
   netSyncFileToCase,
@@ -37,6 +38,8 @@ import {
 import { calendarFeedResponse, officeFeed } from './calfeed';
 import { mailStoreFile } from './mailsync';
 import { handleInboundEmail, mailInboxOverview, saveMailInbox } from './mailinbox';
+import { bridgeInfo, bridgeOffice, bridgeRenew } from './netbridge';
+import { runIndependent } from './d1http';
 import { purgeDismissedEvents, rememberDismissed } from './dismissed';
 import { createAuth, runAuthMigrations } from './auth';
 import { provisionOfficeDb } from './provision';
@@ -176,11 +179,29 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
     //       (NM_BRIDGE_TOKEN), never the app token; written to the operator
     //       office's database. Before the preflight below, since the handler
     //       answers its own OPTIONS (an extension is not in ALLOWED_ORIGIN).
+    // Every office's extension carries that office's own token
+    // (worker/src/netbridge.ts): what it sends goes to that office's database.
     if (path === '/api/netmishpat/ingest') {
+      // the extension's handler answers its own preflight and method errors
+      const who = method === 'POST' ? await bridgeOffice(request, env) : null;
+      if (who && 'error' in who) return bridgeRefusal(who.error);
+      const office = who ? who.office : { tenantId: env.USER_ID, db: env.DB };
+      if (who) {
+        setUsageTenant(office.tenantId);
+        await ensureNetTables(env, office);
+      }
       const sent = method === 'POST' ? request.clone() : null;
       const nm = await handleNetMishpat(request, {
-        DB: env.DB,
-        NM_BRIDGE_TOKEN: env.NM_BRIDGE_TOKEN || '',
+        // a page is a hundred small inserts: side by side over HTTP
+        DB: {
+          prepare: (sql: string) => office.db.prepare(sql),
+          batch: async (stmts: D1PreparedStatement[]) => {
+            await runIndependent(office.db, stmts);
+            return [];
+          },
+        } as unknown as D1Database,
+        // the token was checked above; the handler compares it with this
+        NM_BRIDGE_TOKEN: (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''),
       });
       if (nm) {
         // Stored: now give each decision its case, date and case name
@@ -189,9 +210,9 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         if (sent && nm.ok) {
           try {
             const page = (await sent.json()) as Parameters<typeof enrichNetSync>[1];
-            await enrichNetSync(env.DB, page);
+            await enrichNetSync(office.db, page);
             // the hearings report: its rows go into the office calendar
-            await enrichHearings(env, env.DB, page);
+            await enrichHearings(env, office.db, page, office.tenantId);
           } catch (e) {
             console.warn('[netsync] details step failed', e);
           }
@@ -202,18 +223,30 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
 
     // The PDF of a document saved from the court's viewer (same bridge token).
     if (method === 'POST' && path === '/api/netmishpat/pending') {
-      const r = await netSyncPending(request, env);
+      const who = await bridgeOffice(request, env);
+      if ('error' in who) return bridgeRefusal(who.error);
+      const r = await netSyncPending(request, env, who.office);
       return json(r.body, request, env, r.status);
     }
     if (method === 'POST' && path === '/api/netmishpat/file') {
-      const r = await netSyncStoreFile(request, env);
+      const who = await bridgeOffice(request, env);
+      if ('error' in who) return bridgeRefusal(who.error);
+      const office = who.office;
+      setUsageTenant(office.tenantId);
+      const r = await netSyncStoreFile(request, env, office);
       // Received: file it in the client's case straight away. A failure here
       // never loses the document — it stays on the "סנכרון נט" screen.
       if (r.status === 200 && typeof r.body.id === 'number') {
         try {
-          r.body.filing = await netSyncFileToCase(env, env.DB, r.body.id, {
-            upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes),
-          });
+          r.body.filing = await netSyncFileToCase(
+            env,
+            office.db,
+            r.body.id,
+            filingDeps(env, office.tenantId),
+            false,
+            '',
+            office.tenantId,
+          );
         } catch (e) {
           console.warn('[netsync] filing failed', e);
         }
@@ -1036,17 +1069,25 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
     }
     // "סנכרון נט" screen: what the extension sent, and marking documents read.
     if (method === 'GET' && path === '/api/netmishpat/overview') {
-      if (ctx.tenantId === env.USER_ID) {
-        try {
-          await netSyncRetryPending(env, ctx.db, {
-            upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes),
-          });
-        } catch (e) {
-          console.warn('[netsync] pending filing failed', e);
-        }
+      try {
+        await ensureNetTables(env, ctx);
+        await netSyncRetryPending(env, ctx.db, filingDeps(env, ctx.tenantId), ctx.tenantId);
+        // an office other than the operator has no such step when a case is
+        // saved: a hearing waiting for its case goes into the calendar here
+        if (ctx.tenantId !== env.USER_ID) await netSyncHearingsToCalendar(env, ctx.db, '', ctx.tenantId);
+      } catch (e) {
+        console.warn('[netsync] pending filing failed', e);
       }
       const r = await netSyncOverview(env, ctx);
       return json(r.body, request, env, r.status);
+    }
+    // The office's own extension token (netbridge.ts).
+    if (path === '/api/netmishpat/bridge') {
+      if (method === 'GET') return json(await bridgeInfo(env, ctx.tenantId), request, env);
+      if (method === 'POST') {
+        const r = await bridgeRenew(env, ctx.tenantId);
+        return json(r.body, request, env, r.status);
+      }
     }
     if (method === 'GET' && path === '/api/netmishpat/file') {
       const r = await netSyncFile(env, ctx, url.searchParams.get('id') || '');
@@ -3986,6 +4027,22 @@ async function servePhoto(env: Env, rawKey: string): Promise<Response> {
 
 function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'file';
+}
+
+/** The answer to an extension whose token is not an office's, or whose office
+ *  may not write. The extension is not in ALLOWED_ORIGIN, so the headers are
+ *  its handler's own. */
+function bridgeRefusal(status: number): Response {
+  const error = status === 402 ? 'subscription_inactive' : status === 403 ? 'office_inactive' : 'unauthorized';
+  return new Response(JSON.stringify({ error }), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    },
+  });
 }
 
 /** Where a document filed by the system itself (from an e-mail, from the
