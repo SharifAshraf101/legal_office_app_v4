@@ -19,6 +19,26 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
 
   reactStrictMode: true,
+
+  // Sent with every page. No other site may show the system inside a frame
+  // of its own (a page laid over the real buttons to steal a click); a file is
+  // never treated as something other than the type it was sent as; and the
+  // address of a page — the client-bot and signature links carry a key in it —
+  // is not passed on to another site.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+        ],
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;

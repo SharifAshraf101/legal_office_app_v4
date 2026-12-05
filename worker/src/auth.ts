@@ -12,6 +12,7 @@ import { bearer } from 'better-auth/plugins';
 import { getMigrations } from 'better-auth/db/migration';
 import type { Env } from './db';
 import { STANDARD_MONTHLY_PRICE, TRIAL_DAYS, isoPlusDays } from './billing';
+import { instantOfficeAllowed } from './guard';
 import { provisionOfficeDb } from './provision';
 
 /** Build a Better Auth instance bound to THIS request's control-plane DB. */
@@ -79,6 +80,13 @@ export function createAuth(env: Env) {
             // the trial now, instead of waiting for the operator's approval.
             // If provisioning fails the office stays 'pending' and the
             // operator can still approve it by hand from the admin console.
+            // Past a daily number of new offices the office waits for approval:
+            // a program opening offices in a loop cannot fill the account
+            // with databases.
+            if (!(await instantOfficeAllowed(env))) {
+              console.warn('[signup] daily number of instant offices reached; office left pending', tenantId);
+              return;
+            }
             try {
               const dataDbId = await provisionOfficeDb(env, officeName);
               await env.CONTROL_DB.prepare(

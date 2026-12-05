@@ -42,6 +42,7 @@ import { bridgeInfo, bridgeOffice, bridgeRenew } from './netbridge';
 import { runIndependent } from './d1http';
 import { purgeDismissedEvents, rememberDismissed } from './dismissed';
 import { createAuth, runAuthMigrations } from './auth';
+import { authGuard } from './guard';
 import { provisionOfficeDb } from './provision';
 import {
   billingPayload,
@@ -360,6 +361,18 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
     //       below is UNTOUCHED). Better Auth owns /api/auth/*; office-registry
     //       admin ops live under /api/admin/*, gated by ADMIN_TOKEN. -----
     if (path === '/api/auth' || path.startsWith('/api/auth/')) {
+      // too many sign-in attempts, or offices opened, from one place
+      const stop = await authGuard(request, env, path);
+      if (stop) {
+        return new Response(JSON.stringify(stop.body), {
+          status: stop.status,
+          headers: {
+            'Content-Type': 'application/json',
+            'Retry-After': String(stop.retryAfter),
+            ...corsHeaders(request, env),
+          },
+        });
+      }
       const res = await createAuth(env).handler(request);
       // Re-attach CORS so the browser (Vercel) can read auth responses.
       const headers = new Headers(res.headers);
