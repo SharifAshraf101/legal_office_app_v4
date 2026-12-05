@@ -180,7 +180,7 @@ export default function AdminShell({
           </button>
           <div className="sa-brand">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="sa-brand-logo" src="/icons/app-icon-192.png" alt="" width={32} height={32} />
+            <img className="sa-brand-logo" src="/icons/app-icon-192.png?v=3" alt="" width={32} height={32} />
             <span className="sa-brand-title">{t.appTitle}</span>
           </div>
           <div className="sa-header-tools">

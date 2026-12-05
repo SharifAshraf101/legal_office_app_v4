@@ -37,7 +37,7 @@ export function LanguageSelector({ onChoose }: { onChoose: (lang: Lang) => void 
         <div className="brand-mark brand-mark--logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/office-logo.svg"
+            src="/icons/app-icon-192.png?v=3"
             alt="أشرف شريف"
             className="brand-mark-logo"
           />

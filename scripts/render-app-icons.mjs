@@ -1,35 +1,30 @@
-// Regenerates the installable-app icon PNGs from the office logo.
-// Source of truth: public/icons/app-logo.svg (the raw flower + scales mark).
-// Run after editing that SVG:  node scripts/render-app-icons.mjs
-// Outputs: app-icon.svg (cream, padded, maskable-safe) + the PNG set below.
+// Regenerates the system's icon PNGs from the master drawing.
+// Source of truth: public/icons/app-icon-master.png (four petals over the
+// scales, on white, square). To change the icon, replace that file and run:
+//   node scripts/render-app-icons.mjs
+// To take a new master out of a picture, pass it with the square to keep:
+//   node scripts/render-app-icons.mjs <picture> <left> <top> <side>
 import sharp from 'sharp';
-import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ICONS = path.join(process.cwd(), 'public', 'icons');
-const CREAM = '#FDFBF5';
+const MASTER = path.join(ICONS, 'app-icon-master.png');
 
-// --- Build the padded, cream-background launcher icon from the raw mark ---
-const logo = readFileSync(path.join(ICONS, 'app-logo.svg'), 'utf8');
-const inner = logo
-  .replace(/^[\s\S]*?<svg[^>]*>/, '')
-  .replace(/<\/svg>\s*$/, '');
-
-// The mark's content bbox is centered ~ (320, 303) in the 640 viewBox.
-// Scale to 0.78 so the flower + "A SH" stay inside the Android maskable
-// safe-zone circle (inner 80%), then re-center on the canvas.
-const appIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="640" height="640">` +
-  `<rect width="640" height="640" fill="${CREAM}"/>` +
-  `<g transform="translate(320,320) scale(0.78) translate(-320,-303)">${inner}</g>` +
-  `</svg>`;
-writeFileSync(path.join(ICONS, 'app-icon.svg'), appIcon);
-
-const buf = Buffer.from(appIcon);
-const render = (size, out) =>
-  sharp(buf, { density: 512 })
-    .resize(size, size)
+const [picture, left, top, side] = process.argv.slice(2);
+if (picture) {
+  const pad = Math.round(Number(side) * 0.09);
+  await sharp(picture)
+    .extract({ left: Number(left), top: Number(top), width: Number(side), height: Number(side) })
+    .flatten({ background: '#ffffff' })
+    // a white margin, so the drawing stays inside the circle Android cuts launcher icons to
+    .extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#ffffff' })
+    .resize(1024, 1024)
     .png({ compressionLevel: 9 })
-    .toFile(path.join(ICONS, out));
+    .toFile(MASTER);
+}
+
+const render = (size, out) =>
+  sharp(MASTER).resize(size, size).png({ compressionLevel: 9 }).toFile(path.join(ICONS, out));
 
 await Promise.all([
   render(512, 'app-icon-512.png'),

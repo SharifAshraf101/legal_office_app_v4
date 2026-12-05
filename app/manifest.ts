@@ -25,13 +25,13 @@ export default function manifest(): MetadataRoute.Manifest {
       // `any` — shown as-is where the platform doesn't mask (e.g. the
       // install prompt, task switcher). Cream background matches theme_color.
       {
-        src: '/icons/app-icon-192.png',
+        src: '/icons/app-icon-192.png?v=3',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/icons/app-icon-512.png',
+        src: '/icons/app-icon-512.png?v=3',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
@@ -39,13 +39,13 @@ export default function manifest(): MetadataRoute.Manifest {
       // `maskable` — Android crops to its device shape (circle/squircle).
       // The mark is padded into the inner-80% safe zone so nothing clips.
       {
-        src: '/icons/app-icon-192.png',
+        src: '/icons/app-icon-192.png?v=3',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'maskable',
       },
       {
-        src: '/icons/app-icon-512.png',
+        src: '/icons/app-icon-512.png?v=3',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',

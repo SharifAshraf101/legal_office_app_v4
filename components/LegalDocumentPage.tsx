@@ -102,7 +102,7 @@ export function LegalDocumentPage({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icons/app-icon-192.png" alt="" width={44} height={44} style={{ borderRadius: 10 }} />
+              <img src="/icons/app-icon-192.png?v=3" alt="" width={44} height={44} style={{ borderRadius: 10 }} />
               <span style={{ fontWeight: 800, fontSize: 15, color: muted }}>
                 {L(PROVIDER.system, PROVIDER.systemAr)}
               </span>

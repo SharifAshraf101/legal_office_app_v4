@@ -61,12 +61,12 @@ export const metadata: Metadata = {
   // the cream-backed variant — same art as the launcher tile.
   icons: {
     icon: [
-      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/icons/favicon-16.png', sizes: '16x16', type: 'image/png' },
-      { url: '/icons/app-icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/favicon-32.png?v=3', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/favicon-16.png?v=3', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/app-icon-192.png?v=3', sizes: '192x192', type: 'image/png' },
     ],
-    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
-    shortcut: ['/icons/favicon-32.png'],
+    apple: [{ url: '/icons/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
+    shortcut: ['/icons/favicon-32.png?v=3'],
   },
   // Run chromeless when added to the home screen on iOS Safari
   // (Chrome/Edge/Android picks this up automatically from the

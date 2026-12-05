@@ -163,7 +163,7 @@ export default function AdminPage() {
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="sa-gate-logo" src="/icons/app-icon-512.png" alt="" width={60} height={60} />
+        <img className="sa-gate-logo" src="/icons/app-icon-512.png?v=3" alt="" width={60} height={60} />
         <h1 className="sa-gate-title">{t.appTitle}</h1>
         <p className="sa-gate-sub">{t.gateSubtitle}</p>
         <input

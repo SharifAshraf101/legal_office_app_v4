@@ -169,7 +169,7 @@ export function Topbar() {
         <div className="home-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/office-logo.svg"
+            src="/icons/app-icon-192.png?v=3"
             alt={brandName}
             className="home-brand-logo"
           />

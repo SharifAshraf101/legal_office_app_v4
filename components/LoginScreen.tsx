@@ -307,7 +307,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/icons/app-icon-512.png"
+          src="/icons/app-icon-512.png?v=3"
           alt=""
           aria-hidden="true"
           width={78}
