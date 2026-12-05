@@ -79,7 +79,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
   const L = (he: string, ar: string) => (lang === 'ar' ? ar : he);
   // A message that takes the form's place: "a link was sent", and the like.
-  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
+  const [notice, setNotice] = useState<{ title: string; body: string; warn?: string } | null>(null);
   const [resent, setResent] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -124,6 +124,14 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
             `אם הכתובת ${email.trim()} רשומה במערכת, נשלח אליה עכשיו קישור לקביעת סיסמה חדשה. הקישור תקף לשעה. אם ההודעה לא הגיעה תוך כמה דקות, בדקו בתיקיית הספאם.`,
             `إذا كان العنوان ${email.trim()} مسجّلًا في النظام، أُرسل إليه الآن رابط لتعيين كلمة مرور جديدة. الرابط صالح لساعة. إن لم تصل الرسالة خلال دقائق، تحقّقوا من مجلد الرسائل غير المرغوب فيها.`,
           ),
+          // Outlook's mailboxes put a new sender's mail in Junk, where its
+          // links are switched off until the message is moved out.
+          warn: /@(outlook|hotmail|live|msn|windowslive)\./i.test(email.trim())
+            ? L(
+                'שימו לב: בתיבות Outlook ו-Hotmail ההודעה מגיעה בדרך כלל לתיקיית "דואר זבל" (Junk Email). פתחו אותה שם, סמנו אותה כ"לא דואר זבל" (Not Junk) כדי שתעבור לתיבה הראשית, ורק אז לחצו על הקישור — בתיקיית דואר הזבל הקישור אינו פעיל.',
+                'تنبيه: في صناديق Outlook و Hotmail تصل الرسالة غالبًا إلى مجلد "البريد غير الهام" (Junk Email). افتحوها هناك، وعلّموها كـ"ليست بريدًا غير هام" (Not Junk) لتنتقل إلى الوارد، وبعدها فقط اضغطوا على الرابط — في مجلد البريد غير الهام الرابط معطَّل.',
+              )
+            : undefined,
         });
         return;
       }
@@ -285,6 +293,25 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                     ? t.noAccessBody
                     : t.pendingBody}
             </p>
+            {notice?.warn && (
+              <div
+                role="note"
+                style={{
+                  margin: '0 0 22px',
+                  background: '#fff7e6',
+                  border: '1px solid #f5c26b',
+                  color: '#7a4a00',
+                  borderRadius: 12,
+                  padding: '12px 14px',
+                  fontSize: 14,
+                  fontWeight: 700,
+                  lineHeight: 1.7,
+                  textAlign: 'start',
+                }}
+              >
+                {notice.warn}
+              </div>
+            )}
             {!notice && EMAIL_VERIFICATION_ON && email.trim() && (
               <button
                 type="button"
