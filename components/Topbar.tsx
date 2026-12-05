@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useAppState } from '@/hooks/useAppState';
 import { useIsAdminUser } from '@/hooks/useIsAdminUser';
+import { useIsOperatorOffice } from '@/hooks/useIsOperatorOffice';
 import { useT } from '@/hooks/useT';
 import { useModalStack } from '@/hooks/useModalStack';
 import { NewClientModal } from './NewClientModal';
@@ -71,7 +72,7 @@ function quickActionForTab(
   }
 }
 
-function pageTitle(tab: string, t: (k: string) => string, lang: 'he' | 'ar'): string {
+function pageTitle(tab: string, t: (k: string) => string, lang: 'he' | 'ar', isOperator: boolean): string {
   if (tab === 'search') return lang === 'ar' ? 'بحث شامل' : 'חיפוש כולל';
   if (tab === 'financeDetail') return lang === 'ar' ? 'الأتعاب' : 'שכר טרחה';
   if (tab === 'portal') return lang === 'ar' ? 'بوابة تواصل الموكلون' : 'שער תקשורת עם לקוחות';
@@ -79,6 +80,8 @@ function pageTitle(tab: string, t: (k: string) => string, lang: 'he' | 'ar'): st
   if (tab === 'tasks') return lang === 'ar' ? 'مهام' : 'משימות';
   if (tab === 'analytics') return lang === 'ar' ? 'التحليلات' : 'אנליטיקה';
   if (tab === 'briefing') return lang === 'ar' ? 'الإحاطة اليومية' : 'תדריך יומי';
+  // every office but the operator has its incoming mail on this tab (ScreenRouter)
+  if (tab === 'netsync' && !isOperator) return lang === 'ar' ? 'البريد الوارد' : 'דואר נכנס';
   if (tab === 'netsync') return lang === 'ar' ? 'تزامن النت' : 'סנכרון נט';
   if (tab === 'annexes') return lang === 'ar' ? 'ادارة الملحقات' : 'ניהול נספחים';
   return t(tab);
@@ -93,6 +96,7 @@ export function Topbar() {
   // The system owner's own login only (decided by the Worker on load). The
   // dashboard it opens re-checks on the server, so this only hides the button.
   const isAdmin = useIsAdminUser();
+  const isOperator = useIsOperatorOffice();
   const router = useRouter();
   const qa = quickActionForTab(state.currentTab);
   // On home we don't show a page-title subtitle — the greeting moves to
@@ -179,7 +183,7 @@ export function Topbar() {
       ) : (
         <>
           <div className="page-title">
-            <h1>{pageTitle(state.currentTab, t, lang)}</h1>
+            <h1>{pageTitle(state.currentTab, t, lang, isOperator)}</h1>
             <p>{subtitle}</p>
           </div>
 
