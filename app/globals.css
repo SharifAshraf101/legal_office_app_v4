@@ -46783,3 +46783,11 @@ html body:not(#lh1):not(#lh2):not(#lh3):not(#lh4):not(#lh5):not(#lh6):not(#lh7):
 .wh-col-prospects .wh-main{align-items:flex-start}
 .wh-title .wh-count{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-inline-start:8px;padding:0 7px;border-radius:999px;background:#b45309;color:#fff;font-size:12px;font-weight:800}
 @media (max-width:1100px){.wh-cols.wh-cols-3{display:flex;flex-direction:column;gap:12px}.wh-col-prospects{flex:none;max-height:40vh}}
+
+/* Settings: the e-mail the account registered with — shown, never edited.
+   A class of its own: `.clean-office-input` forces the look of a field that
+   can be typed in. */
+input.office-login-email,
+input.office-login-email:disabled{width:100%!important;box-sizing:border-box!important;min-height:46px!important;border:1px solid #d5dbe3!important;border-radius:14px!important;padding:11px 12px!important;background:#eef0f3!important;color:#6b7280!important;-webkit-text-fill-color:#6b7280!important;opacity:1!important;font:inherit!important;direction:ltr!important;text-align:left!important;cursor:not-allowed!important;box-shadow:none!important;outline:none!important;}
+body.dark input.office-login-email,
+body.dark input.office-login-email:disabled{background:#1f2937!important;border-color:#374151!important;color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important;}

@@ -221,12 +221,15 @@ export function SettingsDrawer() {
             </label>
             <input
               id="officeLoginEmailInput"
-              className="clean-office-input"
+              className="office-login-email"
               type="text"
               dir="ltr"
               value={accountEmail}
               readOnly
+              disabled
+              tabIndex={-1}
               aria-readonly="true"
+              title={settingsText('הכתובת שבה נרשם החשבון. אינה ניתנת לשינוי כאן.', 'العنوان الذي سُجّل به الحساب. لا يمكن تغييره هنا.')}
             />
           </div>
         )}

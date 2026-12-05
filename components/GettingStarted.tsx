@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type React from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useModalStack } from '@/hooks/useModalStack';
@@ -16,6 +17,23 @@ import { WhatsAppConnectModal } from './WhatsAppConnectModal';
 const DISMISSED_KEY = 'office_getting_started_dismissed_v1';
 /** The welcome message was read on this device (same rule). */
 const WELCOME_KEY = 'office_welcome_seen_v1';
+
+// Plain styles, not Tailwind classes: Tailwind is generated in this app only
+// for the screens under `.modern-portal-root` (tailwind.config.ts), and the
+// home page is not one of them — a Tailwind class here styles nothing.
+const SLATE_900 = '#0f172a';
+const SLATE_800 = '#1e293b';
+const SLATE_700 = '#334155';
+const SLATE_600 = '#475569';
+const SLATE_500 = '#64748b';
+const SHADOW = '0 20px 25px -5px rgba(0, 0, 0, 0.18), 0 8px 10px -6px rgba(0, 0, 0, 0.12)';
+const PLAIN: React.CSSProperties = { border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', margin: 0 };
+const LINK: React.CSSProperties = { ...PLAIN, padding: 0, fontSize: 12, color: SLATE_500, textDecoration: 'underline' };
+/** The button floats above the phone's bottom bar, and lower on a wide screen. */
+const FLOAT_CSS =
+  '.getting-started-float{position:fixed;bottom:96px;left:16px;z-index:900;max-width:calc(100vw - 32px)}' +
+  '@media (min-width:768px){.getting-started-float{bottom:24px;left:24px}}' +
+  '.getting-started-step:hover{background:#f8fafc !important}';
 
 /** How the system is worked with, in a few lines — the welcome message. */
 const GUIDE: Array<{ icon: string; he: [string, string]; ar: [string, string] }> = [
@@ -154,39 +172,38 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
         }}
       >
-        <b className="tw-block tw-text-xl tw-text-slate-900">
+        <b style={{ display: 'block', fontSize: 20, lineHeight: '28px', color: SLATE_900 }}>
           {ar ? 'أهلًا بكم في نظام إدارة المكتب' : 'ברוכים הבאים למערכת ניהול המשרד'}
         </b>
-        <p className="tw-mb-4 tw-mt-1 tw-text-sm tw-leading-6 tw-text-slate-600">
+        <p style={{ margin: '4px 0 16px', fontSize: 14, lineHeight: '24px', color: SLATE_600 }}>
           {ar ? 'هكذا يُعمل مع النظام، في بضعة أسطر:' : 'כך עובדים עם המערכת, בכמה שורות:'}
         </p>
-        <ul className="tw-m-0 tw-list-none tw-space-y-3 tw-p-0">
+        <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 12 }}>
           {GUIDE.map((g) => (
-            <li key={g.icon} className="tw-flex tw-items-start tw-gap-3">
+            <li key={g.icon} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <i className={'fas ' + g.icon} style={{ color: '#b07d2a', fontSize: 18, flex: 'none', marginTop: 3, width: 22 }} aria-hidden />
-              <span className="tw-text-sm tw-leading-6 tw-text-slate-700">
-                <b className="tw-text-slate-900">{(ar ? g.ar : g.he)[0]}.</b> {(ar ? g.ar : g.he)[1]}
+              <span style={{ fontSize: 14, lineHeight: '24px', color: SLATE_700 }}>
+                <b style={{ color: SLATE_900 }}>{(ar ? g.ar : g.he)[0]}.</b> {(ar ? g.ar : g.he)[1]}
               </span>
             </li>
           ))}
         </ul>
-        <p className="tw-mb-0 tw-mt-4 tw-text-sm tw-leading-6 tw-text-slate-600">
+        <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: '24px', color: SLATE_600 }}>
           {ar
             ? 'للبدء أعددنا قائمة قصيرة من "الخطوات الأولى". تجدها دائمًا في الزر أسفل الشاشة الرئيسية.'
             : 'כדי להתחיל הכנו רשימה קצרה של "צעדים ראשונים". היא נמצאת תמיד בכפתור שבתחתית המסך הראשי.'}
         </p>
-        <div className="tw-mt-5 tw-flex tw-flex-wrap tw-gap-3">
+        <div style={{ marginTop: 20, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           <button
             type="button"
-            className="tw-rounded-full tw-px-5 tw-py-2 tw-text-sm tw-font-semibold tw-text-white"
-            style={{ background: '#12305a' }}
+            style={{ ...PLAIN, borderRadius: 999, padding: '8px 20px', fontSize: 14, fontWeight: 600, color: '#fff', background: '#12305a' }}
             onClick={() => closeWelcome(true)}
           >
             {ar ? 'إلى الخطوات الأولى' : 'לצעדים הראשונים'}
           </button>
           <button
             type="button"
-            className="tw-rounded-full tw-border tw-border-slate-300 tw-px-5 tw-py-2 tw-text-sm tw-text-slate-700"
+            style={{ ...PLAIN, borderRadius: 999, border: '1px solid #cbd5e1', padding: '8px 20px', fontSize: 14, color: SLATE_700, background: '#fff' }}
             onClick={() => closeWelcome(false)}
           >
             {ar ? 'إغلاق' : 'סגירה'}
@@ -254,35 +271,33 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
   return (
     <>
     {welcomeBox}
-    <div
-      dir="rtl"
-      className="tw-fixed tw-bottom-24 tw-left-4 tw-z-40 md:tw-bottom-6 md:tw-left-6"
-      style={{ maxWidth: 'calc(100vw - 32px)' }}
-    >
+    <style>{FLOAT_CSS}</style>
+    <div dir="rtl" className="getting-started-float">
       {open ? (
-        <div className="tw-w-80 tw-max-w-full tw-rounded-2xl tw-border tw-border-slate-200 tw-bg-white tw-p-4 tw-shadow-xl">
-          <div className="tw-mb-1 tw-flex tw-items-center tw-justify-between tw-gap-3">
-            <b className="tw-text-base tw-text-slate-900">{title}</b>
+        <div style={{ width: 320, maxWidth: '100%', borderRadius: 16, border: '1px solid #e2e8f0', background: '#fff', padding: 16, boxShadow: SHADOW }}>
+          <div style={{ marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <b style={{ fontSize: 16, color: SLATE_900 }}>{title}</b>
             <button
               type="button"
-              className="tw-text-sm tw-text-slate-500"
+              style={{ ...PLAIN, fontSize: 14, color: SLATE_500, padding: 4 }}
               onClick={() => setOpen(false)}
               aria-label={ar ? 'إغلاق' : 'סגירה'}
             >
               <i className="fas fa-xmark" aria-hidden />
             </button>
           </div>
-          <p className="tw-mb-3 tw-text-xs tw-leading-5 tw-text-slate-500">
+          <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: '20px', color: SLATE_500 }}>
             {ar
               ? 'بضع خطوات لمرة واحدة لتجهيز المكتب. اضغط على السطر لفتح الشاشة المناسبة.'
               : 'כמה צעדים חד-פעמיים להכנת המשרד. לחיצה על שורה פותחת את המסך המתאים.'}
           </p>
-          <ul className="tw-m-0 tw-list-none tw-space-y-1 tw-p-0">
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
             {steps.map((s) => (
               <li key={s.key}>
                 <button
                   type="button"
-                  className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-xl tw-px-2 tw-py-2 tw-text-start tw-text-sm tw-text-slate-800 hover:tw-bg-slate-50"
+                  className="getting-started-step"
+                  style={{ ...PLAIN, display: 'flex', width: '100%', alignItems: 'center', gap: 12, borderRadius: 12, padding: 8, textAlign: 'start', fontSize: 14, color: SLATE_800 }}
                   onClick={s.act}
                 >
                   <i
@@ -297,11 +312,11 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
               </li>
             ))}
           </ul>
-          <div className="tw-mt-3 tw-flex tw-flex-wrap tw-gap-4">
-            <button type="button" className="tw-text-xs tw-text-slate-500 tw-underline" onClick={() => setWelcome(true)}>
+          <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            <button type="button" style={LINK} onClick={() => setWelcome(true)}>
               {ar ? 'كيف يُعمل مع النظام' : 'איך עובדים עם המערכת'}
             </button>
-            <button type="button" className="tw-text-xs tw-text-slate-500 tw-underline" onClick={dismiss}>
+            <button type="button" style={LINK} onClick={dismiss}>
               {ar ? 'عدم الإظهار مرة أخرى' : 'אל תציג שוב'}
             </button>
           </div>
@@ -309,12 +324,12 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
       ) : (
         <button
           type="button"
-          className="tw-flex tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-slate-200 tw-bg-white tw-px-4 tw-py-2 tw-text-sm tw-font-semibold tw-text-slate-800 tw-shadow-lg"
+          style={{ ...PLAIN, display: 'flex', alignItems: 'center', gap: 8, borderRadius: 999, border: '1px solid #e2e8f0', background: '#fff', padding: '8px 16px', fontSize: 14, fontWeight: 600, color: SLATE_800, boxShadow: SHADOW }}
           onClick={() => setOpen(true)}
         >
           <i className="fas fa-list-check" style={{ color: '#b07d2a' }} aria-hidden />
           <span>{title}</span>
-          <span className="tw-rounded-full tw-bg-slate-100 tw-px-2 tw-py-0.5 tw-text-xs tw-text-slate-600">
+          <span style={{ borderRadius: 999, background: '#f1f5f9', padding: '2px 8px', fontSize: 12, color: SLATE_600 }}>
             {doneCount}/{counted.length}
           </span>
         </button>
