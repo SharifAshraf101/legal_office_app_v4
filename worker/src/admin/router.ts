@@ -11,6 +11,7 @@ import type { Env } from '../db';
 import { aiReport } from './ai';
 import { listAlerts, setAlertState } from './alerts';
 import { auditActor, listAudit, type Result } from './audit';
+import { listCharges, saveCharge } from './charges';
 import { archiveOffice, listOffices, listUsers, officeDetail, updateOffice } from './offices';
 import { overview } from './overview';
 import { listPayments } from './payments';
@@ -28,6 +29,7 @@ const GET: Record<string, (env: Env, url: URL) => Promise<Result>> = {
   '/api/admin/users': listUsers,
   '/api/admin/plans': (env) => listPlans(env),
   '/api/admin/payments': listPayments,
+  '/api/admin/charges': listCharges,
   '/api/admin/ai': aiReport,
   '/api/admin/model-prices': (env) => listModelPrices(env),
   '/api/admin/fx': (env) => listFx(env),
@@ -42,6 +44,7 @@ const POST: Record<string, (env: Env, request: Request, actor: string, body: Bod
   '/api/admin/archive': (env, request, _actor, body) => archiveOffice(env, request, body, true),
   '/api/admin/unarchive': (env, request, _actor, body) => archiveOffice(env, request, body, false),
   '/api/admin/plan': (env, request, _actor, body) => savePlan(env, request, body),
+  '/api/admin/charge': saveCharge,
   '/api/admin/model-price': saveModelPrice,
   '/api/admin/fx': saveFx,
   '/api/admin/alert': setAlertState,

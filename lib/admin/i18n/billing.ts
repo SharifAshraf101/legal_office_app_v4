@@ -4,6 +4,11 @@
 import { arDays, enDays, heDays, type Dict } from './common';
 
 const he = {
+  record: 'רישום תשלום',
+  recordHelp: 'בחר את המשרד ששילם. בשלב הבא תזין את התקופה, הסכום והאסמכתה; התשלום נרשם בספר התשלומים ומאריך את המנוי.',
+  recordOffice: 'משרד',
+  recordChoose: 'בחר משרד…',
+  recordContinue: 'המשך',
   subtitle: 'התשלומים שנרשמו בתקופה, ומצב התשלום של המשרדים כעת.',
   manualNote:
     'התשלומים נרשמים ידנית על ידי המנהל. למערכת לא מחובר ספק תשלומים — אין חיוב אוטומטי, החזרים או חשבוניות, ושורת תשלום אינה ניתנת לעריכה או למחיקה. המחירים לפני מע״מ.',
@@ -84,6 +89,11 @@ const he = {
 export type BillingTexts = typeof he;
 
 const ar: BillingTexts = {
+  record: 'تسجيل دفعة',
+  recordHelp: 'اختر المكتب الذي دفع. في الخطوة التالية تُدخل الفترة والمبلغ والمرجع؛ تُسجَّل الدفعة في سجل المدفوعات وتمدّد الاشتراك.',
+  recordOffice: 'المكتب',
+  recordChoose: 'اختر مكتبًا…',
+  recordContinue: 'متابعة',
   subtitle: 'الدفعات المسجّلة في الفترة، وحالة الدفع للمكاتب الآن.',
   manualNote:
     'تُسجَّل الدفعات يدويًّا من قِبل المدير. لا يوجد مزوّد دفع مرتبط بالنظام — لا تحصيل تلقائي ولا استرداد ولا فواتير، ولا يمكن تعديل سطر دفعة أو حذفه. الأسعار قبل ضريبة القيمة المضافة.',
@@ -159,6 +169,11 @@ const ar: BillingTexts = {
 };
 
 const en: BillingTexts = {
+  record: 'Record a payment',
+  recordHelp: 'Choose the office that paid. In the next step you enter the period, the amount and the reference; the payment is recorded in the ledger and extends the subscription.',
+  recordOffice: 'Office',
+  recordChoose: 'Choose an office…',
+  recordContinue: 'Continue',
   subtitle: 'The payments recorded in the period, and where each office stands on payment now.',
   manualNote:
     'Payments are recorded by hand by the admin. No payment provider is connected — nothing is charged automatically, there are no refunds or invoices, and a payment row cannot be edited or deleted. Prices are before VAT.',

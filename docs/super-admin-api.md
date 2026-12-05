@@ -433,6 +433,20 @@ There is no delete: a plan is archived (`status: 'archived'`). An archived plan 
 
 ## 6. Payments and billing
 
+### Charges (hand-typed requests for payment)
+
+A charge is a record only: it never changes an office's access or `paid_until` (only a payment recorded through `POST /api/admin/billing` does). Rows are never deleted. Table `charge` (created lazily with the other admin tables).
+
+`GET /api/admin/charges?tenantId&status&limit&offset` — `status`: `open` | `overdue` (open and past `due_date`, Israel day) | `paid` | `canceled` | `all` (default). Newest first. Answers `{ charges: Charge[], today, limit, offset, count, totals: { open_count, overdue_count, open_amount_ils, overdue_amount_ils, non_ils_open } }`; totals cover the open charges of the office filter whatever the status filter, amounts in agorot, ILS only. Each charge carries `overdue: boolean` and `office_name` (null when the office is gone).
+
+`POST /api/admin/charge`
+- `{ action: 'create', tenantId, amount (agorot, integer > 0), dueDate, description?, periodStart?, periodEnd?, currency?, reason? }` — both period days or neither; not for the operator's own office or an archived office. Audit `charge.created`.
+- `{ action: 'paid', id, paymentId?, note? }` — open charges only; `paymentId` must be a payment of the same office. Audit `charge.paid`.
+- `{ action: 'cancel', id, reason }` — open charges only; reason required. Audit `charge.canceled`.
+- `{ action: 'reopen', id, reason }` — paid or canceled charges; reason required. Audit `charge.reopened`.
+
+Errors: `tenant_required`, `office_not_found`, `office_archived`, `bad_price`, `bad_day`, `bad_period`, `bad_value`, `bad_status`, `bad_filter`, `not_found`, `reason_required`.
+
 ### `GET /api/admin/payments?tenantId&from&to&limit&offset`
 
 - With `tenantId` and nothing else: that office's latest 50 payments (as before).

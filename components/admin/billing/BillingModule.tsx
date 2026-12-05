@@ -10,24 +10,30 @@
 // refunds or retries. Recording a payment and every other action go through useOfficeActions.
 // URL parameters: p, from, to (period) · tab · tenant · page · size.
 
+import { useState } from 'react';
 import type { Office, Payment } from '@/lib/admin/api';
 import { sortRows } from '@/lib/admin/clientRows';
 import { isolate, isolateLtr } from '@/lib/admin/format';
 import { billingTexts, type BillingTexts } from '@/lib/admin/i18n/billing';
+import { chargeTexts } from '@/lib/admin/i18n/charges';
 import { periodParams, readPeriod } from '@/lib/admin/period';
 import { useLoad } from '@/lib/admin/useLoad';
 import { useAdmin, useTexts } from '../AdminContext';
 import { SubscriptionBadge, hasSubscription } from '../offices/OfficeBadges';
 import { useOfficeActions } from '../offices/OfficeActions';
+import { CHARGE_STATUSES, ChargeCreateDialog, ChargesTab, type ChargeStatusFilter } from './Charges';
 import {
   ActionMenu,
   Dash,
   DataTable,
   DateRangeSelector,
+  Dialog,
   EmptyState,
   ErrorState,
   FilterSelect,
   FilterToolbar,
+  Field,
+  Icon,
   KpiCard,
   Money,
   Name,
@@ -42,7 +48,7 @@ import {
 
 /** "Upcoming" = an active subscription whose paid period ends within this many days. */
 const UPCOMING_DAYS = 14;
-const TABS = ['transactions', 'outstanding', 'upcoming', 'complimentary'] as const;
+const TABS = ['transactions', 'charges', 'outstanding', 'upcoming', 'complimentary'] as const;
 type Tab = (typeof TABS)[number];
 const SIZES = [25, 50, 100];
 const CSV_PAGE = 500;
@@ -70,15 +76,34 @@ export default function BillingModule() {
     [tenant, period.from, period.to, size, page],
   );
   const offices = useLoad(() => api.offices({ status: 'active' }), []);
+  const tc = useTexts(chargeTexts);
+  const cstatus: ChargeStatusFilter = (CHARGE_STATUSES as readonly string[]).includes(p.cstatus || '') ? (p.cstatus as ChargeStatusFilter) : '';
+  const charges = useLoad(
+    () => api.charges({ tenantId: tenant || undefined, status: cstatus || 'all', limit: size, offset: (page - 1) * size }),
+    [tenant, cstatus, size, page],
+  );
+  const [charging, setCharging] = useState(false);
   const refresh = () => {
     summary.reload();
     payments.reload();
     offices.reload();
+    charges.reload();
   };
   const actions = useOfficeActions({ onDone: refresh });
 
+  // "Record a payment" from the page header: choose the office, then the shared payment dialog.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState('');
+  const payable = (offices.data?.offices || []).filter((o) => actions.can('payment', o));
+  const startPayment = () => {
+    const office = payable.find((o) => o.id === picked);
+    if (!office) return;
+    setPicking(false);
+    actions.open('payment', office);
+  };
+
   const open = offices.data ? offices.data.offices.filter(hasSubscription) : null;
-  const lists: Record<Exclude<Tab, 'transactions'>, Office[] | null> = {
+  const lists: Record<Exclude<Tab, 'transactions' | 'charges'>, Office[] | null> = {
     outstanding: open && sortRows(open.filter(isOutstanding), { key: 'd', dir: 'asc' }, { d: (o) => o.billing.days_left }),
     upcoming: open && sortRows(open.filter(isUpcoming), { key: 'd', dir: 'asc' }, { d: (o) => o.billing.days_left }),
     complimentary: open && sortRows(open.filter(isComplimentary), { key: 'n', dir: 'asc' }, { n: (o) => o.name }),
@@ -157,7 +182,63 @@ export default function BillingModule() {
         updatedAt={payments.loadedAt}
       >
         <DateRangeSelector value={period} onChange={(next) => nav.set({ ...periodParams(next), page: null })} />
+        <button
+          type="button"
+          className="sa-btn sa-btn-primary"
+          onClick={() => {
+            setPicked(tenant && payable.some((o) => o.id === tenant) ? tenant : '');
+            setPicking(true);
+          }}
+        >
+          <Icon name="fa-plus" /> {tx.record}
+        </button>
+        <button type="button" className="sa-btn" onClick={() => setCharging(true)}>
+          <Icon name="fa-file-invoice" /> {tc.add}
+        </button>
       </PageHeader>
+      {charging && (
+        <ChargeCreateDialog
+          open
+          offices={payable}
+          initialOffice={tenant && payable.some((o) => o.id === tenant) ? tenant : ''}
+          onClose={() => setCharging(false)}
+          onDone={() => {
+            charges.reload();
+            if (tab !== 'charges') nav.set({ tab: 'charges', page: null });
+          }}
+        />
+      )}
+      <Dialog
+        open={picking}
+        title={tx.record}
+        onClose={() => setPicking(false)}
+        footer={
+          <>
+            <button type="button" className="sa-btn" onClick={() => setPicking(false)}>
+              {t.cancel}
+            </button>
+            <button type="button" className="sa-btn sa-btn-primary" disabled={!picked} onClick={startPayment}>
+              {tx.recordContinue}
+            </button>
+          </>
+        }
+      >
+        <div className="sa-stack">
+          <Note>{tx.recordHelp}</Note>
+          <Field label={tx.recordOffice}>
+            {(id) => (
+              <select id={id} className="sa-select" value={picked} onChange={(e) => setPicked(e.target.value)}>
+                <option value="">{tx.recordChoose}</option>
+                {payable.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        </div>
+      </Dialog>
       <Note icon="fa-pen-to-square">{tx.manualNote}</Note>
 
       {summary.error && !d ? (
@@ -209,13 +290,35 @@ export default function BillingModule() {
         onChange={(id) => nav.set({ tab: id === 'transactions' ? null : id, page: null })}
         tabs={[
           { id: 'transactions', label: tx.tabs.transactions, icon: 'fa-list', count: totals?.count ?? null },
+          { id: 'charges', label: tc.tab, icon: 'fa-file-invoice', count: charges.data?.totals.open_count ?? null },
           { id: 'outstanding', label: tx.tabs.outstanding, icon: 'fa-triangle-exclamation', count: lists.outstanding?.length ?? null },
           { id: 'upcoming', label: tx.tabs.upcoming, icon: 'fa-calendar-day', count: lists.upcoming?.length ?? null },
           { id: 'complimentary', label: tx.tabs.complimentary, icon: 'fa-hand', count: lists.complimentary?.length ?? null },
         ]}
       />
       <TabPanel idPrefix="billing" id={tab}>
-        {tab === 'transactions' ? (
+        {tab === 'charges' ? (
+          <ChargesTab
+            data={charges.data}
+            loading={charges.loading}
+            error={charges.error}
+            onRetry={charges.reload}
+            onChanged={charges.reload}
+            offices={offices.data?.offices || []}
+            officeOptions={officeOptions}
+            actions={actions}
+            status={cstatus}
+            tenant={tenant}
+            onFilter={(patch) => nav.set({ ...patch, page: null })}
+            paging={{
+              page,
+              pageSize: size,
+              pageSizes: SIZES,
+              onPage: (next) => nav.set({ page: next > 1 ? next : null }),
+              onPageSize: (next) => nav.set({ size: next === 25 ? null : next, page: null }),
+            }}
+          />
+        ) : tab === 'transactions' ? (
           <div className="sa-stack">
             <FilterToolbar onReset={() => nav.set({ tenant: null, page: null })} canReset={!!tenant}>
               <FilterSelect label={tx.filterOffice} value={tenant} onChange={(value) => nav.set({ tenant: value || null, page: null })} options={officeOptions} />
@@ -278,7 +381,7 @@ function OfficeList({
   actions,
   tx,
 }: {
-  kind: Exclude<Tab, 'transactions'>;
+  kind: Exclude<Tab, 'transactions' | 'charges'>;
   rows: Office[] | null;
   loading: boolean;
   error: unknown;
@@ -361,9 +464,29 @@ function OfficeList({
     csv: (o) => o.billing_note ?? '',
   };
 
+  const record: Column<Office> = {
+    id: 'record',
+    header: tx.record,
+    hideable: false,
+    minWidth: '8rem',
+    cell: (o) =>
+      actions.can('payment', o) ? (
+        <button
+          type="button"
+          className="sa-btn sa-btn-sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            actions.open('payment', o);
+          }}
+        >
+          {tx.record}
+        </button>
+      ) : null,
+  };
+
   const columns: Record<typeof kind, Column<Office>[]> = {
-    outstanding: [office, state, paidUntil, days, due, lastPaid, access],
-    upcoming: [office, state, paidUntil, days, price, lastPaid],
+    outstanding: [office, state, paidUntil, days, due, lastPaid, access, record],
+    upcoming: [office, state, paidUntil, days, price, lastPaid, record],
     complimentary: [office, state, price, lastPaid, note],
   };
   const help = { outstanding: tx.outstandingHelp, upcoming: tx.upcomingHelp(UPCOMING_DAYS), complimentary: tx.complimentaryHelp }[kind];

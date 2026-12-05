@@ -454,6 +454,72 @@ export interface PaymentsResponse {
   };
 }
 
+/** A hand-typed request for payment. A record only: it never changes an office's access. */
+export interface Charge {
+  id: string;
+  tenant_id: string;
+  /** null if the office no longer exists */
+  office_name: string | null;
+  /** agorot */
+  amount: number;
+  currency: string;
+  description: string;
+  period_start: string | null;
+  period_end: string | null;
+  due_date: string;
+  status: 'open' | 'paid' | 'canceled';
+  /** open and past its due day */
+  overdue: boolean;
+  payment_id: string | null;
+  closed_at: string | null;
+  closed_by: string | null;
+  close_note: string | null;
+  created_at: string;
+  created_by: string;
+}
+
+export interface ChargesQuery {
+  tenantId?: string;
+  /** open | overdue | paid | canceled | all */
+  status?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ChargesResponse {
+  charges: Charge[];
+  today: string;
+  limit: number;
+  offset: number;
+  /** rows matching the filters */
+  count: number;
+  /** open charges of the office filter, whatever the status filter; amounts in agorot, ILS only */
+  totals: {
+    open_count: number;
+    overdue_count: number;
+    open_amount_ils: number;
+    overdue_amount_ils: number;
+    non_ils_open: number;
+  };
+}
+
+export type ChargeBody =
+  | {
+      action: 'create';
+      tenantId: string;
+      /** agorot, > 0 */
+      amount: number;
+      dueDate: string;
+      description?: string;
+      periodStart?: string;
+      periodEnd?: string;
+      currency?: string;
+      reason?: string;
+    }
+  | { action: 'paid'; id: string; paymentId?: string; note?: string }
+  /** reason required */
+  | { action: 'cancel' | 'reopen'; id: string; reason: string };
+
 // ---------------------------------------------------------------------------
 // AI usage, model prices, exchange rate
 // ---------------------------------------------------------------------------
@@ -890,6 +956,10 @@ export function createAdminApi({ token, baseUrl, onUnauthorized }: AdminApiOptio
     /** one call may carry several actions; see BillingBody for what needs a reason */
     billing: (body: BillingBody) =>
       post<{ ok: true; tenantId: string; periodEnd: string | null; billing: Billing | null }>('billing', body),
+
+    // -- charges (hand-typed requests for payment)
+    charges: (query: ChargesQuery = {}) => get<ChargesResponse>('charges', query),
+    charge: (body: ChargeBody) => post<{ ok: true; id: string }>('charge', body),
 
     // -- AI usage
     ai: <G extends AiGroup = 'office'>(group: G, query: AiQuery = {}) =>

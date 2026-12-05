@@ -10,6 +10,7 @@
 // check (admin/quota.ts) and the "last activity" stamp (admin/activity.ts).
 
 import type { Env } from '../db';
+import { CHARGE_TABLES } from './charges';
 
 /** Columns added to `tenant`. All nullable, so existing rows read as before. */
 const TENANT_COLUMNS: Array<[string, string]> = [
@@ -127,7 +128,7 @@ const PROVIDER_SQL = `CASE WHEN model LIKE 'claude-%' THEN 'anthropic'
 
 async function build(env: Env): Promise<void> {
   const db = env.CONTROL_DB;
-  await db.batch(TABLES.map((sql) => db.prepare(sql)));
+  await db.batch([...TABLES, ...CHARGE_TABLES].map((sql) => db.prepare(sql)));
 
   // The tenant columns that are still missing. When the table cannot be
   // described, every column is tried: one that is already there answers
