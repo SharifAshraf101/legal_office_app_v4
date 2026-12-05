@@ -8,6 +8,7 @@ import { Topbar } from './Topbar';
 import { MobileNav } from './MobileNav';
 import { ScreenRouter } from './ScreenRouter';
 import { TrialWatermark } from './TrialWatermark';
+import { TermsGate } from './TermsGate';
 import { SplashFlower } from './SplashFlower';
 import { DropboxConnectModal } from './DropboxConnectModal';
 import { AppStateProvider, useAppState } from '@/hooks/useAppState';
@@ -184,6 +185,9 @@ function ShellInner() {
           <SignedDocsFiler />
         </div>
       )}
+      {/* An office that has not accepted the terms in force accepts them
+          here before it can touch anything (a new office did on sign-up). */}
+      {splashDone && <TermsGate lang={state.currentLang === 'ar' ? 'ar' : 'he'} />}
       {!splashDone && <SplashFlower onDone={finishSplash} />}
     </>
   );

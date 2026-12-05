@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { EMAIL_VERIFICATION_ON, requestPasswordReset, sendVerificationEmail, signIn, signUp } from '@/lib/officeAuth';
 import { hasAdminToken, officeAuthHeader } from '@/lib/officeToken';
 import { ROBOT_CHECK_HEADER, ROBOT_CHECK_SITE_KEY, RobotCheck } from './RobotCheck';
+import { acceptTerms } from '@/lib/officeTerms';
 import type { Lang } from '@/types';
 
 interface LoginScreenProps {
@@ -94,6 +95,8 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   // for a new one (a token is good for one request).
   const [robotToken, setRobotToken] = useState('');
   const [robotRound, setRobotRound] = useState(0);
+  // Opening an office: the terms of use and the privacy policy were accepted.
+  const [agreed, setAgreed] = useState(false);
   // The admin link is shown ONLY on the operator's own device (where the admin
   // token was stored). Every other office never sees it.
   const [isAdmin, setIsAdmin] = useState(false);
@@ -155,6 +158,15 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         }
         onAuthed();
       } else {
+        if (!agreed) {
+          setError(
+            L(
+              'כדי לפתוח חשבון יש לאשר את תנאי השימוש ואת מדיניות הפרטיות.',
+              'لفتح حساب يجب الموافقة على شروط الاستخدام وسياسة الخصوصية.',
+            ),
+          );
+          return;
+        }
         if (ROBOT_CHECK_SITE_KEY && !robotToken) {
           setError(
             lang === 'ar'
@@ -177,6 +189,9 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
           setRobotRound((n) => n + 1);
           return;
         }
+        // The acceptance ticked on this form is recorded for the new account.
+        // If recording fails, the app asks again on entry (TermsGate).
+        await acceptTerms();
         // The office normally has access straight away (3-day trial). Ask the
         // Worker: data access -> enter the app; refused -> it is still pending.
         const probe = await fetch(
@@ -465,6 +480,38 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                 >
                   {error}
                 </div>
+              )}
+
+              {mode === 'signup' && (
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    fontSize: 13.5,
+                    lineHeight: 1.7,
+                    color: 'var(--text)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                    style={{ width: 18, height: 18, marginTop: 3, flex: '0 0 auto' }}
+                  />
+                  <span>
+                    {L('קראתי ואני מאשר/ת בשם המשרד את ', 'قرأتُ وأوافق باسم المكتب على ')}
+                    <a href={lang === 'ar' ? '/terms/?lang=ar' : '/terms/'} target="_blank" rel="noopener" style={{ color: 'var(--primary)', fontWeight: 800 }}>
+                      {L('תנאי השימוש', 'شروط الاستخدام')}
+                    </a>
+                    {L(' ואת ', ' وعلى ')}
+                    <a href={lang === 'ar' ? '/privacy/?lang=ar' : '/privacy/'} target="_blank" rel="noopener" style={{ color: 'var(--primary)', fontWeight: 800 }}>
+                      {L('מדיניות הפרטיות', 'سياسة الخصوصية')}
+                    </a>
+                    .
+                  </span>
+                </label>
               )}
 
               {mode === 'signup' && (

@@ -80,6 +80,7 @@ import {
 } from './sign';
 import { handleBriefing, handleBriefingArgument } from './briefing';
 import { anthropicFetch, setUsagePrice, setUsageTenant, usageReport, withUsageScope } from './usage';
+import { acceptTerms, termsStatus } from './terms';
 import { getProspectBotSettings, saveProspectBotSettings } from './prospectBot';
 import { addOfficeForm, deleteOfficeForm, listOfficeForms, officeFormFile } from './officeForms';
 import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
@@ -384,6 +385,19 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         statusText: res.statusText,
         headers,
       });
+    }
+    // ----- the terms of use and the privacy policy: whether this account
+    //       accepted the version in force, and the record of its acceptance
+    //       (terms.ts). By the account's session alone, so an office that is
+    //       still pending, or lapsed, can accept as well. -----
+    if (method === 'GET' && path === '/api/terms') {
+      const r = await termsStatus(request, env);
+      return json(r.body, request, env, r.status);
+    }
+    if (method === 'POST' && path === '/api/terms/accept') {
+      const b = (await request.json().catch(() => ({}))) as { version?: unknown };
+      const r = await acceptTerms(request, env, b);
+      return json(r.body, request, env, r.status);
     }
     if (path.startsWith('/api/admin/')) {
       if (!(await adminOk(request, env))) {
