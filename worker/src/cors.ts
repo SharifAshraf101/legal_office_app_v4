@@ -36,7 +36,7 @@ export function corsHeaders(request: Request, env: Env): Record<string, string> 
 
   const headers: Record<string, string> = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Turnstile-Token',
     // Better Auth signs sessions into cookies, so browser auth calls run with
     // credentials — which requires a specific origin (never '*') + this header.
     'Access-Control-Allow-Credentials': 'true',

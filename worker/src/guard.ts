@@ -74,6 +74,31 @@ function network(ip: string): string {
   return parts.length === 4 ? parts.slice(0, 3).join('.') + '.0/24' : a.slice(0, 64);
 }
 
+/** The "not a robot" check on opening an office (Cloudflare Turnstile; the
+ *  page side is components/RobotCheck.tsx). Off until the secret is set. A
+ *  missing or refused token is a robot; if the checking service itself cannot
+ *  be reached the request goes on — the daily numbers above still hold. */
+async function isRobot(request: Request, env: Env): Promise<boolean> {
+  const secret = String(env.TURNSTILE_SECRET_KEY || '').trim();
+  if (!secret) return false;
+  const token = (request.headers.get('X-Turnstile-Token') || '').trim();
+  if (!token || token.length > 2048) return true;
+  try {
+    const form = new FormData();
+    form.append('secret', secret);
+    form.append('response', token);
+    const ip = request.headers.get('CF-Connecting-IP');
+    if (ip) form.append('remoteip', ip);
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form });
+    if (!res.ok) return false;
+    const answer = (await res.json()) as { success?: boolean };
+    return answer.success !== true;
+  } catch (e) {
+    console.warn('[guard] robot check unreachable; request let through', e);
+    return false;
+  }
+}
+
 function refusal(minutes: number): { status: number; body: Record<string, unknown>; retryAfter: number } {
   const wait = minutes >= 120 ? `${Math.ceil(minutes / 60)} שעות` : `${minutes} דקות`;
   return {
@@ -103,7 +128,14 @@ export async function authGuard(
         .bind(new Date(Date.now() - 24 * 3600_000).toISOString())
         .run();
       const wait = await over(env, 'up|' + address, SIGN_UP_PER_ADDRESS);
-      return wait ? refusal(wait) : null;
+      if (wait) return refusal(wait);
+      return (await isRobot(request, env))
+        ? {
+            status: 403,
+            retryAfter: 0,
+            body: { code: 'ROBOT_CHECK_FAILED', message: 'בדיקת האבטחה לא עברה. רעננו את הדף ונסו שוב.' },
+          }
+        : null;
     }
     const byAddress = await over(env, 'in|' + address, SIGN_IN_PER_ADDRESS);
     if (byAddress) return refusal(byAddress);

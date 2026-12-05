@@ -10,6 +10,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { signIn, signUp } from '@/lib/officeAuth';
 import { hasAdminToken, officeAuthHeader } from '@/lib/officeToken';
+import { ROBOT_CHECK_HEADER, ROBOT_CHECK_SITE_KEY, RobotCheck } from './RobotCheck';
 import type { Lang } from '@/types';
 
 interface LoginScreenProps {
@@ -85,6 +86,10 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   // Signed in, but the office has no data access (pending or suspended).
   const [noAccess, setNoAccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // The "not a robot" token for opening an office, and a counter that asks
+  // for a new one (a token is good for one request).
+  const [robotToken, setRobotToken] = useState('');
+  const [robotRound, setRobotRound] = useState(0);
   // The admin link is shown ONLY on the operator's own device (where the admin
   // token was stored). Every other office never sees it.
   const [isAdmin, setIsAdmin] = useState(false);
@@ -121,13 +126,26 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         }
         onAuthed();
       } else {
-        const res = await signUp.email({
-          email: email.trim(),
-          password,
-          name: officeName.trim() || email.trim().split('@')[0],
-        });
+        if (ROBOT_CHECK_SITE_KEY && !robotToken) {
+          setError(
+            lang === 'ar'
+              ? 'فحص الأمان لم يكتمل بعد. انتظر لحظة وحاول مجدداً.'
+              : 'בדיקת האבטחה עוד לא הסתיימה. המתינו רגע ונסו שוב.',
+          );
+          return;
+        }
+        const res = await signUp.email(
+          {
+            email: email.trim(),
+            password,
+            name: officeName.trim() || email.trim().split('@')[0],
+          },
+          robotToken ? { headers: { [ROBOT_CHECK_HEADER]: robotToken } } : undefined,
+        );
         if (res.error) {
           setError(res.error.message || t.errGeneric);
+          // the token was spent on this request: a new one for the next try
+          setRobotRound((n) => n + 1);
           return;
         }
         // The office normally has access straight away (3-day trial). Ask the
@@ -336,6 +354,10 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                 >
                   {error}
                 </div>
+              )}
+
+              {mode === 'signup' && (
+                <RobotCheck lang={lang === 'ar' ? 'ar' : 'he'} round={robotRound} onToken={setRobotToken} />
               )}
 
               <button

@@ -64,6 +64,9 @@ export interface Env {
   ADMIN_EMAILS?: string;
   /** Public app origin for client bot links (default: the Vercel app). */
   PORTAL_BASE_URL?: string;
+  /** Cloudflare Turnstile secret: with it set, opening an office needs the
+   *  "not a robot" token (guard.ts). */
+  TURNSTILE_SECRET_KEY?: string;
   /** Document pipeline queue: an uploaded PDF -> summary + reply draft. */
   DOC_QUEUE?: Queue<import('./docpipeline').DocJob>;
   /** Workers AI — transcribes incoming WhatsApp voice messages (Whisper). */
