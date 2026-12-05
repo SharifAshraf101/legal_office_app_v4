@@ -19,6 +19,7 @@ import { uploadDocumentViaWorker } from '@/lib/cloudflare';
 import { nextDocumentNumber } from '@/lib/documents';
 import { getFilingFileBlob } from '@/lib/disk';
 import { hasOfficeToken } from '@/lib/officeToken';
+import { langDir, pick } from '@/lib/translations';
 import {
   claimSignRequest,
   listSignedUnfiled,
@@ -118,7 +119,7 @@ export function SignedDocsFiler() {
       };
       dispatch({ type: 'SET_DOCUMENTS', documents: [...stateRef.current.documentsArr, doc] });
       await markSignRequestFiled(r.token, docId);
-      const who = r.signer_name || (l === 'ar' ? 'الموكل' : 'הלקוח');
+      const who = r.signer_name || pick(l, 'הלקוח', 'الموكل', 'The client');
       setNotes((n) => [
         ...n,
         {
@@ -126,7 +127,9 @@ export function SignedDocsFiler() {
           text:
             l === 'ar'
               ? `${who} وقّع «${baseTitle}». حُفظ المستند الموقَّع في الملف.`
-              : `${who} חתם על "${baseTitle}". המסמך החתום תויק בתיק.`,
+              : l === 'en'
+                ? `${who} signed "${baseTitle}". The signed document was filed in the case.`
+                : `${who} חתם על "${baseTitle}". המסמך החתום תויק בתיק.`,
         },
       ]);
     };
@@ -175,7 +178,7 @@ export function SignedDocsFiler() {
   if (notes.length === 0) return null;
   return (
     <div
-      dir="rtl"
+      dir={langDir(lang)}
       style={{ position: 'fixed', insetInlineStart: 16, bottom: 96, zIndex: 9000, display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 'min(420px, calc(100vw - 32px))' }}
     >
       {notes.map((n) => (
@@ -187,7 +190,7 @@ export function SignedDocsFiler() {
           <span style={{ flex: 1, fontSize: 14.5, fontWeight: 700, lineHeight: 1.5, color: '#17633a' }}>{n.text}</span>
           <button
             type="button"
-            aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+            aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
             onClick={() => setNotes((all) => all.filter((x) => x.id !== n.id))}
             style={{ flex: 'none', width: 32, height: 32, borderRadius: 10, border: '1px solid #9fd3b3', background: '#fff', color: '#17633a', fontSize: 16, fontWeight: 800, cursor: 'pointer' }}
           >

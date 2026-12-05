@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { ClientDetail } from './ClientDetail';
@@ -134,22 +135,16 @@ export function GlobalSearchScreen() {
     docMatches.length;
 
   const placeholder =
-    lang === 'ar'
-      ? 'بحث شامل في الموكلين، القضايا، المهام، الأحداث والمستندات'
-      : 'חיפוש כולל בלקוחות, תיקים, משימות, אירועים ומסמכים';
+    pick(lang, 'חיפוש כולל בלקוחות, תיקים, משימות, אירועים ומסמכים', 'بحث شامل في الموكلين، القضايا، المهام، الأحداث والمستندات', 'Global search across clients, cases, tasks, events and documents');
   const hint =
-    lang === 'ar'
-      ? `يعرض ${total} نتيجة من جميع الفئات.`
-      : `מוצגות ${total} תוצאות מכל הקטגוריות.`;
+    pick(lang, `מוצגות ${total} תוצאות מכל הקטגוריות.`, `يعرض ${total} نتيجة من جميع الفئات.`, `Showing ${total} results from all categories.`);
   const emptyHint =
-    lang === 'ar'
-      ? 'اكتب كلمة بحث لعرض النتائج.'
-      : 'הקלד מילת חיפוש כדי להציג תוצאות.';
-  const clientsLabel = lang === 'ar' ? 'الموكلون' : 'לקוחות';
-  const casesLabel = lang === 'ar' ? 'القضايا' : 'תיקים';
-  const tasksHead = lang === 'ar' ? 'المهام' : 'משימות';
-  const eventsHead = lang === 'ar' ? 'الأحداث' : 'אירועים';
-  const docsHead = lang === 'ar' ? 'المستندات' : 'מסמכים';
+    pick(lang, 'הקלד מילת חיפוש כדי להציג תוצאות.', 'اكتب كلمة بحث لعرض النتائج.', 'Type a search term to show results.');
+  const clientsLabel = pick(lang, 'לקוחות', 'الموكلون', 'Clients');
+  const casesLabel = pick(lang, 'תיקים', 'القضايا', 'Cases');
+  const tasksHead = pick(lang, 'משימות', 'المهام', 'Tasks');
+  const eventsHead = pick(lang, 'אירועים', 'الأحداث', 'Events');
+  const docsHead = pick(lang, 'מסמכים', 'المستندات', 'Documents');
 
   // "Classic Design": the same search over the same data; the category
   // buttons only choose which of the existing result groups is shown.
@@ -159,27 +154,19 @@ export function GlobalSearchScreen() {
     const modern = state.homeStyle !== 'classic';
     const ar = lang === 'ar';
     const L = {
-      h: ar ? 'البحث الشامل' : 'חיפוש כולל',
+      h: pick(lang, 'חיפוש כולל', 'البحث الشامل', 'Global search'),
       sub: modern
-        ? ar
-          ? 'البحث في الموكلين والملفات والمهام والأحداث والمستندات'
-          : 'חיפוש בלקוחות, בתיקים, במשימות, באירועים ובמסמכים'
-        : ar
-          ? 'البحث في جميع بيانات النظام'
-          : 'חיפוש בכל נתוני המערכת',
+        ? pick(lang, 'חיפוש בלקוחות, בתיקים, במשימות, באירועים ובמסמכים', 'البحث في الموكلين والملفات والمهام والأحداث والمستندات', 'Search clients, cases, tasks, events and documents')
+        : pick(lang, 'חיפוש בכל נתוני המערכת', 'البحث في جميع بيانات النظام', 'Search all the system data'),
       ph: modern
-        ? ar
-          ? 'ابحث عن: اسم موكل، رقم ملف، رقم قضية، مستند، أو أي كلمات أخرى...'
-          : 'חפש: שם לקוח, מספר תיק, מספר הליך, מסמך או כל מילה אחרת...'
-        : ar
-        ? 'بحث شامل في: الموكلين، الملفات، المهام، الجلسات، المستندات...'
-        : 'חיפוש כולל ב: לקוחות, תיקים, משימות, דיונים, מסמכים...',
-      all: ar ? 'الكل' : 'הכל',
-      events: modern ? (ar ? 'الأحداث والمواعيد' : 'אירועים ומועדים') : ar ? 'الجلسات' : 'דיונים',
-      cases: ar ? 'الملفات' : 'תיקים',
-      idleH: ar ? 'أدخل كلمة للبحث' : 'הקלד מילה לחיפוש',
-      idleP: ar ? 'سيتم عرض النتائج هنا بعد إجراء البحث' : 'התוצאות יוצגו כאן לאחר החיפוש',
-      none: ar ? 'لا توجد نتائج مطابقة.' : 'לא נמצאו תוצאות.',
+        ? pick(lang, 'חפש: שם לקוח, מספר תיק, מספר הליך, מסמך או כל מילה אחרת...', 'ابحث عن: اسم موكل، رقم ملف، رقم قضية، مستند، أو أي كلمات أخرى...', 'Search: client name, case number, proceeding number, document or any other word...')
+        : pick(lang, 'חיפוש כולל ב: לקוחות, תיקים, משימות, דיונים, מסמכים...', 'بحث شامل في: الموكلين، الملفات، المهام، الجلسات، المستندات...', 'Global search in: clients, cases, tasks, hearings, documents...'),
+      all: pick(lang, 'הכל', 'الكل', 'All'),
+      events: modern ? (pick(lang, 'אירועים ומועדים', 'الأحداث والمواعيد', 'Events and dates')) : pick(lang, 'דיונים', 'الجلسات', 'Hearings'),
+      cases: pick(lang, 'תיקים', 'الملفات', 'Cases'),
+      idleH: pick(lang, 'הקלד מילה לחיפוש', 'أدخل كلمة للبحث', 'Type a word to search'),
+      idleP: pick(lang, 'התוצאות יוצגו כאן לאחר החיפוש', 'سيتم عرض النتائج هنا بعد إجراء البحث', 'The results will appear here after the search'),
+      none: pick(lang, 'לא נמצאו תוצאות.', 'لا توجد نتائج مطابقة.', 'No results found.'),
     };
     const tabs = [
       { k: 'all' as const, fa: 'fas fa-layer-group', label: L.all, n: total },
@@ -232,7 +219,7 @@ export function GlobalSearchScreen() {
         <input
           type="search"
           autoComplete="off"
-          aria-label={lang === 'ar' ? 'بحث' : 'חיפוש'}
+          aria-label={pick(lang, 'חיפוש', 'بحث', 'Search')}
           placeholder={L.ph}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -384,7 +371,7 @@ export function GlobalSearchScreen() {
       <MainScreenBackButton />
       <div className="panel-body">
         <div className="case-search-wrap">
-          <label>{lang === 'ar' ? 'بحث' : 'חיפוש'}</label>
+          <label>{pick(lang, 'חיפוש', 'بحث', 'Search')}</label>
           <input
             type="search"
             className="case-search-input"
@@ -403,7 +390,7 @@ export function GlobalSearchScreen() {
         <div className="global-search-scroll-body">
         {q && total === 0 && (
           <div className="case-empty">
-            {lang === 'ar' ? 'لا توجد نتائج مطابقة.' : 'לא נמצאו תוצאות.'}
+            {pick(lang, 'לא נמצאו תוצאות.', 'لا توجد نتائج مطابقة.', 'No results found.')}
           </div>
         )}
 

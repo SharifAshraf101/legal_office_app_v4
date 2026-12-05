@@ -2,6 +2,7 @@
 
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 
 /**
  * Back-arrow button shown at the top-LEFT of every main tab screen
@@ -17,7 +18,7 @@ import { useT } from '@/hooks/useT';
 export function MainScreenBackButton() {
   const { dispatch } = useAppState();
   const { lang } = useT();
-  const label = lang === 'ar' ? 'رجوع' : 'חזרה';
+  const label = pick(lang, 'חזרה', 'رجوع', 'Back');
   return (
     <button
       type="button"

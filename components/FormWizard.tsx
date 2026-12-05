@@ -10,6 +10,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { nextCaseId } from '@/lib/cases';
 import { clientSearchText, nextClientId } from '@/lib/clients';
 import { convertToPdfViaWorker, uploadDocumentViaWorker } from '@/lib/cloudflare';
@@ -43,15 +44,15 @@ type FileTo = 'case' | 'client' | 'none';
 /** Asked for a NEW client / proceeding even when the template has no use for
  *  them, so the record that gets created is a usable one. */
 const NEW_CLIENT_EXTRA: FormField[] = [
-  { key: 'client_name', label: 'שם הלקוח', labelAr: 'اسم الموكل', source: 'client', prop: 'name', required: true, kind: 'text' },
-  { key: 'client_id', label: 'תעודת זהות', labelAr: 'رقم الهوية', source: 'client', prop: 'idNumber', required: false, kind: 'text' },
-  { key: 'client_phone', label: 'טלפון', labelAr: 'هاتف', source: 'client', prop: 'phone', required: false, kind: 'text' },
-  { key: 'client_address', label: 'כתובת הלקוח', labelAr: 'عنوان الموكل', source: 'client', prop: 'address', required: false, kind: 'text' },
+  { key: 'client_name', label: 'שם הלקוח', labelAr: 'اسم الموكل', labelEn: 'Client name', source: 'client', prop: 'name', required: true, kind: 'text' },
+  { key: 'client_id', label: 'תעודת זהות', labelAr: 'رقم الهوية', labelEn: 'ID number', source: 'client', prop: 'idNumber', required: false, kind: 'text' },
+  { key: 'client_phone', label: 'טלפון', labelAr: 'هاتف', labelEn: 'Phone', source: 'client', prop: 'phone', required: false, kind: 'text' },
+  { key: 'client_address', label: 'כתובת הלקוח', labelAr: 'عنوان الموكل', labelEn: 'Client address', source: 'client', prop: 'address', required: false, kind: 'text' },
 ];
 const NEW_CASE_EXTRA: FormField[] = [
-  { key: 'case_title', label: 'נושא התיק / ההליך', labelAr: 'موضوع الملف', source: 'case', prop: 'title', required: true, kind: 'text' },
-  { key: 'case_court', label: 'ערכאה', labelAr: 'المحكمة', source: 'case', prop: 'court', required: false, kind: 'text' },
-  { key: 'case_number', label: 'מספר ההליך', labelAr: 'رقم الإجراء', source: 'case', prop: 'caseNumber', required: false, kind: 'text' },
+  { key: 'case_title', label: 'נושא התיק / ההליך', labelAr: 'موضوع الملف', labelEn: 'Subject of the case / proceeding', source: 'case', prop: 'title', required: true, kind: 'text' },
+  { key: 'case_court', label: 'ערכאה', labelAr: 'المحكمة', labelEn: 'Court', source: 'case', prop: 'court', required: false, kind: 'text' },
+  { key: 'case_number', label: 'מספר ההליך', labelAr: 'رقم الإجراء', labelEn: 'Proceeding number', source: 'case', prop: 'caseNumber', required: false, kind: 'text' },
 ];
 
 const SOURCES: FieldSource[] = ['client', 'case', 'office', 'input'];
@@ -71,7 +72,8 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
   const { state, dispatch } = useAppState();
   const { lang } = useT();
   const ar = lang === 'ar';
-  const L = (he: string, arText: string) => (ar ? arText : he);
+  const L = (he: string, arText: string, en: string) => pick(lang, he, arText, en);
+  const fieldLabel = (fl: FormField) => pick(lang, fl.label, fl.labelAr, fl.labelEn || fl.label);
 
   const [step, setStep] = useState<Step>('client');
   const [clientMode, setClientMode] = useState<'existing' | 'new'>('existing');
@@ -149,35 +151,35 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
   const held = fields.filter((fl) => base[fl.key] && base[fl.key].origin !== 'entered');
 
   const steps: Array<{ id: Step; label: string }> = [
-    { id: 'client', label: L('לקוח', 'الموكل') },
-    ...(usesCase ? [{ id: 'case' as Step, label: L('תיק / הליך', 'ملف / إجراء') }] : []),
-    { id: 'details', label: L('השלמת פרטים', 'استكمال البيانات') },
-    { id: 'preview', label: L('תצוגה מקדימה והפקה', 'معاينة وإصدار') },
+    { id: 'client', label: L('לקוח', 'الموكل', 'Client') },
+    ...(usesCase ? [{ id: 'case' as Step, label: L('תיק / הליך', 'ملف / إجراء', 'Case / proceeding') }] : []),
+    { id: 'details', label: L('השלמת פרטים', 'استكمال البيانات', 'Complete details') },
+    { id: 'preview', label: L('תצוגה מקדימה והפקה', 'معاينة وإصدار', 'Preview and produce') },
   ];
   const stepIndex = steps.findIndex((s) => s.id === step);
 
   const originLabel = (o: ValueOrigin | 'missing') =>
     o === 'client'
-      ? L('מכרטיס הלקוח', 'من بطاقة الموكل')
+      ? L('מכרטיס הלקוח', 'من بطاقة الموكل', 'From the client card')
       : o === 'case'
-        ? L('מהתיק', 'من الملف')
+        ? L('מהתיק', 'من الملف', 'From the case')
         : o === 'office'
-          ? L('מפרטי המשרד', 'من بيانات المكتب')
+          ? L('מפרטי המשרד', 'من بيانات المكتب', 'From the office details')
           : o === 'entered'
-            ? L('הוזן עכשיו', 'أُدخل الآن')
-            : L('חסר', 'ناقص');
+            ? L('הוזן עכשיו', 'أُدخل الآن', 'Entered now')
+            : L('חסר', 'ناقص', 'Missing');
   const sourceTitle = (s: FieldSource) =>
     s === 'client'
-      ? L('פרטי הלקוח', 'بيانات الموكل')
+      ? L('פרטי הלקוח', 'بيانات الموكل', 'Client details')
       : s === 'case'
-        ? L('פרטי התיק / ההליך', 'بيانات الملف / الإجراء')
+        ? L('פרטי התיק / ההליך', 'بيانات الملف / الإجراء', 'Case / proceeding details')
         : s === 'office'
-          ? L('פרטי המשרד ועורך הדין', 'بيانات المكتب والمحامي')
-          : L('פרטי הטופס', 'بيانات النموذج');
+          ? L('פרטי המשרד ועורך הדין', 'بيانات المكتب والمحامي', 'Office and lawyer details')
+          : L('פרטי הטופס', 'بيانات النموذج', 'Form details');
 
   const goFromClient = () => {
     if (clientMode === 'existing' && !client) {
-      window.alert(L('יש לבחור לקוח או לסמן "לקוח חדש".', 'اختر موكلاً أو حدّد «موكل جديد».'));
+      window.alert(L('יש לבחור לקוח או לסמן "לקוח חדש".', 'اختر موكلاً أو حدّد «موكل جديد».', 'Choose a client or select "New client".'));
       return;
     }
     if (clientMode === 'new' && caseMode === 'existing') setCaseMode(tpl.caseNeed === 'required' ? 'new' : 'none');
@@ -185,7 +187,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
   };
   const goFromCase = () => {
     if (caseMode === 'existing' && !caseObj) {
-      window.alert(L('יש לבחור תיק, או לסמן הליך חדש.', 'اختر ملفاً أو حدّد إجراءً جديداً.'));
+      window.alert(L('יש לבחור תיק, או לסמן הליך חדש.', 'اختر ملفاً أو حدّد إجراءً جديداً.', 'Choose a case, or select a new proceeding.'));
       return;
     }
     setFileTo(caseMode === 'none' ? 'client' : 'case');
@@ -194,7 +196,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
   const goFromDetails = () => {
     if (missing.length) {
       window.alert(
-        L('חסרים פרטי חובה: ', 'بيانات إلزامية ناقصة: ') + missing.map((fl) => (ar ? fl.labelAr : fl.label)).join(', '),
+        L('חסרים פרטי חובה: ', 'بيانات إلزامية ناقصة: ', 'Required details are missing: ') + missing.map((fl) => fieldLabel(fl)).join(', '),
       );
       return;
     }
@@ -325,8 +327,8 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
         } else if (
           !window.confirm(
             pdf.reason === 'unavailable'
-              ? L('הפקת PDF אינה זמינה למשרד זה כרגע. להפיק את המסמך כקובץ Word?', 'إصدار PDF غير متاح لهذا المكتب حالياً. هل تُصدر المستند كملف Word؟')
-              : L('המרת המסמך ל-PDF נכשלה. להפיק אותו כקובץ Word?', 'فشل تحويل المستند إلى PDF. هل تُصدره كملف Word؟'),
+              ? L('הפקת PDF אינה זמינה למשרד זה כרגע. להפיק את המסמך כקובץ Word?', 'إصدار PDF غير متاح لهذا المكتب حالياً. هل تُصدر المستند كملف Word؟', 'PDF output is not available for this office at the moment. Produce the document as a Word file?')
+              : L('המרת המסמך ל-PDF נכשלה. להפיק אותו כקובץ Word?', 'فشل تحويل المستند إلى PDF. هل تُصدره كملف Word؟', 'Converting the document to PDF failed. Produce it as a Word file?'),
           )
         ) {
           return;
@@ -339,7 +341,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
       downloadBlob(file, file.name);
 
       if (fileTo === 'none') {
-        setDoneNote(L('המסמך הופק והורד למחשב. הוא לא נרשם במערכת.', 'صدر المستند ونُزّل إلى الجهاز. لم يُسجَّل في النظام.'));
+        setDoneNote(L('המסמך הופק והורד למחשב. הוא לא נרשם במערכת.', 'صدر المستند ونُزّل إلى الجهاز. لم يُسجَّل في النظام.', 'The document was produced and downloaded to the computer. It was not recorded in the system.'));
         setStep('done');
         return;
       }
@@ -357,7 +359,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
           docId,
         });
         if (saved) relativePath = saved.relativePath;
-        else failure = L('שמירת הקובץ לתיקייה המקומית בוטלה או נכשלה.', 'أُلغي حفظ الملف في المجلد المحلي أو فشل.');
+        else failure = L('שמירת הקובץ לתיקייה המקומית בוטלה או נכשלה.', 'أُلغي حفظ الملف في المجلد المحلي أو فشل.', 'Saving the file to the local folder was cancelled or failed.');
       } else {
         const up = await uploadDocumentViaWorker(file, { client: rec.client, caseObj: target, lang, docId });
         if (up.ok) relativePath = up.relativePath;
@@ -365,7 +367,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
       }
       if (!relativePath) {
         setDoneNote(
-          L('המסמך הופק והורד למחשב, אך רישומו במערכת נכשל: ', 'صدر المستند ونُزّل إلى الجهاز، لكن تسجيله في النظام فشل: ') + failure,
+          L('המסמך הופק והורד למחשב, אך רישומו במערכת נכשל: ', 'صدر المستند ونُزّل إلى الجهاز، لكن تسجيله في النظام فشل: ', 'The document was produced and downloaded to the computer, but recording it in the system failed: ') + failure,
         );
         setStep('done');
         return;
@@ -388,13 +390,13 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
       dispatch({ type: 'SET_DOCUMENTS', documents: [...state.documentsArr, doc] });
       setDoneNote(
         target
-          ? L(`המסמך הופק, הורד למחשב ונרשם בתיק ${target.id} (${docId}).`, `صدر المستند ونُزّل وسُجّل في الملف ${target.id} (${docId}).`)
-          : L(`המסמך הופק, הורד למחשב ונרשם בכרטיס הלקוח ${rec.client.id} (${docId}).`, `صدر المستند ونُزّل وسُجّل في بطاقة الموكل ${rec.client.id} (${docId}).`),
+          ? L(`המסמך הופק, הורד למחשב ונרשם בתיק ${target.id} (${docId}).`, `صدر المستند ونُزّل وسُجّل في الملف ${target.id} (${docId}).`, `The document was produced, downloaded to the computer and recorded in case ${target.id} (${docId}).`)
+          : L(`המסמך הופק, הורד למחשב ונרשם בכרטיס הלקוח ${rec.client.id} (${docId}).`, `صدر المستند ونُزّل وسُجّل في بطاقة الموكل ${rec.client.id} (${docId}).`, `The document was produced, downloaded to the computer and recorded on the client card ${rec.client.id} (${docId}).`),
       );
       setStep('done');
     } catch (e) {
       console.warn('[forms] producing the document failed', e);
-      window.alert(L('הפקת המסמך נכשלה. נסה שוב.', 'فشل إصدار المستند. حاول مجدداً.'));
+      window.alert(L('הפקת המסמך נכשלה. נסה שוב.', 'فشل إصدار المستند. حاول مجدداً.', 'Producing the document failed. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -407,7 +409,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
     return (
       <label key={fl.key} className={'uf-field' + (fl.kind === 'textarea' ? ' wide' : '')}>
         <span className="uf-field-l">
-          {ar ? fl.labelAr : fl.label}
+          {fieldLabel(fl)}
           {fl.required && <em> *</em>}
           {origin && origin !== 'entered' && <small className={'uf-o uf-o-' + origin}>{originLabel(origin)}</small>}
         </span>
@@ -436,7 +438,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
     <div className="uf-wiz">
       <div className="uf-wiz-head">
         <button type="button" className="uf-back uf-back-inline" onClick={onBack}>
-          <span>{L('לכל הטפסים', 'كل النماذج')}</span>
+          <span>{L('לכל הטפסים', 'كل النماذج', 'All forms')}</span>
           <i className="fas fa-arrow-left" aria-hidden />
         </button>
         <h2 className="uf-wiz-h">{tpl.title}</h2>
@@ -457,7 +459,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
         <section className="uf-panel">
           <div className="uf-opts">
             <button type="button" className={'uf-opt' + (clientMode === 'existing' ? ' on' : '')} onClick={() => setClientMode('existing')}>
-              {L('לקוח קיים', 'موكل موجود')}
+              {L('לקוח קיים', 'موكل موجود', 'Existing client')}
             </button>
             <button
               type="button"
@@ -467,7 +469,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 setClientId('');
               }}
             >
-              {L('לקוח חדש', 'موكل جديد')}
+              {L('לקוח חדש', 'موكل جديد', 'New client')}
             </button>
           </div>
           {clientMode === 'existing' ? (
@@ -477,7 +479,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 type="search"
                 value={clientQuery}
                 onChange={(e) => setClientQuery(e.target.value)}
-                placeholder={L('חיפוש לקוח לפי שם, ת.ז. או טלפון...', 'ابحث عن موكل بالاسم أو الهوية أو الهاتف...')}
+                placeholder={L('חיפוש לקוח לפי שם, ת.ז. או טלפון...', 'ابحث عن موكل بالاسم أو الهوية أو الهاتف...', 'Search for a client by name, ID number or phone...')}
               />
               <div className="uf-picks">
                 {shownClients.map((c) => (
@@ -495,7 +497,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                     <span>{c.idNumber || ''}</span>
                   </button>
                 ))}
-                {shownClients.length === 0 && <p className="uf-none">{L('לא נמצאו לקוחות.', 'لم يُعثر على موكلين.')}</p>}
+                {shownClients.length === 0 && <p className="uf-none">{L('לא נמצאו לקוחות.', 'لم يُعثر على موكلين.', 'No clients found.')}</p>}
               </div>
             </>
           ) : (
@@ -503,12 +505,13 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
               {L(
                 'פרטי הלקוח החדש יתבקשו בשלב "השלמת פרטים", וכרטיס לקוח ייפתח עם הפקת המסמך.',
                 'ستُطلب بيانات الموكل الجديد في مرحلة «استكمال البيانات»، وتُفتح له بطاقة عند إصدار المستند.',
+                'The new client\'s details will be requested at the "Complete details" step, and a client card will be opened when the document is produced.',
               )}
             </p>
           )}
           <div className="uf-actions">
             <button type="button" className="uf-btn primary" onClick={goFromClient}>
-              {L('המשך', 'متابعة')}
+              {L('המשך', 'متابعة', 'Continue')}
             </button>
           </div>
         </section>
@@ -519,7 +522,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
           <div className="uf-opts">
             {clientMode === 'existing' && (
               <button type="button" className={'uf-opt' + (caseMode === 'existing' ? ' on' : '')} onClick={() => setCaseMode('existing')}>
-                {L('תיק קיים', 'ملف موجود')}
+                {L('תיק קיים', 'ملف موجود', 'Existing case')}
               </button>
             )}
             <button
@@ -530,7 +533,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 setCaseId('');
               }}
             >
-              {L('הליך חדש', 'إجراء جديد')}
+              {L('הליך חדש', 'إجراء جديد', 'New proceeding')}
             </button>
             {tpl.caseNeed === 'optional' && (
               <button
@@ -541,7 +544,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                   setCaseId('');
                 }}
               >
-                {L('ללא תיק', 'بدون ملف')}
+                {L('ללא תיק', 'بدون ملف', 'No case')}
               </button>
             )}
           </div>
@@ -555,7 +558,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 </button>
               ))}
               {clientCases.length === 0 && (
-                <p className="uf-none">{L('ללקוח זה אין תיקים. אפשר לבחור "הליך חדש".', 'لا ملفات لهذا الموكل. يمكن اختيار «إجراء جديد».')}</p>
+                <p className="uf-none">{L('ללקוח זה אין תיקים. אפשר לבחור "הליך חדש".', 'لا ملفات لهذا الموكل. يمكن اختيار «إجراء جديد».', 'This client has no cases. You can choose "New proceeding".')}</p>
               )}
             </div>
           )}
@@ -564,15 +567,16 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
               {L(
                 'פרטי ההליך יתבקשו בשלב "השלמת פרטים", ותיק חדש ייפתח ללקוח עם הפקת המסמך.',
                 'ستُطلب بيانات الإجراء في مرحلة «استكمال البيانات»، ويُفتح ملف جديد للموكل عند إصدار المستند.',
+                'The proceeding\'s details will be requested at the "Complete details" step, and a new case will be opened for the client when the document is produced.',
               )}
             </p>
           )}
           <div className="uf-actions">
             <button type="button" className="uf-btn" onClick={() => setStep('client')}>
-              {L('חזרה', 'رجوع')}
+              {L('חזרה', 'رجوع', 'Back')}
             </button>
             <button type="button" className="uf-btn primary" onClick={goFromCase}>
-              {L('המשך', 'متابعة')}
+              {L('המשך', 'متابعة', 'Continue')}
             </button>
           </div>
         </section>
@@ -584,11 +588,11 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
             <label className="uf-check">
               <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
               <span>
-                {L(`להציג ולתקן גם את ${held.length} הפרטים שנשלפו מהמערכת`, `عرض وتعديل البيانات المسحوبة من النظام أيضاً (${held.length})`)}
+                {L(`להציג ולתקן גם את ${held.length} הפרטים שנשלפו מהמערכת`, `عرض وتعديل البيانات المسحوبة من النظام أيضاً (${held.length})`, `Also show and correct the ${held.length} details taken from the system`)}
               </span>
             </label>
           )}
-          {asked.length === 0 && <p className="uf-hint">{L('כל הפרטים הדרושים לטופס כבר קיימים במערכת.', 'كل البيانات اللازمة للنموذج موجودة في النظام.')}</p>}
+          {asked.length === 0 && <p className="uf-hint">{L('כל הפרטים הדרושים לטופס כבר קיימים במערכת.', 'كل البيانات اللازمة للنموذج موجودة في النظام.', 'All the details the form needs are already in the system.')}</p>}
           {SOURCES.map((src) => {
             const list = asked.filter((fl) => fl.source === src);
             if (!list.length) return null;
@@ -601,10 +605,10 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
           })}
           <div className="uf-actions">
             <button type="button" className="uf-btn" onClick={() => setStep(usesCase ? 'case' : 'client')}>
-              {L('חזרה', 'رجوع')}
+              {L('חזרה', 'رجوع', 'Back')}
             </button>
             <button type="button" className="uf-btn primary" onClick={goFromDetails}>
-              {L('לתצוגה מקדימה', 'إلى المعاينة')}
+              {L('לתצוגה מקדימה', 'إلى المعاينة', 'To preview')}
             </button>
           </div>
         </section>
@@ -625,12 +629,13 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 {L(
                   'טופס זה ממולא על גבי קובץ ה-Word המקורי. להלן הפרטים שייכתבו בו ומקור כל אחד מהם.',
                   'يُملأ هذا النموذج فوق ملف Word الأصلي. فيما يلي البيانات التي ستُكتب فيه ومصدر كل منها.',
+                  'This form is filled in on top of the original Word file. Below are the details that will be written in it and the source of each one.',
                 )}
               </p>
               <div className="uf-vals">
                 {fields.map((fl) => (
                   <div key={fl.key} className="uf-val">
-                    <span>{ar ? fl.labelAr : fl.label}</span>
+                    <span>{fieldLabel(fl)}</span>
                     <b className={'uf-o uf-o-' + (values[fl.key]?.origin ?? 'missing')}>
                       {values[fl.key] ? displayValue(fl, values[fl.key].value) : '—'}
                     </b>
@@ -662,7 +667,7 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
           )}
 
           <div className="uf-sec">
-            <h3>{L('סוג הקובץ', 'نوع الملف')}</h3>
+            <h3>{L('סוג הקובץ', 'نوع الملف', 'File type')}</h3>
             <div className="uf-opts">
               <button type="button" className={'uf-opt' + (format === 'word' ? ' on' : '')} onClick={() => setFormat('word')}>
                 Word
@@ -673,18 +678,18 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
             </div>
           </div>
           <div className="uf-sec">
-            <h3>{L('רישום המסמך', 'تسجيل المستند')}</h3>
+            <h3>{L('רישום המסמך', 'تسجيل المستند', 'Recording the document')}</h3>
             <div className="uf-opts">
               {withCase && (
                 <button type="button" className={'uf-opt' + (fileTo === 'case' ? ' on' : '')} onClick={() => setFileTo('case')}>
-                  {L('בתיק', 'في الملف')}
+                  {L('בתיק', 'في الملف', 'In the case')}
                 </button>
               )}
               <button type="button" className={'uf-opt' + (fileTo === 'client' ? ' on' : '')} onClick={() => setFileTo('client')}>
-                {L('בכרטיס הלקוח', 'في بطاقة الموكل')}
+                {L('בכרטיס הלקוח', 'في بطاقة الموكل', 'On the client card')}
               </button>
               <button type="button" className={'uf-opt' + (fileTo === 'none' ? ' on' : '')} onClick={() => setFileTo('none')}>
-                {L('הורדה בלבד, ללא רישום', 'تنزيل فقط دون تسجيل')}
+                {L('הורדה בלבד, ללא רישום', 'تنزيل فقط دون تسجيل', 'Download only, without recording')}
               </button>
             </div>
           </div>
@@ -695,17 +700,18 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
                 {L(
                   'לעדכן את כרטיס הלקוח והתיק בפרטים שהושלמו עכשיו (רק שדות ריקים)',
                   'تحديث بطاقة الموكل والملف بالبيانات المستكملة الآن (الحقول الفارغة فقط)',
+                  'Update the client card and the case with the details completed now (empty fields only)',
                 )}
               </span>
             </label>
           )}
           <div className="uf-actions">
             <button type="button" className="uf-btn" onClick={() => setStep('details')} disabled={busy}>
-              {L('חזרה לתיקון', 'رجوع للتعديل')}
+              {L('חזרה לתיקון', 'رجوع للتعديل', 'Back to correct')}
             </button>
             <button type="button" className="uf-btn primary" onClick={() => void produce()} disabled={busy}>
               <i className={'fas ' + (busy ? 'fa-spinner fa-spin' : 'fa-file-export')} aria-hidden />
-              <span>{busy ? L('מפיק...', 'جارٍ الإصدار...') : L('הפקת המסמך', 'إصدار المستند')}</span>
+              <span>{busy ? L('מפיק...', 'جارٍ الإصدار...', 'Producing...') : L('הפקת המסמך', 'إصدار المستند', 'Produce the document')}</span>
             </button>
           </div>
         </section>
@@ -717,10 +723,10 @@ export function FormWizard({ tpl, onBack, onClose }: { tpl: FormTemplate; onBack
           <p>{doneNote}</p>
           <div className="uf-actions">
             <button type="button" className="uf-btn" onClick={onBack}>
-              {L('טופס נוסף', 'نموذج آخر')}
+              {L('טופס נוסף', 'نموذج آخر', 'Another form')}
             </button>
             <button type="button" className="uf-btn primary" onClick={onClose}>
-              {L('סגירה', 'إغلاق')}
+              {L('סגירה', 'إغلاق', 'Close')}
             </button>
           </div>
         </section>

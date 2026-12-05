@@ -17,6 +17,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Env } from './db';
+import { aiGate } from './admin/quota';
 
 type Scope = { env: Env; tenantId: string; feature: string };
 const scope = new AsyncLocalStorage<Scope>();
@@ -134,8 +135,31 @@ export async function usageCallsToday(env: Env, tenantId: string, feature: strin
   }
 }
 
+/**
+ * The office's AI allowance, asked before a model call is made for it
+ * (worker/src/admin/quota.ts): null to go ahead, or the answer to give INSTEAD
+ * of calling the model — HTTP 402 `ai_quota_exceeded` or 503 `ai_unavailable`,
+ * with a JSON body. It reads as a failed model call (not ok), so every caller
+ * treats it as it already treats one: a background job skips its AI step, a
+ * handler reports that no answer could be written. Calls made outside a usage
+ * scope, for the operator's office or for no known office are never refused.
+ */
+export async function aiRefusal(): Promise<Response | null> {
+  const s = scope.getStore();
+  if (!s || !s.tenantId) return null;
+  const stop = await aiGate(s.env, s.tenantId);
+  if (!stop) return null;
+  console.warn('[ai-quota] model call refused', s.tenantId, s.feature, stop.status, stop.body.error);
+  return new Response(JSON.stringify(stop.body), {
+    status: stop.status,
+    headers: { 'content-type': 'application/json', 'x-ai-refused': '1' },
+  });
+}
+
 /** A direct call to the Messages API, counted like the others. */
 export async function anthropicFetch(init: RequestInit): Promise<Response> {
+  const refused = await aiRefusal();
+  if (refused) return refused;
   const response = await fetch('https://api.anthropic.com/v1/messages', init);
   await meterAnthropic(response);
   return response;

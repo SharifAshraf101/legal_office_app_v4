@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { localeFor, pick } from '@/lib/translations';
 import { CalendarEventDetail } from './CalendarEventDetail';
 import { GoogleCalendarModal } from './GoogleCalendarModal';
 import {
@@ -53,9 +54,12 @@ export function CalendarScreen() {
   );
 
   const listSearchPlaceholder =
-    lang === 'ar'
-      ? 'بحث بحسب اسم الموكل، رقم الهوية، الهاتف، نوع الدعوى، المحكمة أو رقم الملف في المحكمة'
-      : 'חיפוש לפי שם לקוח, תעודת זהות, טלפון, סוג תביעה, בית משפט או מספר תיק בבית המשפט';
+    pick(
+      lang,
+      'חיפוש לפי שם לקוח, תעודת זהות, טלפון, סוג תביעה, בית משפט או מספר תיק בבית המשפט',
+      'بحث بحسب اسم الموكل، رقم الهوية، الهاتف، نوع الدعوى، المحكمة أو رقم الملف في المحكمة',
+      'Search by client name, ID number, phone, type of claim, court or court case number',
+    );
 
   const setView = (v: CalendarView) => dispatch({ type: 'SET_CALENDAR_VIEW', view: v });
   const setDateStr = (value: string) => {
@@ -70,31 +74,41 @@ export function CalendarScreen() {
   // The office calendar inside Google Calendar (one-way, see GoogleCalendarModal).
   const modalStack = useModalStack();
   const openGoogle = () => modalStack.open(<GoogleCalendarModal />);
-  const googleLabel = lang === 'ar' ? 'تقويم Google' : 'יומן גוגל';
+  const googleLabel = pick(lang, 'יומן גוגל', 'تقويم Google', 'Google Calendar');
 
-  const prevLabel = lang === 'ar' ? 'السابق' : 'הקודם';
-  const nextLabel = lang === 'ar' ? 'التالي' : 'הבא';
-  const todayLabel = lang === 'ar' ? 'اليوم' : 'היום';
+  const prevLabel = pick(lang, 'הקודם', 'السابق', 'Previous');
+  const nextLabel = pick(lang, 'הבא', 'التالي', 'Next');
+  const todayLabel = pick(lang, 'היום', 'اليوم', 'Today');
   const listTitle =
-    lang === 'ar'
-      ? 'مواعيد، جلسات، اجتماعات، تذكيرات ومهام'
-      : 'מועדים דיונים, פגישות, תזכורת ומשימות';
+    pick(
+      lang,
+      'מועדים דיונים, פגישות, תזכורת ומשימות',
+      'مواعيد، جلسات، اجتماعات، تذكيرات ومهام',
+      'Appointments, hearings, meetings, reminders and tasks',
+    );
 
   // "Modern Design" (Settings → home style = modern): the same controls,
   // handlers and data in the light cream + gold look, with a "today" card.
   if (state.homeStyle !== 'classic') {
-    const ar = lang === 'ar';
     const now = new Date();
     const todayCount = items.filter((x) => sameCalendarDay(x.date, now)).length;
     const M = {
-      h: ar ? 'التقويم والمواعيد' : 'יומן ומועדים',
-      sub: ar
-        ? 'مواعيد الجلسات، المهام، التذكيرات والالتزامات القانونية'
-        : 'מועדי דיונים, משימות, תזכורות והתחייבויות משפטיות',
-      today: ar ? 'أحداث اليوم' : 'אירועי היום',
-      scheduled: ar ? (todayCount === 1 ? 'موعد مجدول' : 'مواعيد مجدولة') : todayCount === 1 ? 'מועד מתוכנן' : 'מועדים מתוכננים',
+      h: pick(lang, 'יומן ומועדים', 'التقويم والمواعيد', 'Calendar and appointments'),
+      sub: pick(
+        lang,
+        'מועדי דיונים, משימות, תזכורות והתחייבויות משפטיות',
+        'مواعيد الجلسات، المهام، التذكيرات والالتزامات القانونية',
+        'Hearing dates, tasks, reminders and legal commitments',
+      ),
+      today: pick(lang, 'אירועי היום', 'أحداث اليوم', "Today's events"),
+      scheduled: pick(
+        lang,
+        todayCount === 1 ? 'מועד מתוכנן' : 'מועדים מתוכננים',
+        todayCount === 1 ? 'موعد مجدول' : 'مواعيد مجدولة',
+        todayCount === 1 ? 'Scheduled appointment' : 'Scheduled appointments',
+      ),
     };
-    const loc = ar ? 'ar-u-nu-latn' : 'he-IL';
+    const loc = localeFor(lang);
     const wd = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'Asia/Jerusalem' }).format(now);
     const dl = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jerusalem' }).format(now);
     return (
@@ -144,7 +158,7 @@ export function CalendarScreen() {
           {view !== 'list' && (
             <div className="mx-nav">
               <button type="button" className="mx-step" data-calendar-prev aria-label={prevLabel} onClick={() => shift(-1)}>
-                <i className="fas fa-chevron-right" />
+                <i className={lang === 'en' ? 'fas fa-chevron-left' : 'fas fa-chevron-right'} />
               </button>
               <input
                 type="date"
@@ -154,7 +168,7 @@ export function CalendarScreen() {
                 onChange={(e) => setDateStr(e.target.value)}
               />
               <button type="button" className="mx-step" data-calendar-next aria-label={nextLabel} onClick={() => shift(1)}>
-                <i className="fas fa-chevron-left" />
+                <i className={lang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'} />
               </button>
               <button type="button" className="mx-view mx-now" data-calendar-today onClick={goToday}>
                 {todayLabel}
@@ -211,7 +225,7 @@ export function CalendarScreen() {
           <div className="cx-hero-text">
             <h2 className="cx-h">{listTitle}</h2>
             <span className="cx-rule" aria-hidden />
-            <p className="cx-sub">{lang === 'ar' ? 'إدارة ومتابعة جميع المواعيد والنشاطات في المكتب' : 'ניהול ומעקב אחר כל המועדים והפעילויות במשרד'}</p>
+            <p className="cx-sub">{pick(lang, 'ניהול ומעקב אחר כל המועדים והפעילויות במשרד', 'إدارة ومتابعة جميع المواعيد والنشاطات في المكتب', 'Manage and track all appointments and activities in the office')}</p>
           </div>
         </header>
         {view === 'list' && (
@@ -237,13 +251,12 @@ export function CalendarScreen() {
           const month0 = new Date(now.getFullYear(), now.getMonth(), 1);
           const month1 = new Date(now.getFullYear(), now.getMonth() + 1, 1);
           const inRange = (a: Date, b: Date) => items.filter((x) => x.date >= a && x.date < b).length;
-          const ar = lang === 'ar';
           const figs = [
-            { k: 'a', fa: 'far fa-calendar-check', label: ar ? 'اليوم' : 'היום', v: inRange(day0, day1) },
-            { k: 'b', fa: 'far fa-calendar-days', label: ar ? 'هذا الأسبوع' : 'השבוע', v: inRange(week0, week1) },
-            { k: 'c', fa: 'far fa-calendar', label: ar ? 'هذا الشهر' : 'החודש', v: inRange(month0, month1) },
-            { k: 'd', fa: 'far fa-square-check', label: ar ? 'مهام مفتوحة' : 'משימות פתוחות', v: (state.tasksArr || []).filter((x) => x.status !== 'done').length },
-            { k: 'e', fa: 'far fa-bell', label: ar ? 'تذكيرات قادمة' : 'תזכורות קרובות', v: state.eventsList.filter((e) => e.type === 'reminder' && new Date(e.dateTime) >= day0).length },
+            { k: 'a', fa: 'far fa-calendar-check', label: pick(lang, 'היום', 'اليوم', 'Today'), v: inRange(day0, day1) },
+            { k: 'b', fa: 'far fa-calendar-days', label: pick(lang, 'השבוע', 'هذا الأسبوع', 'This week'), v: inRange(week0, week1) },
+            { k: 'c', fa: 'far fa-calendar', label: pick(lang, 'החודש', 'هذا الشهر', 'This month'), v: inRange(month0, month1) },
+            { k: 'd', fa: 'far fa-square-check', label: pick(lang, 'משימות פתוחות', 'مهام مفتوحة', 'Open tasks'), v: (state.tasksArr || []).filter((x) => x.status !== 'done').length },
+            { k: 'e', fa: 'far fa-bell', label: pick(lang, 'תזכורות קרובות', 'تذكيرات قادمة', 'Upcoming reminders'), v: state.eventsList.filter((e) => e.type === 'reminder' && new Date(e.dateTime) >= day0).length },
           ];
           return (
             <div className="cx-figs">
@@ -280,7 +293,7 @@ export function CalendarScreen() {
           {view !== 'list' && (
             <div className="cx-nav">
               <button type="button" className="cx-step" data-calendar-prev aria-label={prevLabel} onClick={() => shift(-1)}>
-                <i className="fas fa-chevron-right" />
+                <i className={lang === 'en' ? 'fas fa-chevron-left' : 'fas fa-chevron-right'} />
               </button>
               <input
                 type="date"
@@ -290,7 +303,7 @@ export function CalendarScreen() {
                 onChange={(e) => setDateStr(e.target.value)}
               />
               <button type="button" className="cx-step" data-calendar-next aria-label={nextLabel} onClick={() => shift(1)}>
-                <i className="fas fa-chevron-left" />
+                <i className={lang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'} />
               </button>
               <button type="button" className="cx-view cx-now" data-calendar-today onClick={goToday}>
                 {todayLabel}
@@ -302,11 +315,11 @@ export function CalendarScreen() {
         <div className="cx-scroll">
           {(view === 'day' || view === 'list') && (
             <div className="cx-cols" aria-hidden>
-              <span><i className="far fa-calendar" /> {lang === 'ar' ? 'التاريخ' : 'תאריך'}</span>
-              <span><i className="far fa-clock" /> {lang === 'ar' ? 'الساعة' : 'שעה'}</span>
+              <span><i className="far fa-calendar" /> {pick(lang, 'תאריך', 'التاريخ', 'Date')}</span>
+              <span><i className="far fa-clock" /> {pick(lang, 'שעה', 'الساعة', 'Time')}</span>
               <span />
-              <span>{lang === 'ar' ? 'وصف الحدث' : 'תיאור האירוע'}</span>
-              <span><i className="far fa-folder" /> {lang === 'ar' ? 'رقم الملف' : 'מספר תיק'}</span>
+              <span>{pick(lang, 'תיאור האירוע', 'وصف الحدث', 'Event description')}</span>
+              <span><i className="far fa-folder" /> {pick(lang, 'מספר תיק', 'رقم الملف', 'Case number')}</span>
             </div>
           )}
           {view === 'day' && <DayView focus={focus} items={items} />}
@@ -360,7 +373,7 @@ export function CalendarScreen() {
                 aria-label={prevLabel}
                 onClick={() => shift(-1)}
               >
-                <i className="fas fa-chevron-right" />
+                <i className={lang === 'en' ? 'fas fa-chevron-left' : 'fas fa-chevron-right'} />
               </button>
               <input
                 type="date"
@@ -377,7 +390,7 @@ export function CalendarScreen() {
                 aria-label={nextLabel}
                 onClick={() => shift(1)}
               >
-                <i className="fas fa-chevron-left" />
+                <i className={lang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'} />
               </button>
               <button
                 type="button"

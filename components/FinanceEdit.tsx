@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { clientDisplayName } from '@/lib/clients';
 import { financePaymentsForCase, isFeePaymentType } from '@/lib/finance';
@@ -65,9 +66,7 @@ export function FinanceEdit({ caseId }: FinanceEditProps) {
 
   const onDeleteAllPayments = async () => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'هل تريد حذف جميع المدفوعات المرتبطة بهذه القضية؟'
-        : 'האם למחוק את כל התשלומים הקשורים לתיק זה?',
+      pick(lang, 'האם למחוק את כל התשלומים הקשורים לתיק זה?', 'هل تريد حذف جميع المدفوعات المرتبطة بهذه القضية؟', 'Delete all the payments related to this case?'),
     );
     if (!ok) return;
     dispatch({
@@ -132,7 +131,7 @@ export function FinanceEdit({ caseId }: FinanceEditProps) {
 
   return (
     <Modal onClose={close} boxClassName="edit-screen-box">
-      <h2>{lang === 'ar' ? 'الأتعاب' : 'שכר טרחה'}</h2>
+      <h2>{pick(lang, 'שכר טרחה', 'الأتعاب', 'Fees')}</h2>
       <div className="case-edit-toolbar finance-edit-toolbar">
         <button type="button" className="case-edit-btn active">
           <i className="fas fa-pen" />
@@ -186,12 +185,12 @@ export function FinanceEdit({ caseId }: FinanceEditProps) {
 
         <div className="finance-payments-divider" />
         <h3 className="finance-payments-title">
-          {lang === 'ar' ? 'قائمة الدفعات' : 'רשימת התשלומים'}
+          {pick(lang, 'רשימת התשלומים', 'قائمة الدفعات', 'Payment list')}
         </h3>
         <div className="finance-edit-payments">
           {payments.length === 0 ? (
             <div className="case-empty">
-              {lang === 'ar' ? 'لا توجد دفعات مسجلة' : 'אין תשלומים רשומים'}
+              {pick(lang, 'אין תשלומים רשומים', 'لا توجد دفعات مسجلة', 'No payments recorded')}
             </div>
           ) : (
             payments.map((p) => (
@@ -208,16 +207,16 @@ export function FinanceEdit({ caseId }: FinanceEditProps) {
                   />
                 </label>
                 <label>
-                  {lang === 'ar' ? 'نوع الدفعة' : 'סוג התשלום'}
+                  {pick(lang, 'סוג התשלום', 'نوع الدفعة', 'Payment type')}
                   <select
                     data-payment-type
                     value={isFeePaymentType(p.type) ? 'fee' : p.type}
                     onChange={(e) => updatePayment(p.id, 'type', e.target.value)}
                   >
-                    <option value="fee">{lang === 'ar' ? 'أتعاب' : 'שכר טרחה'}</option>
-                    <option value="court_fee">{lang === 'ar' ? 'رسوم' : 'אגרה'}</option>
-                    <option value="deposit">{lang === 'ar' ? 'وديعة' : 'פיקדון'}</option>
-                    <option value="misc">{lang === 'ar' ? 'متفرقات' : 'שונות'}</option>
+                    <option value="fee">{pick(lang, 'שכר טרחה', 'أتعاب', 'Fee')}</option>
+                    <option value="court_fee">{pick(lang, 'אגרה', 'رسوم', 'Court fee')}</option>
+                    <option value="deposit">{pick(lang, 'פיקדון', 'وديعة', 'Deposit')}</option>
+                    <option value="misc">{pick(lang, 'שונות', 'متفرقات', 'Miscellaneous')}</option>
                   </select>
                 </label>
                 <label>
@@ -254,7 +253,7 @@ export function FinanceEdit({ caseId }: FinanceEditProps) {
             className="edit-action-delete-btn"
             onClick={onDeleteAllPayments}
           >
-            {lang === 'ar' ? 'حذف' : 'מחיקה'}
+            {pick(lang, 'מחיקה', 'حذف', 'Delete')}
           </button>
           <button type="submit" className="save">
             {t('save')}

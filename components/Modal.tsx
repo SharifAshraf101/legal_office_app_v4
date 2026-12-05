@@ -2,6 +2,7 @@
 
 import { useCallback, type MouseEvent, type ReactNode } from 'react';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 
@@ -51,8 +52,8 @@ export function Modal({
   const { lang } = useT();
   // The phone's BACK button closes this modal, like the app's own back.
   useBackHandler(true, onClose);
-  const closeLabel = lang === 'ar' ? 'إغلاق' : 'סגור';
-  const backLabel = lang === 'ar' ? 'رجوع' : 'חזרה';
+  const closeLabel = pick(lang, 'סגור', 'إغلاق', 'Close');
+  const backLabel = pick(lang, 'חזרה', 'رجوع', 'Back');
 
   const onBackdropClick = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {

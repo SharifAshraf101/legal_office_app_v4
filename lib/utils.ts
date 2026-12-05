@@ -1,3 +1,5 @@
+import type { Lang } from '@/types';
+
 // Small generic helpers ported verbatim from the source where the source name
 // was global. Renamed only when the source name was too generic (e.g. `clone`
 // is kept as `clone`; `escapeHtml`/`escapeAttr` keep their names).
@@ -62,13 +64,15 @@ export function firstNonEmpty<T = string>(
  */
 export function confirmDeleteTwice(
   firstMessage: string,
-  lang: 'he' | 'ar' = 'he',
+  lang: Lang = 'he',
 ): boolean {
   if (typeof window === 'undefined') return false;
   if (!window.confirm(firstMessage)) return false;
   const second =
     lang === 'ar'
       ? 'هل أنت متأكد تماماً؟ لا يمكن التراجع عن هذا الإجراء.'
-      : 'האם את/ה בטוח/ה לחלוטין? פעולה זו אינה ניתנת לביטול.';
+      : lang === 'en'
+        ? 'Are you absolutely sure? This action cannot be undone.'
+        : 'האם את/ה בטוח/ה לחלוטין? פעולה זו אינה ניתנת לביטול.';
   return window.confirm(second);
 }

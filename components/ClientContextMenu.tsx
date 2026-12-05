@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { langDir } from '@/lib/translations';
 import { caseName, money } from '@/lib/cases';
 import { financeCaseBalance } from '@/lib/finance';
 import { CaseDetail } from './CaseDetail';
@@ -78,7 +79,9 @@ export function ClientContextMenu({
   const L =
     lang === 'ar'
       ? { edit: 'تعديل بيانات الموكل', balance: 'الدين', open: 'الملفات المفتوحة', none: 'لا توجد ملفات مفتوحة' }
-      : { edit: 'עריכת פרטי לקוח', balance: 'יתרת חוב', open: 'תיקים פתוחים', none: 'אין תיקים פתוחים' };
+      : lang === 'en'
+        ? { edit: 'Edit client details', balance: 'Outstanding balance', open: 'Open cases', none: 'No open cases' }
+        : { edit: 'עריכת פרטי לקוח', balance: 'יתרת חוב', open: 'תיקים פתוחים', none: 'אין תיקים פתוחים' };
 
   // Rendered on <body>: a transformed ancestor would otherwise re-anchor the
   // fixed-position menu away from the pointer.
@@ -88,7 +91,7 @@ export function ClientContextMenu({
       ref={ref}
       className="client-context-menu"
       role="menu"
-      dir="rtl"
+      dir={langDir(lang)}
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => e.preventDefault()}
     >

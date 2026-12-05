@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
 import { officeAuthHeader } from '@/lib/officeToken';
+import { localeFor, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 /**
  * Office analytics — one page, no scroll (desktop). Monthly activity (new
@@ -102,18 +104,51 @@ const L = {
     next: 'الشهر التالي',
     closedNote: 'تُحتسب القضية المغلقة في شهر آخر تحديث لها',
   },
+  en: {
+    title: 'Analytics',
+    back: 'Back',
+    loading: 'Loading data…',
+    error: 'The data cannot be loaded right now.',
+    retry: 'Try again',
+    newClients: 'New clients',
+    newCases: 'New cases',
+    closedCases: 'Cases closed',
+    collected: 'Collected this month',
+    agreedNew: 'Fees agreed in new cases',
+    debt: 'Total outstanding debt',
+    debtSub: (n: number) => `Owed by ${n} clients`,
+    collectedSub: (fee: string, other: string) => `Fees ${fee} · Other ${other}`,
+    activity: 'Monthly activity — 12 months',
+    money: 'Monthly collection — 12 months',
+    status: 'Cases by status',
+    debtors: 'Largest debts',
+    progress: 'Overall collection status',
+    courts: 'Open cases by court',
+    active: 'Active',
+    pending: 'Pending',
+    closed: 'Closed',
+    paidOf: (a: string, b: string) => `Collected ${a} of ${b} agreed`,
+    remaining: 'Left to collect',
+    paid: 'Collected',
+    none: 'No data',
+    noDebt: 'No open debts',
+    vsPrev: 'compared with the previous month',
+    prev: 'Previous month',
+    next: 'Next month',
+    closedNote: 'A closed case is counted in the month it was last updated',
+  },
 };
 
-function useMoney(lang: 'he' | 'ar') {
+function useMoney(lang: Lang) {
   return useMemo(() => {
-    const f = new Intl.NumberFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL', { maximumFractionDigits: 0 });
+    const f = new Intl.NumberFormat(localeFor(lang), { maximumFractionDigits: 0 });
     return (n: number) => '₪' + f.format(Math.round(n || 0));
   }, [lang]);
 }
-function monthLabel(m: string, lang: 'he' | 'ar', style: 'short' | 'long' = 'short'): string {
+function monthLabel(m: string, lang: Lang, style: 'short' | 'long' = 'short'): string {
   const [y, mo] = m.split('-').map(Number);
   const d = new Date(Date.UTC(y, mo - 1, 15));
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL', {
+  return new Intl.DateTimeFormat(localeFor(lang), {
     month: style,
     ...(style === 'long' ? { year: 'numeric' } : {}),
     timeZone: 'UTC',
@@ -130,8 +165,8 @@ function niceScale(max: number, count = 4): { top: number; ticks: number[] } {
   for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
   return { top, ticks };
 }
-const compact = (n: number, lang: 'he' | 'ar') =>
-  new Intl.NumberFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const compact = (n: number, lang: Lang) =>
+  new Intl.NumberFormat(localeFor(lang), { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 
 /* --------------------------------------------------------------- tooltip */
 type Tip = { x: number; y: number; title: string; rows: { color?: string; label: string; value: string }[] } | null;
@@ -211,7 +246,7 @@ function Columns({
   series: { key: keyof Month; color: string; label: string }[];
   selected: string;
   onSelect: (m: string) => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
   format: (n: number) => string;
   onTip: (t: Tip) => void;
 }) {
@@ -359,7 +394,7 @@ function Donut({ parts, center, sub }: { parts: { label: string; value: number; 
 export function AnalyticsScreen() {
   const { state, dispatch } = useAppState();
   const { lang } = useT();
-  const T = L[lang === 'ar' ? 'ar' : 'he'];
+  const T = L[lang] ?? L.he;
   const money = useMoney(lang);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
@@ -417,7 +452,7 @@ export function AnalyticsScreen() {
           <i className="fas fa-chart-column" aria-hidden /> {T.title}
         </b>
         <span className="an-banner-sub">
-          {lang === 'ar' ? 'تحليل الأداء والأنشطة اليومية للمكتب' : 'ניתוח הביצועים והפעילות של המשרד'}
+          {pick(lang, 'ניתוח הביצועים והפעילות של המשרד', 'تحليل الأداء والأنشطة اليومية للمكتب', "Analysis of the office's performance and activity")}
         </span>
       </div>
     </div>
@@ -426,7 +461,7 @@ export function AnalyticsScreen() {
   const header = (
     <div className="antop">
       <button type="button" className="an-back" onClick={() => dispatch({ type: 'SET_TAB', tab: 'home' })}>
-        <i className="fas fa-arrow-right" aria-hidden /> {T.back}
+        <i className={lang === 'en' ? 'fas fa-arrow-left' : 'fas fa-arrow-right'} aria-hidden /> {T.back}
       </button>
       <h2 className="an-heading">
         <img src="/analytics-icon.jpg" alt="" className="an-logo" />
@@ -435,7 +470,7 @@ export function AnalyticsScreen() {
       {data && (
         <div className="an-month">
           <button type="button" aria-label={T.prev} disabled={idx <= 0} onClick={() => setSelected(data.months[idx - 1].month)}>
-            <i className="fas fa-chevron-right" aria-hidden />
+            <i className={lang === 'en' ? 'fas fa-chevron-left' : 'fas fa-chevron-right'} aria-hidden />
           </button>
           <span>{selected ? monthLabel(selected, lang, 'long') : ''}</span>
           <button
@@ -444,7 +479,7 @@ export function AnalyticsScreen() {
             disabled={idx >= data.months.length - 1}
             onClick={() => setSelected(data.months[idx + 1].month)}
           >
-            <i className="fas fa-chevron-left" aria-hidden />
+            <i className={lang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'} aria-hidden />
           </button>
         </div>
       )}
@@ -554,7 +589,7 @@ export function AnalyticsScreen() {
               { label: T.closed, value: data.status.closed, color: C3 },
             ]}
             center={String(t.cases)}
-            sub={lang === 'ar' ? 'قضية' : 'תיקים'}
+            sub={pick(lang, 'תיקים', 'قضية', 'cases')}
           />
         </ChartCard>
 

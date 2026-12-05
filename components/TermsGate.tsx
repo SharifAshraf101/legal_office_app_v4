@@ -16,13 +16,15 @@ import { clearOfficeBilling } from '@/lib/officeBilling';
 import { acceptTerms, termsAccepted } from '@/lib/officeTerms';
 import { clearOfficeToken } from '@/lib/officeToken';
 import { clearOfficeDataFromLocalStorage, clearPendingOfficeChanges } from '@/lib/storage';
+import { langDir, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 const navy = '#12305a';
 const ink = '#16223b';
 const muted = '#5b6475';
 
-export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
-  const L = (he: string, ar: string) => (lang === 'ar' ? ar : he);
+export function TermsGate({ lang }: { lang: Lang }) {
+  const L = (he: string, ar: string, en: string) => pick(lang, he, ar, en);
   const [needed, setNeeded] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,7 +57,7 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
       return;
     }
     setBusy(false);
-    setError(L('האישור לא נשמר. בדקו את החיבור לאינטרנט ונסו שוב.', 'لم يُحفظ التأكيد. تحقّقوا من الاتصال بالإنترنت وحاولوا مجددًا.'));
+    setError(L('האישור לא נשמר. בדקו את החיבור לאינטרנט ונסו שוב.', 'لم يُحفظ التأكيد. تحقّقوا من الاتصال بالإنترنت وحاولوا مجددًا.', 'The acceptance was not saved. Check the internet connection and try again.'));
   };
 
   const leave = async () => {
@@ -79,7 +81,7 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="terms-gate-title"
-      dir="rtl"
+      dir={langDir(lang)}
       style={{
         position: 'fixed',
         inset: 0,
@@ -106,34 +108,40 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
         }}
       >
         <h2 id="terms-gate-title" style={{ margin: '0 0 10px', fontSize: 22, color: navy, textAlign: 'center' }}>
-          {L('תנאי שימוש ומדיניות פרטיות', 'شروط الاستخدام وسياسة الخصوصية')}
+          {L('תנאי שימוש ומדיניות פרטיות', 'شروط الاستخدام وسياسة الخصوصية', 'Terms of use and privacy policy')}
         </h2>
         <p style={{ margin: '0 0 14px', fontSize: 14.5, lineHeight: 1.8, color: muted, textAlign: 'center' }}>
           {L(
             'כדי לעבוד במערכת יש לקרוא ולאשר את תנאי השימוש ואת מדיניות הפרטיות.',
             'للعمل في النظام يجب قراءة شروط الاستخدام وسياسة الخصوصية والموافقة عليهما.',
+            'To work in the system, you must read and accept the terms of use and the privacy policy.',
           )}
         </p>
 
-        <ul style={{ margin: '0 0 16px', padding: '14px 34px 14px 16px', background: '#f7f4ec', borderRadius: 16, fontSize: 14, lineHeight: 1.85 }}>
-          <li>{L('השימוש כרוך בדמי מנוי. בלא תשלום החשבון עובר למצב צפייה בלבד, והמידע נשמר.', 'الاستخدام مقابل رسوم اشتراك. دون الدفع ينتقل الحساب إلى وضع العرض فقط، وتبقى المعلومات محفوظة.')}</li>
-          <li>{L('השימוש בבינה המלאכותית נמדד, ועשויה לחול עליו מכסה חודשית.', 'استخدام الذكاء الاصطناعي يُقاس، وقد تُطبَّق عليه حصة شهرية.')}</li>
-          <li>{L('תוצרי הבינה המלאכותית והמועדים שהמערכת מציגה הם כלי עזר. האחריות המקצועית נשארת של עורך הדין.', 'مخرجات الذكاء الاصطناعي والمواعيد التي يعرضها النظام وسائل مساعدة. المسؤولية المهنية تبقى على المحامي.')}</li>
-          <li>{L('המידע נשמר אצל ספקי ענן מחוץ לישראל ומעובד עבור המשרד בלבד.', 'تُحفظ المعلومات لدى مزوّدي خدمات سحابية خارج إسرائيل وتُعالَج لصالح المكتب فقط.')}</li>
+        <ul style={{ margin: '0 0 16px', padding: '14px 16px', paddingInlineStart: 34, background: '#f7f4ec', borderRadius: 16, fontSize: 14, lineHeight: 1.85 }}>
+          <li>{L('השימוש כרוך בדמי מנוי. בלא תשלום החשבון עובר למצב צפייה בלבד, והמידע נשמר.', 'الاستخدام مقابل رسوم اشتراك. دون الدفع ينتقل الحساب إلى وضع العرض فقط، وتبقى المعلومات محفوظة.', 'Use of the system is subject to a subscription fee. Without payment the account switches to view-only mode, and the information is kept.')}</li>
+          <li>{L('השימוש בבינה המלאכותית נמדד, ועשויה לחול עליו מכסה חודשית.', 'استخدام الذكاء الاصطناعي يُقاس، وقد تُطبَّق عليه حصة شهرية.', 'Use of the artificial intelligence is measured, and a monthly quota may apply to it.')}</li>
+          <li>{L('תוצרי הבינה המלאכותית והמועדים שהמערכת מציגה הם כלי עזר. האחריות המקצועית נשארת של עורך הדין.', 'مخرجات الذكاء الاصطناعي والمواعيد التي يعرضها النظام وسائل مساعدة. المسؤولية المهنية تبقى على المحامي.', 'The output of the artificial intelligence and the dates the system shows are aids. Professional responsibility remains with the lawyer.')}</li>
+          <li>{L('המידע נשמר אצל ספקי ענן מחוץ לישראל ומעובד עבור המשרד בלבד.', 'تُحفظ المعلومات لدى مزوّدي خدمات سحابية خارج إسرائيل وتُعالَج لصالح المكتب فقط.', 'The information is stored with cloud providers outside Israel and is processed for the office only.')}</li>
         </ul>
 
         <p style={{ margin: '0 0 14px', fontSize: 14.5, textAlign: 'center' }}>
           <a href={lang === 'ar' ? '/terms/?lang=ar' : '/terms/'} target="_blank" rel="noopener" style={docLink}>
-            {L('תנאי השימוש', 'شروط الاستخدام')}
+            {L('תנאי השימוש', 'شروط الاستخدام', 'Terms of use')}
           </a>
           {' · '}
           <a href={lang === 'ar' ? '/privacy/?lang=ar' : '/privacy/'} target="_blank" rel="noopener" style={docLink}>
-            {L('מדיניות הפרטיות', 'سياسة الخصوصية')}
+            {L('מדיניות הפרטיות', 'سياسة الخصوصية', 'Privacy policy')}
           </a>
         </p>
         {lang === 'ar' && (
           <p style={{ margin: '0 0 14px', fontSize: 12.5, color: muted, textAlign: 'center' }}>
             النص الملزِم للمستندين هو النص العبري.
+          </p>
+        )}
+        {lang === 'en' && (
+          <p style={{ margin: '0 0 14px', fontSize: 12.5, color: muted, textAlign: 'center' }}>
+            The documents are available in Hebrew (the binding text) and in Arabic.
           </p>
         )}
 
@@ -148,6 +156,7 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
             {L(
               'קראתי את תנאי השימוש ואת מדיניות הפרטיות, ואני מאשר/ת אותם בשם המשרד.',
               'قرأتُ شروط الاستخدام وسياسة الخصوصية، وأوافق عليهما باسم المكتب.',
+              'I have read the terms of use and the privacy policy, and I accept them on behalf of the office.',
             )}
           </span>
         </label>
@@ -177,7 +186,7 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
             opacity: !agreed || busy ? 0.5 : 1,
           }}
         >
-          {busy ? L('רגע…', 'لحظة…') : L('אישור וכניסה למערכת', 'موافقة ودخول إلى النظام')}
+          {busy ? L('רגע…', 'لحظة…', 'One moment…') : L('אישור וכניסה למערכת', 'موافقة ودخول إلى النظام', 'Accept and enter the system')}
         </button>
         <button
           type="button"
@@ -198,7 +207,7 @@ export function TermsGate({ lang }: { lang: 'he' | 'ar' }) {
             textDecoration: 'underline',
           }}
         >
-          {L('איני מאשר/ת – התנתקות', 'لا أوافق – تسجيل الخروج')}
+          {L('איני מאשר/ת – התנתקות', 'لا أوافق – تسجيل الخروج', 'I do not accept – sign out')}
         </button>
       </div>
     </div>

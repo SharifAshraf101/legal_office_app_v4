@@ -102,8 +102,9 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // dir="rtl" lang="he" matches the source default (the language selector lets
-  // the user switch to Arabic at runtime; both languages are RTL so dir stays).
+  // dir="rtl" lang="he" matches the source default. The language selector
+  // switches to Arabic (also right to left) or English at runtime; for English
+  // hooks/useThemeAndFont.ts turns the page left to right.
   return (
     <html dir="rtl" lang="he">
       <head>
@@ -127,7 +128,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Assistant:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Heebo:wght@400;500;600;700;800;900&family=Assistant:wght@400;500;600;700;800&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap"
         />
       </head>
       <body>{children}</body>

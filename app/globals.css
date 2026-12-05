@@ -4653,7 +4653,7 @@ body.dark .field-hint {
  * ============================================================ */
 #languageSelector .language-actions{
     display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
     gap:14px!important;
   }
   #languageSelector .language-card{
@@ -28714,299 +28714,299 @@ body.dark.dark .finance-add-form label {
 /* Hebrew uses the BASE token scale (same as English/system).
  * Slightly taller line-height to give Hebrew vowel marks (niqqud,
  * when present) headroom without clipping into the line above. */
-html[lang="he"] {
+html:is([lang="he"],[lang="en"]) {
   --line-height-base:  var(--line-height-he) !important;
   --line-height-title: 1.3 !important;
 }
 
 /* Force Heebo on every text-bearing element when lang=he. Font
  * Awesome icons keep their own font-family. */
-html[lang="he"],
-html[lang="he"] body,
-html[lang="he"] body * {
+html:is([lang="he"],[lang="en"]),
+html:is([lang="he"],[lang="en"]) body,
+html:is([lang="he"],[lang="en"]) body * {
   font-family: var(--font-family-he) !important;
 }
-html[lang="he"] i[class*="fa-"],
-html[lang="he"] i.fas,
-html[lang="he"] i.fab,
-html[lang="he"] i.far,
-html[lang="he"] i.fa {
+html:is([lang="he"],[lang="en"]) i[class*="fa-"],
+html:is([lang="he"],[lang="en"]) i.fas,
+html:is([lang="he"],[lang="en"]) i.fab,
+html:is([lang="he"],[lang="en"]) i.far,
+html:is([lang="he"],[lang="en"]) i.fa {
   font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "Font Awesome 6 Pro" !important;
 }
 
 /* Body text — uniform base size everywhere in Hebrew */
-html[lang="he"] body,
-html[lang="he"] p,
-html[lang="he"] label,
-html[lang="he"] span:not([class*="icon"]),
-html[lang="he"] div:not([class*="icon"]),
-html[lang="he"] td,
-html[lang="he"] th,
-html[lang="he"] li,
-html[lang="he"] dt,
-html[lang="he"] dd,
-html[lang="he"] a,
-html[lang="he"] strong,
-html[lang="he"] em,
-html[lang="he"] small {
+html:is([lang="he"],[lang="en"]) body,
+html:is([lang="he"],[lang="en"]) p,
+html:is([lang="he"],[lang="en"]) label,
+html:is([lang="he"],[lang="en"]) span:not([class*="icon"]),
+html:is([lang="he"],[lang="en"]) div:not([class*="icon"]),
+html:is([lang="he"],[lang="en"]) td,
+html:is([lang="he"],[lang="en"]) th,
+html:is([lang="he"],[lang="en"]) li,
+html:is([lang="he"],[lang="en"]) dt,
+html:is([lang="he"],[lang="en"]) dd,
+html:is([lang="he"],[lang="en"]) a,
+html:is([lang="he"],[lang="en"]) strong,
+html:is([lang="he"],[lang="en"]) em,
+html:is([lang="he"],[lang="en"]) small {
   line-height: var(--line-height-he) !important;
 }
 
 /* ── Heading hierarchy ── */
-html[lang="he"] h1,
-html[lang="he"] .page-title h1 {
+html:is([lang="he"],[lang="en"]) h1,
+html:is([lang="he"],[lang="en"]) .page-title h1 {
   font-size: var(--font-size-display) !important;
   line-height: var(--line-height-title) !important;
   font-weight: 950;
   letter-spacing: -0.01em;
 }
-html[lang="he"] h2,
-html[lang="he"] .panel-head h2,
-html[lang="he"] .case-detail-title h2,
-html[lang="he"] .client-detail-title-centered,
-html[lang="he"] .modal-box > h2:first-of-type {
+html:is([lang="he"],[lang="en"]) h2,
+html:is([lang="he"],[lang="en"]) .panel-head h2,
+html:is([lang="he"],[lang="en"]) .case-detail-title h2,
+html:is([lang="he"],[lang="en"]) .client-detail-title-centered,
+html:is([lang="he"],[lang="en"]) .modal-box > h2:first-of-type {
   font-size: var(--font-size-2xl) !important;
   line-height: var(--line-height-title) !important;
   font-weight: 900;
 }
-html[lang="he"] h3 {
+html:is([lang="he"],[lang="en"]) h3 {
   font-size: var(--font-size-xl) !important;
   line-height: var(--line-height-title) !important;
   font-weight: 800;
 }
-html[lang="he"] h4 {
+html:is([lang="he"],[lang="en"]) h4 {
   font-size: var(--font-size-lg) !important;
   font-weight: 800;
 }
-html[lang="he"] h5,
-html[lang="he"] h6 {
+html:is([lang="he"],[lang="en"]) h5,
+html:is([lang="he"],[lang="en"]) h6 {
   font-size: var(--font-size-md) !important;
   font-weight: 700;
 }
 
 /* ── Home cards titles (large feature buttons) ── */
-html[lang="he"] .home-card h2 {
+html:is([lang="he"],[lang="en"]) .home-card h2 {
   font-size: var(--font-size-display) !important;
   line-height: var(--line-height-title) !important;
 }
 
 /* ── Body / paragraph / generic text ── */
-html[lang="he"] body,
-html[lang="he"] p,
-html[lang="he"] .row-title {
+html:is([lang="he"],[lang="en"]) body,
+html:is([lang="he"],[lang="en"]) p,
+html:is([lang="he"],[lang="en"]) .row-title {
   font-size: var(--font-size-base) !important;
 }
 
 /* ── Secondary text — labels, .sub, .muted, metas ── */
-html[lang="he"] .sub,
-html[lang="he"] .muted,
-html[lang="he"] .field-label,
-html[lang="he"] .case-search-meta,
-html[lang="he"] .case-task-meta,
-html[lang="he"] .timeline-date-small,
-html[lang="he"] .calendar-agenda-meta,
-html[lang="he"] .calendar-week-date,
-html[lang="he"] .case-document-row .sub,
-html[lang="he"] .case-task-row .sub,
-html[lang="he"] .client-task-main .sub,
-html[lang="he"] .client-document-main .sub,
-html[lang="he"] .page-title p {
+html:is([lang="he"],[lang="en"]) .sub,
+html:is([lang="he"],[lang="en"]) .muted,
+html:is([lang="he"],[lang="en"]) .field-label,
+html:is([lang="he"],[lang="en"]) .case-search-meta,
+html:is([lang="he"],[lang="en"]) .case-task-meta,
+html:is([lang="he"],[lang="en"]) .timeline-date-small,
+html:is([lang="he"],[lang="en"]) .calendar-agenda-meta,
+html:is([lang="he"],[lang="en"]) .calendar-week-date,
+html:is([lang="he"],[lang="en"]) .case-document-row .sub,
+html:is([lang="he"],[lang="en"]) .case-task-row .sub,
+html:is([lang="he"],[lang="en"]) .client-task-main .sub,
+html:is([lang="he"],[lang="en"]) .client-document-main .sub,
+html:is([lang="he"],[lang="en"]) .page-title p {
   font-size: var(--font-size-sm) !important;
 }
 
 /* ── Form labels (search, settings, edit forms) ── */
-html[lang="he"] label,
-html[lang="he"] .case-search-wrap label,
-html[lang="he"] .settings-field label,
-html[lang="he"] .case-edit-form label,
-html[lang="he"] .task-form label,
-html[lang="he"] .event-form label,
-html[lang="he"] .finance-add-form label {
+html:is([lang="he"],[lang="en"]) label,
+html:is([lang="he"],[lang="en"]) .case-search-wrap label,
+html:is([lang="he"],[lang="en"]) .settings-field label,
+html:is([lang="he"],[lang="en"]) .case-edit-form label,
+html:is([lang="he"],[lang="en"]) .task-form label,
+html:is([lang="he"],[lang="en"]) .event-form label,
+html:is([lang="he"],[lang="en"]) .finance-add-form label {
   font-size: var(--font-size-sm) !important;
   font-weight: 700;
 }
 
 /* ── Inputs / selects / textareas / placeholders ── */
-html[lang="he"] input,
-html[lang="he"] select,
-html[lang="he"] textarea,
-html[lang="he"] .case-search-input,
-html[lang="he"] .clean-office-input,
-html[lang="he"] .case-timeline-search {
+html:is([lang="he"],[lang="en"]) input,
+html:is([lang="he"],[lang="en"]) select,
+html:is([lang="he"],[lang="en"]) textarea,
+html:is([lang="he"],[lang="en"]) .case-search-input,
+html:is([lang="he"],[lang="en"]) .clean-office-input,
+html:is([lang="he"],[lang="en"]) .case-timeline-search {
   font-size: var(--font-size-base) !important;
   line-height: var(--line-height-he) !important;
 }
-html[lang="he"] input::placeholder,
-html[lang="he"] textarea::placeholder {
+html:is([lang="he"],[lang="en"]) input::placeholder,
+html:is([lang="he"],[lang="en"]) textarea::placeholder {
   font-size: var(--font-size-base) !important;
 }
 
 /* ── Buttons — all variants get the same size ── */
-html[lang="he"] button,
-html[lang="he"] .btn,
-html[lang="he"] .btn-primary,
-html[lang="he"] .btn-secondary,
-html[lang="he"] .mini-btn,
-html[lang="he"] .case-edit-btn,
-html[lang="he"] .case-document-btn,
-html[lang="he"] .case-status-btn,
-html[lang="he"] .case-new-event-btn,
-html[lang="he"] .case-docs-btn,
-html[lang="he"] .case-delete-btn-v143,
-html[lang="he"] .delete-action-btn,
-html[lang="he"] .nav-btn,
-html[lang="he"] .documents-top-btn,
-html[lang="he"] .calendar-view-btn,
-html[lang="he"] .calendar-nav-btn,
-html[lang="he"] .tasks-quick-filter-btn,
-html[lang="he"] .task-mini-action,
-html[lang="he"] .case-timeline-filter-btn,
-html[lang="he"] .client-case-status-btn {
+html:is([lang="he"],[lang="en"]) button,
+html:is([lang="he"],[lang="en"]) .btn,
+html:is([lang="he"],[lang="en"]) .btn-primary,
+html:is([lang="he"],[lang="en"]) .btn-secondary,
+html:is([lang="he"],[lang="en"]) .mini-btn,
+html:is([lang="he"],[lang="en"]) .case-edit-btn,
+html:is([lang="he"],[lang="en"]) .case-document-btn,
+html:is([lang="he"],[lang="en"]) .case-status-btn,
+html:is([lang="he"],[lang="en"]) .case-new-event-btn,
+html:is([lang="he"],[lang="en"]) .case-docs-btn,
+html:is([lang="he"],[lang="en"]) .case-delete-btn-v143,
+html:is([lang="he"],[lang="en"]) .delete-action-btn,
+html:is([lang="he"],[lang="en"]) .nav-btn,
+html:is([lang="he"],[lang="en"]) .documents-top-btn,
+html:is([lang="he"],[lang="en"]) .calendar-view-btn,
+html:is([lang="he"],[lang="en"]) .calendar-nav-btn,
+html:is([lang="he"],[lang="en"]) .tasks-quick-filter-btn,
+html:is([lang="he"],[lang="en"]) .task-mini-action,
+html:is([lang="he"],[lang="en"]) .case-timeline-filter-btn,
+html:is([lang="he"],[lang="en"]) .client-case-status-btn {
   font-size: var(--font-size-sm) !important;
   line-height: 1.4 !important;
 }
-html[lang="he"] .btn span,
-html[lang="he"] .btn-primary span,
-html[lang="he"] .btn-secondary span {
+html:is([lang="he"],[lang="en"]) .btn span,
+html:is([lang="he"],[lang="en"]) .btn-primary span,
+html:is([lang="he"],[lang="en"]) .btn-secondary span {
   font-size: inherit !important;
 }
 
 /* ── Table cells (Cases, Clients, Tasks, Finance, Documents) ── */
-html[lang="he"] .table,
-html[lang="he"] .table > thead > tr > th,
-html[lang="he"] .table > tbody > tr > td {
+html:is([lang="he"],[lang="en"]) .table,
+html:is([lang="he"],[lang="en"]) .table > thead > tr > th,
+html:is([lang="he"],[lang="en"]) .table > tbody > tr > td {
   font-size: var(--font-size-base) !important;
   line-height: var(--line-height-he) !important;
 }
-html[lang="he"] .table > thead > tr > th {
+html:is([lang="he"],[lang="en"]) .table > thead > tr > th {
   font-size: var(--font-size-sm) !important;
   font-weight: 800;
 }
-html[lang="he"] .table .row-title {
+html:is([lang="he"],[lang="en"]) .table .row-title {
   font-size: var(--font-size-base) !important;
 }
-html[lang="he"] .table .sub {
+html:is([lang="he"],[lang="en"]) .table .sub {
   font-size: var(--font-size-xs) !important;
 }
 
 /* ── Status / priority / count badges ── */
-html[lang="he"] .status,
-html[lang="he"] .client-case-status-btn,
-html[lang="he"] .task-status-badge,
-html[lang="he"] .task-priority-badge,
-html[lang="he"] .client-count-badge,
-html[lang="he"] .case-documents-count,
-html[lang="he"] .case-tasks-count {
+html:is([lang="he"],[lang="en"]) .status,
+html:is([lang="he"],[lang="en"]) .client-case-status-btn,
+html:is([lang="he"],[lang="en"]) .task-status-badge,
+html:is([lang="he"],[lang="en"]) .task-priority-badge,
+html:is([lang="he"],[lang="en"]) .client-count-badge,
+html:is([lang="he"],[lang="en"]) .case-documents-count,
+html:is([lang="he"],[lang="en"]) .case-tasks-count {
   font-size: var(--font-size-xs) !important;
   line-height: 1.4 !important;
 }
 
 /* ── Card titles + values (boxed metadata in case/client detail) ── */
-html[lang="he"] .case-detail-mobile-fields-v220 > div > label,
-html[lang="he"] .case-detail-mobile-fields-v220 .case-field-label-v220,
-html[lang="he"] .detail-row > span {
+html:is([lang="he"],[lang="en"]) .case-detail-mobile-fields-v220 > div > label,
+html:is([lang="he"],[lang="en"]) .case-detail-mobile-fields-v220 .case-field-label-v220,
+html:is([lang="he"],[lang="en"]) .detail-row > span {
   font-size: var(--font-size-xs) !important;
 }
-html[lang="he"] .case-detail-mobile-fields-v220 > div > div,
-html[lang="he"] .case-detail-mobile-fields-v220 .case-field-value-v220,
-html[lang="he"] .detail-row > strong {
+html:is([lang="he"],[lang="en"]) .case-detail-mobile-fields-v220 > div > div,
+html:is([lang="he"],[lang="en"]) .case-detail-mobile-fields-v220 .case-field-value-v220,
+html:is([lang="he"],[lang="en"]) .detail-row > strong {
   font-size: var(--font-size-base) !important;
   font-weight: 700;
 }
 
 /* ── Modal / detail headings consistency ── */
-html[lang="he"] .case-detail-title,
-html[lang="he"] .case-detail-title h2,
-html[lang="he"] .client-detail-title-centered {
+html:is([lang="he"],[lang="en"]) .case-detail-title,
+html:is([lang="he"],[lang="en"]) .case-detail-title h2,
+html:is([lang="he"],[lang="en"]) .client-detail-title-centered {
   font-size: var(--font-size-2xl) !important;
   line-height: var(--line-height-title) !important;
 }
 
 /* ── Sidebar nav buttons ── */
-html[lang="he"] .sidebar .nav-btn,
-html[lang="he"] .side-nav .nav-btn {
+html:is([lang="he"],[lang="en"]) .sidebar .nav-btn,
+html:is([lang="he"],[lang="en"]) .side-nav .nav-btn {
   font-size: var(--font-size-sm) !important;
   line-height: 1.5 !important;
 }
-html[lang="he"] .side-brand b {
+html:is([lang="he"],[lang="en"]) .side-brand b {
   font-size: var(--font-size-base) !important;
 }
-html[lang="he"] .side-brand span {
+html:is([lang="he"],[lang="en"]) .side-brand span {
   font-size: var(--font-size-xs) !important;
 }
 
 /* ── Mobile bottom nav labels ── */
-html[lang="he"] .mobile-nav .nav-btn {
+html:is([lang="he"],[lang="en"]) .mobile-nav .nav-btn {
   font-size: var(--font-size-xs) !important;
   line-height: 1.3 !important;
 }
 
 /* ── Topbar greeting / page title ── */
-html[lang="he"] .topbar .page-title p,
-html[lang="he"] .topbar .home-brand span {
+html:is([lang="he"],[lang="en"]) .topbar .page-title p,
+html:is([lang="he"],[lang="en"]) .topbar .home-brand span {
   font-size: var(--font-size-sm) !important;
 }
-html[lang="he"] .home-greeting {
+html:is([lang="he"],[lang="en"]) .home-greeting {
   font-size: var(--font-size-xl) !important;
   line-height: var(--line-height-title) !important;
 }
 
 /* ── Empty-state placeholders ── */
-html[lang="he"] .case-empty,
-html[lang="he"] .calendar-empty,
-html[lang="he"] .agenda-modal-empty,
-html[lang="he"] .case-tasks-empty,
-html[lang="he"] .case-documents-empty,
-html[lang="he"] .case-timeline-empty {
+html:is([lang="he"],[lang="en"]) .case-empty,
+html:is([lang="he"],[lang="en"]) .calendar-empty,
+html:is([lang="he"],[lang="en"]) .agenda-modal-empty,
+html:is([lang="he"],[lang="en"]) .case-tasks-empty,
+html:is([lang="he"],[lang="en"]) .case-documents-empty,
+html:is([lang="he"],[lang="en"]) .case-timeline-empty {
   font-size: var(--font-size-base) !important;
   line-height: var(--line-height-he) !important;
 }
 
 /* ── Tabs / dropdowns / tooltips / toasts ── */
-html[lang="he"] [role="tab"],
-html[lang="he"] .tab,
-html[lang="he"] .dropdown-menu,
-html[lang="he"] .menu,
-html[lang="he"] .tooltip,
-html[lang="he"] [role="tooltip"],
-html[lang="he"] .toast,
-html[lang="he"] [role="status"] {
+html:is([lang="he"],[lang="en"]) [role="tab"],
+html:is([lang="he"],[lang="en"]) .tab,
+html:is([lang="he"],[lang="en"]) .dropdown-menu,
+html:is([lang="he"],[lang="en"]) .menu,
+html:is([lang="he"],[lang="en"]) .tooltip,
+html:is([lang="he"],[lang="en"]) [role="tooltip"],
+html:is([lang="he"],[lang="en"]) .toast,
+html:is([lang="he"],[lang="en"]) [role="status"] {
   font-size: var(--font-size-base) !important;
   line-height: var(--line-height-he) !important;
 }
 
 /* ── Settings drawer ── */
-html[lang="he"] .settings-section-head,
-html[lang="he"] .settings-section-title {
+html:is([lang="he"],[lang="en"]) .settings-section-head,
+html:is([lang="he"],[lang="en"]) .settings-section-title {
   font-size: var(--font-size-base) !important;
   font-weight: 800;
 }
-html[lang="he"] .settings-field label,
-html[lang="he"] .settings-row label {
+html:is([lang="he"],[lang="en"]) .settings-field label,
+html:is([lang="he"],[lang="en"]) .settings-row label {
   font-size: var(--font-size-sm) !important;
 }
 
 /* ── Portal Modern (Tailwind-scoped) — also use Heebo + uniform scale ── */
-html[lang="he"] .modern-portal-root,
-html[lang="he"] .modern-portal-root * {
+html:is([lang="he"],[lang="en"]) .modern-portal-root,
+html:is([lang="he"],[lang="en"]) .modern-portal-root * {
   font-family: var(--font-family-he) !important;
 }
-html[lang="he"] .modern-portal-root .tw-text-xs    { font-size: var(--font-size-xs) !important; }
-html[lang="he"] .modern-portal-root .tw-text-sm    { font-size: var(--font-size-sm) !important; }
-html[lang="he"] .modern-portal-root .tw-text-base  { font-size: var(--font-size-base) !important; }
-html[lang="he"] .modern-portal-root .tw-text-lg    { font-size: var(--font-size-lg) !important; }
-html[lang="he"] .modern-portal-root .tw-text-xl    { font-size: var(--font-size-xl) !important; }
-html[lang="he"] .modern-portal-root .tw-text-2xl   { font-size: var(--font-size-2xl) !important; }
-html[lang="he"] .modern-portal-root .tw-text-3xl   { font-size: var(--font-size-display) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-xs    { font-size: var(--font-size-xs) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-sm    { font-size: var(--font-size-sm) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-base  { font-size: var(--font-size-base) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-lg    { font-size: var(--font-size-lg) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-xl    { font-size: var(--font-size-xl) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-2xl   { font-size: var(--font-size-2xl) !important; }
+html:is([lang="he"],[lang="en"]) .modern-portal-root .tw-text-3xl   { font-size: var(--font-size-display) !important; }
 
 /* Number-only fields (case-number, balance, amount) stay LTR in
  * Hebrew flow too, to avoid digit reversal. */
-html[lang="he"] .amount,
-html[lang="he"] .finance-balance-red,
-html[lang="he"] .finance-last-payment,
-html[lang="he"] .payment-amount,
-html[lang="he"] .payment-date,
-html[lang="he"] .timeline-date-small {
+html:is([lang="he"],[lang="en"]) .amount,
+html:is([lang="he"],[lang="en"]) .finance-balance-red,
+html:is([lang="he"],[lang="en"]) .finance-last-payment,
+html:is([lang="he"],[lang="en"]) .payment-amount,
+html:is([lang="he"],[lang="en"]) .payment-date,
+html:is([lang="he"],[lang="en"]) .timeline-date-small {
   direction: ltr !important;
   unicode-bidi: plaintext !important;
   text-align: end !important;
@@ -46791,3 +46791,27 @@ input.office-login-email,
 input.office-login-email:disabled{width:100%!important;box-sizing:border-box!important;min-height:46px!important;border:1px solid #d5dbe3!important;border-radius:14px!important;padding:11px 12px!important;background:#eef0f3!important;color:#6b7280!important;-webkit-text-fill-color:#6b7280!important;opacity:1!important;font:inherit!important;direction:ltr!important;text-align:left!important;cursor:not-allowed!important;box-shadow:none!important;outline:none!important;}
 body.dark input.office-login-email,
 body.dark input.office-login-email:disabled{background:#1f2937!important;border-color:#374151!important;color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important;}
+
+/* ================================================================
+ * English interface (html[lang="en"])
+ *   - shares the Hebrew type scale (the block above is written for
+ *     both), with a Latin font first; Heebo and Cairo follow so the
+ *     Hebrew and Arabic of names and documents keep their fonts.
+ *   - the page runs left to right; the mirrored layout itself is
+ *     public/ltr.css, generated by scripts/build-ltr-css.mjs.
+ * ================================================================ */
+html[lang="en"] {
+  --font-family-en: Inter, "Segoe UI", system-ui, -apple-system, "Heebo", "Cairo", Arial, sans-serif;
+}
+html[lang="en"],
+html[lang="en"] body,
+html[lang="en"] body * {
+  font-family: var(--app-font-family, var(--font-family-en)) !important;
+}
+html[lang="en"] i[class*="fa-"],
+html[lang="en"] i.fas,
+html[lang="en"] i.fab,
+html[lang="en"] i.far,
+html[lang="en"] i.fa {
+  font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "Font Awesome 6 Pro" !important;
+}

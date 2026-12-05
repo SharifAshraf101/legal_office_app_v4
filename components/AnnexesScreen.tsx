@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick as pickText } from '@/lib/translations';
 import { convertToPdfViaWorker } from '@/lib/cloudflare';
 import {
   endAnnexPick,
@@ -110,8 +111,6 @@ export function AnnexesScreen({ active }: { active: boolean }) {
     dispatch({ type: 'SET_TAB', tab: 'annexes' });
   };
 
-  const ar = lang === 'ar';
-
   return (
     <>
       <section className="annexes-screen" hidden={!active}>
@@ -119,7 +118,7 @@ export function AnnexesScreen({ active }: { active: boolean }) {
           ref={frame}
           className="annexes-frame"
           src={src.current}
-          title={ar ? 'ادارة الملحقات' : 'ניהול נספחים'}
+          title={pickText(lang, 'ניהול נספחים', 'ادارة الملحقات', 'Exhibit management')}
         />
       </section>
 
@@ -128,15 +127,21 @@ export function AnnexesScreen({ active }: { active: boolean }) {
           <i className={'fas ' + (pick.loading ? 'fa-spinner fa-spin' : 'fa-folder-open')} aria-hidden="true" />
           <span>
             {pick.loading
-              ? ar
-                ? 'جارٍ إضافة المستند إلى الملحقات…'
-                : 'מוסיף את המסמך לנספחים…'
-              : ar
-                ? 'اختر موكّلاً ثم ملفاً، وانقر نقراً مزدوجاً على المستند لإضافته إلى الملحقات'
-                : 'בחר לקוח ותיק, ולחץ לחיצה כפולה על מסמך כדי להוסיף אותו לנספחים'}
+              ? pickText(
+                  lang,
+                  'מוסיף את המסמך לנספחים…',
+                  'جارٍ إضافة المستند إلى الملحقات…',
+                  'Adding the document to the exhibits…',
+                )
+              : pickText(
+                  lang,
+                  'בחר לקוח ותיק, ולחץ לחיצה כפולה על מסמך כדי להוסיף אותו לנספחים',
+                  'اختر موكّلاً ثم ملفاً، وانقر نقراً مزدوجاً على المستند لإضافته إلى الملحقات',
+                  'Choose a client and a case, then double-click a document to add it to the exhibits',
+                )}
           </span>
           <button type="button" onClick={cancelPick} disabled={pick.loading}>
-            {ar ? 'إلغاء' : 'ביטול'}
+            {pickText(lang, 'ביטול', 'إلغاء', 'Cancel')}
           </button>
         </div>
       )}

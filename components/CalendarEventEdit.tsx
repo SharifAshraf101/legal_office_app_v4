@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { calendarItemTitle, findConflictingEvent } from '@/lib/calendar';
 import { useConflictConfirm } from '@/hooks/useConflictConfirm';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
@@ -60,12 +61,8 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
   const onDeleteItem = async () => {
     const ok = await confirmDelete(
       source === 'event'
-        ? lang === 'ar'
-          ? 'هل تريد حذف هذا الموعد؟'
-          : 'האם למחוק את המועד?'
-        : lang === 'ar'
-          ? 'هل تريد حذف هذا البند؟'
-          : 'האם למחוק את הפריט?',
+        ? pick(lang, 'האם למחוק את המועד?', 'هل تريد حذف هذا الموعد؟', 'Delete this appointment?')
+        : pick(lang, 'האם למחוק את הפריט?', 'هل تريد حذف هذا البند؟', 'Delete this item?'),
     );
     if (!ok) return;
     if (source === 'event') {
@@ -179,7 +176,7 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
     e.preventDefault();
     const iso = officeDateTimeToIso(dateStr, hour, minute);
     if (!dateStr || !iso) {
-      window.alert(lang === 'ar' ? 'أدخل تاريخاً صحيحاً' : 'יש להזין תאריך תקין');
+      window.alert(pick(lang, 'יש להזין תאריך תקין', 'أدخل تاريخاً صحيحاً', 'Enter a valid date'));
       return;
     }
     const desc = description.trim() || nature;
@@ -256,21 +253,21 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
     backToDetail();
   };
 
-  const title = lang === 'ar' ? 'تفاصيل الموعد' : 'פרטי יומן';
-  const natureLabel = lang === 'ar' ? 'ماهية الموعد' : 'מהות המועד';
+  const title = pick(lang, 'פרטי יומן', 'تفاصيل الموعد', 'Calendar details');
+  const natureLabel = pick(lang, 'מהות המועד', 'ماهية الموعد', 'Type of appointment');
   // Same shared header the "new appointment" modal uses over its date/time row.
-  const dateTimeLabel = lang === 'ar' ? 'تاريخ ووقت الجلسة' : 'תאריך ושעת דיון';
-  const hourLabel = lang === 'ar' ? 'الساعة' : 'שעה';
-  const minuteLabel = lang === 'ar' ? 'الدقائق' : 'דקות';
+  const dateTimeLabel = pick(lang, 'תאריך ושעת דיון', 'تاريخ ووقت الجلسة', 'Hearing date and time');
+  const hourLabel = pick(lang, 'שעה', 'الساعة', 'Hour');
+  const minuteLabel = pick(lang, 'דקות', 'الدقائق', 'Minutes');
 
   // Source's nature options use Hebrew canonical values for both languages —
   // we mirror that and just localize the displayed label.
   const natureOptions = [
-    { v: 'דיון מקדמי', he: 'דיון מקדמי', ar: 'جلسة تمهيدية' },
-    { v: 'דיון הוכחות', he: 'דיון הוכחות', ar: 'جلسة إثباتات' },
-    { v: 'סיכומים בעל פה', he: 'סיכומים בעל פה', ar: 'تلخيصات شفوية' },
-    { v: 'פגישה עם הלקוח', he: 'פגישה עם הלקוח', ar: 'اجتماع مع الموكل' },
-    { v: 'תזכורת', he: 'תזכורת', ar: 'تذكير' },
+    { v: 'דיון מקדמי', he: 'דיון מקדמי', ar: 'جلسة تمهيدية', en: 'Preliminary hearing' },
+    { v: 'דיון הוכחות', he: 'דיון הוכחות', ar: 'جلسة إثباتات', en: 'Evidentiary hearing' },
+    { v: 'סיכומים בעל פה', he: 'סיכומים בעל פה', ar: 'تلخيصات شفوية', en: 'Oral closing arguments' },
+    { v: 'פגישה עם הלקוח', he: 'פגישה עם הלקוח', ar: 'اجتماع مع الموكل', en: 'Meeting with the client' },
+    { v: 'תזכורת', he: 'תזכורת', ar: 'تذكير', en: 'Reminder' },
   ];
 
   return (
@@ -287,8 +284,8 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
       <button
         type="button"
         className="calendar-edit-close-x"
-        aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
-        title={lang === 'ar' ? 'إغلاق' : 'סגור'}
+        aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
+        title={pick(lang, 'סגור', 'إغلاق', 'Close')}
         onClick={close}
       >
         ×
@@ -315,7 +312,7 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
           >
             {natureOptions.map((o) => (
               <option key={o.v} value={o.v}>
-                {lang === 'ar' ? o.ar : o.he}
+                {pick(lang, o.he, o.ar, o.en)}
               </option>
             ))}
           </select>
@@ -402,7 +399,7 @@ export function CalendarEventEdit({ source, id }: CalendarEventEditProps) {
             className="edit-action-delete-btn"
             onClick={onDeleteItem}
           >
-            {lang === 'ar' ? 'حذف' : 'מחיקה'}
+            {pick(lang, 'מחיקה', 'حذف', 'Delete')}
           </button>
           <button type="submit" className="save">
             {t('save')}

@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { langDir } from '@/lib/translations';
 import { caseName, clientName } from '@/lib/cases';
 import { formatDMY, formatDMYTime } from '@/lib/dates';
 import { fetchDraftState } from '@/lib/summary';
@@ -142,6 +143,21 @@ export function CaseContextMenu({
           loading: 'جارٍ التحميل…',
           openWord: 'فتح في Word',
         }
+      : lang === 'en'
+        ? {
+            edit: 'Edit case details',
+            entries: 'Edit note / call / task / document',
+            client: 'Client',
+            court: 'Court',
+            number: 'Case number',
+            hearing: 'Next hearing date',
+            task: 'Latest task',
+            doc: 'Latest document',
+            draft: 'Draft response to the latest document',
+            none: 'None',
+            loading: 'Loading…',
+            openWord: 'Open in Word',
+          }
       : {
           edit: 'עריכת פרטי תיק',
           entries: 'עריכת הערה / שיחה / משימה / מסמך',
@@ -172,7 +188,7 @@ export function CaseContextMenu({
       ref={ref}
       className="client-context-menu case-context-menu"
       role="menu"
-      dir="rtl"
+      dir={langDir(lang)}
       style={{ left: pos.left, top: pos.top }}
       onContextMenu={(e) => e.preventDefault()}
     >

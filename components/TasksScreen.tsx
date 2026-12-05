@@ -6,6 +6,7 @@ import { formatDMY } from '@/lib/dates';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { isArabicOnlyCourt } from '@/lib/summary';
@@ -85,7 +86,7 @@ export function TasksScreen() {
     if (isNaN(d.getTime())) return null;
     return (
       <small className="tx-done-at">
-        {(lang === 'ar' ? 'نُفّذت: ' : 'בוצעה: ') + formatDMY(d)}
+        {pick(lang, 'בוצעה: ', 'نُفّذت: ', 'Done: ') + formatDMY(d)}
       </small>
     );
   };
@@ -95,11 +96,13 @@ export function TasksScreen() {
     'חיפוש לפי משימה, לקוח, תיק, סטטוס או הערה',
     'بحث بحسب المهمة، الموكل، القضية، الحالة أو الملاحظة',
     lang,
+    'Search by task, client, case, status or note',
   );
   const hint = taskText(
     `מוצגות ${filtered.length} מתוך ${(state.tasksArr || []).length} משימות. פתוחות: ${openCount}.`,
     `يتم عرض ${filtered.length} من ${(state.tasksArr || []).length} مهام. المفتوحة: ${openCount}.`,
     lang,
+    `Showing ${filtered.length} of ${(state.tasksArr || []).length} tasks. Open: ${openCount}.`,
   );
 
   const markDone = (id: string) => {
@@ -113,7 +116,7 @@ export function TasksScreen() {
 
   const remove = async (id: string) => {
     const ok = await confirmDelete(
-      taskText('למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', lang),
+      taskText('למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', lang, 'Delete the task from the list?'),
     );
     if (!ok) return;
     const next = removeTaskEverywhere(id, state.tasksArr, state.timelineItems);
@@ -130,7 +133,6 @@ export function TasksScreen() {
   // "Modern Design" reuses this layout in a light shell (.kx-modern).
   if (officeMarkup(state.homeStyle)) {
     const modern = state.homeStyle !== 'classic';
-    const ar = lang === 'ar';
     const QF: { k: TaskQuickFilter; fa: string }[] = [
       { k: 'all', fa: 'fas fa-table-cells-large' },
       { k: 'today', fa: 'far fa-calendar-check' },
@@ -140,25 +142,29 @@ export function TasksScreen() {
       { k: 'done', fa: 'far fa-circle-check' },
     ];
     const H = {
-      h: ar ? 'المهام' : 'משימות',
+      h: pick(lang, 'משימות', 'المهام', 'Tasks'),
       sub: modern
-        ? ar
-          ? 'إدارة ومتابعة المهام والصحيات ومواعيد التنفيذ'
-          : 'ניהול ומעקב אחר המשימות ומועדי הביצוע'
-        : ar
-          ? 'متابعة وتنظيم جميع مهام المكتب'
-          : 'מעקב וארגון כל משימות המשרד',
-      ph: ar
-        ? 'بحث في المهام (الوصف، الملف، الموكل أو أي كلمة)...'
-        : 'חיפוש במשימות (תיאור, תיק, לקוח או כל מילה)...',
-      task: taskText('משימה', 'المهمة', lang),
-      file: ar ? 'الملف' : 'תיק',
-      client: ar ? 'الموكل' : 'לקוח',
-      num: ar ? 'رقم الملف' : 'מספר תיק',
-      due: ar ? 'موعد التنفيذ' : 'מועד ביצוע',
-      prio: taskText('עדיפות', 'الأولوية', lang),
-      ops: taskText('פעולות', 'الإجراءات', lang),
-      empty: taskText('אין משימות להצגה', 'لا توجد مهام للعرض', lang),
+        ? pick(
+            lang,
+            'ניהול ומעקב אחר המשימות ומועדי הביצוע',
+            'إدارة ومتابعة المهام والصحيات ومواعيد التنفيذ',
+            'Manage and track tasks and due dates',
+          )
+        : pick(lang, 'מעקב וארגון כל משימות המשרד', 'متابعة وتنظيم جميع مهام المكتب', "Track and organise all the office's tasks"),
+      ph: pick(
+        lang,
+        'חיפוש במשימות (תיאור, תיק, לקוח או כל מילה)...',
+        'بحث في المهام (الوصف، الملف، الموكل أو أي كلمة)...',
+        'Search tasks (description, case, client or any word)...',
+      ),
+      task: taskText('משימה', 'المهمة', lang, 'Task'),
+      file: pick(lang, 'תיק', 'الملف', 'Case'),
+      client: pick(lang, 'לקוח', 'الموكل', 'Client'),
+      num: pick(lang, 'מספר תיק', 'رقم الملف', 'Case number'),
+      due: pick(lang, 'מועד ביצוע', 'موعد التنفيذ', 'Due date'),
+      prio: taskText('עדיפות', 'الأولوية', lang, 'Priority'),
+      ops: taskText('פעולות', 'الإجراءات', lang, 'Actions'),
+      empty: taskText('אין משימות להצגה', 'لا توجد مهام للعرض', lang, 'No tasks to show'),
     };
     const sCls = (s?: string) => (s === 'done' ? 'tx-s3' : s === 'progress' ? 'tx-s2' : 'tx-s1');
     const pCls = (p?: string) => (p === 'critical' ? 'tx-p3' : p === 'urgent' ? 'tx-p2' : 'tx-p1');
@@ -251,7 +257,7 @@ export function TasksScreen() {
                     {task.status !== 'done' && (
                       <button type="button" className="tx-act tx-a1" data-task-done={task.id} onClick={() => markDone(task.id)}>
                         <i className="fas fa-check" aria-hidden />
-                        {taskText('בוצע', 'تم', lang)}
+                        {taskText('בוצע', 'تم', lang, 'Done')}
                       </button>
                     )}
                     <button type="button" className="tx-act tx-a2" data-task-edit={task.id} onClick={() => edit(task.id)}>
@@ -261,12 +267,12 @@ export function TasksScreen() {
                     {task.caseId && (
                       <button type="button" className="tx-act tx-a3" data-task-case={task.caseId} onClick={() => gotoCase(task.caseId!)}>
                         <i className="fas fa-folder-open" aria-hidden />
-                        {taskText('תיק', 'قضية', lang)}
+                        {taskText('תיק', 'قضية', lang, 'Case')}
                       </button>
                     )}
                     <button type="button" className="tx-act tx-a4" data-task-delete={task.id} onClick={() => remove(task.id)}>
                       <i className="fas fa-trash" aria-hidden />
-                      {taskText('מחק', 'حذف', lang)}
+                      {taskText('מחק', 'حذف', lang, 'Delete')}
                     </button>
                   </span>
                 </div>
@@ -300,7 +306,7 @@ export function TasksScreen() {
           </div>
           <div className="tasks-scroll-list">
             <div className="case-empty">
-              {taskText('אין משימות להצגה', 'لا توجد مهام للعرض', lang)}
+              {taskText('אין משימות להצגה', 'لا توجد مهام للعرض', lang, 'No tasks to show')}
             </div>
           </div>
         </div>
@@ -355,13 +361,13 @@ export function TasksScreen() {
           <table className="table">
             <thead>
               <tr>
-                <th>{taskText('משימה', 'المهمة', lang)}</th>
+                <th>{taskText('משימה', 'المهمة', lang, 'Task')}</th>
                 <th>{t('clientName')}</th>
                 <th>{t('caseNumber')}</th>
-                <th>{taskText('תאריך יעד', 'تاريخ الاستحقاق', lang)}</th>
+                <th>{taskText('תאריך יעד', 'تاريخ الاستحقاق', lang, 'Due date')}</th>
                 <th>{t('status')}</th>
-                <th>{taskText('עדיפות', 'الأولوية', lang)}</th>
-                <th>{taskText('פעולות', 'إجراءات', lang)}</th>
+                <th>{taskText('עדיפות', 'الأولوية', lang, 'Priority')}</th>
+                <th>{taskText('פעולות', 'إجراءات', lang, 'Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -409,7 +415,7 @@ export function TasksScreen() {
                             onClick={() => markDone(task.id)}
                           >
                             <i className="fas fa-check" />
-                            {taskText('בוצע', 'تم', lang)}
+                            {taskText('בוצע', 'تم', lang, 'Done')}
                           </button>
                         )}
                         <button
@@ -429,7 +435,7 @@ export function TasksScreen() {
                             onClick={() => gotoCase(task.caseId!)}
                           >
                             <i className="fas fa-folder-open" />
-                            {taskText('תיק', 'قضية', lang)}
+                            {taskText('תיק', 'قضية', lang, 'Case')}
                           </button>
                         )}
                         <button
@@ -439,7 +445,7 @@ export function TasksScreen() {
                           onClick={() => remove(task.id)}
                         >
                           <i className="fas fa-trash" />
-                          {taskText('מחק', 'حذف', lang)}
+                          {taskText('מחק', 'حذف', lang, 'Delete')}
                         </button>
                       </div>
                     </td>
@@ -486,7 +492,7 @@ export function TasksScreen() {
                   {due.text && (
                     <div className="task-mobile-line-v135 task-mobile-due-row-v135">
                       <span className="task-mobile-due-label-v135">
-                        {taskText('מועד אחרון: ', 'الموعد النهائي: ', lang)}
+                        {taskText('מועד אחרון: ', 'الموعد النهائي: ', lang, 'Due: ')}
                       </span>
                       <span className="task-mobile-due-value-v135">
                         {due.text}
@@ -507,7 +513,7 @@ export function TasksScreen() {
                         onClick={() => markDone(task.id)}
                       >
                         <i className="fas fa-check" />
-                        {taskText('בוצע', 'تم', lang)}
+                        {taskText('בוצע', 'تم', lang, 'Done')}
                       </button>
                     )}
                     <button
@@ -524,7 +530,7 @@ export function TasksScreen() {
                       onClick={() => remove(task.id)}
                     >
                       <i className="fas fa-trash" />
-                      {taskText('מחק', 'حذف', lang)}
+                      {taskText('מחק', 'حذف', lang, 'Delete')}
                     </button>
                   </div>
                 </div>

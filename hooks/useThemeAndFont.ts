@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useAppState } from './useAppState';
-import { selectedFontCss } from '@/lib/translations';
+import { langDir, selectedFontCss } from '@/lib/translations';
 
 /**
  * Reactive theme + font binding. Replaces the imperative DOM patches from
@@ -11,7 +11,8 @@ import { selectedFontCss } from '@/lib/translations';
  *
  * It:
  *  - toggles `<body class="dark">` when currentTheme === 'dark'
- *  - sets the `<html lang>` attribute when currentLang changes
+ *  - sets the `<html lang>` and `<html dir>` attributes when currentLang
+ *    changes (English runs left to right, Hebrew and Arabic right to left)
  *  - sets a CSS variable `--app-font-family` that the source CSS already reads
  *    (line 61 of the source: `font-family: var(--app-font-family, Inter, ...)`).
  *  - applies a `data-font-size` attribute on `<body>` for CSS to size from
@@ -42,6 +43,23 @@ export function useThemeAndFont(): void {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = state.currentLang;
+    document.documentElement.dir = langDir(state.currentLang);
+    // The styles were written for a right-to-left page. English loads their
+    // generated mirror (public/ltr.css, built by scripts/build-ltr-css.mjs);
+    // Hebrew and Arabic never load it, so nothing changes for them.
+    const id = 'ltr-mirror-css';
+    const existing = document.getElementById(id);
+    if (state.currentLang === 'en') {
+      if (!existing) {
+        const link = document.createElement('link');
+        link.id = id;
+        link.rel = 'stylesheet';
+        link.href = '/ltr.css';
+        document.head.appendChild(link);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
   }, [state.currentLang]);
 
   // Font family — sets the same CSS var the source already consumes.

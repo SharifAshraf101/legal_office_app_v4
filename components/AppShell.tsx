@@ -187,7 +187,7 @@ function ShellInner() {
       )}
       {/* An office that has not accepted the terms in force accepts them
           here before it can touch anything (a new office did on sign-up). */}
-      {splashDone && <TermsGate lang={state.currentLang === 'ar' ? 'ar' : 'he'} />}
+      {splashDone && <TermsGate lang={state.currentLang} />}
       {!splashDone && <SplashFlower onDone={finishSplash} />}
     </>
   );

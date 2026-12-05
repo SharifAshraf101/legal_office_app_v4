@@ -7,6 +7,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useAnnexPick } from '@/hooks/useAnnexPick';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName, caseStatusView, clientName, money } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
@@ -64,7 +65,6 @@ import {
   taskPriorityLabel,
   taskStatusClass,
   taskStatusLabel,
-  taskText,
   tasksLabel,
 } from '@/lib/tasks';
 
@@ -135,13 +135,13 @@ const PROC_DEADLINE_NOTE_BILINGUAL = `${PROC_DEADLINE_NOTE_HE} · ${PROC_DEADLIN
 // "צד מיוצג" selector options. `value` is the CANONICAL Hebrew term sent to the
 // worker (its prompt is Hebrew); he/ar are the localized display labels. The
 // empty value = "automatic" (let the AI infer the side).
-const PARTY_OPTIONS: { value: string; he: string; ar: string }[] = [
-  { value: '', he: 'אוטומטי (זיהוי AI)', ar: 'تلقائي (كشف آلي)' },
-  { value: 'תובע', he: 'תובע', ar: 'مدّعٍ' },
-  { value: 'נתבע', he: 'נתבע', ar: 'مدّعى عليه' },
-  { value: 'מבקש', he: 'מבקש', ar: 'طالب' },
-  { value: 'משיב', he: 'משיב', ar: 'مطلوب ضدّه' },
-  { value: 'עותר', he: 'עותר', ar: 'ملتمس' },
+const PARTY_OPTIONS: { value: string; he: string; ar: string; en: string }[] = [
+  { value: '', he: 'אוטומטי (זיהוי AI)', ar: 'تلقائي (كشف آلي)', en: 'Automatic (AI detection)' },
+  { value: 'תובע', he: 'תובע', ar: 'مدّعٍ', en: 'Plaintiff' },
+  { value: 'נתבע', he: 'נתבע', ar: 'مدّعى عليه', en: 'Defendant' },
+  { value: 'מבקש', he: 'מבקש', ar: 'طالب', en: 'Applicant' },
+  { value: 'משיב', he: 'משיב', ar: 'مطلوب ضدّه', en: 'Respondent' },
+  { value: 'עותר', he: 'עותר', ar: 'ملتمس', en: 'Petitioner' },
 ];
 
 // Per-case represented-party OVERRIDE, persisted in localStorage (device-local,
@@ -170,7 +170,7 @@ function savePartyOverride(caseId: string, value: string): void {
 /** Localized label for a canonical party value ('' → the "automatic" label). */
 function partyLabel(value: string, lang: Lang): string {
   const opt = PARTY_OPTIONS.find((o) => o.value === value);
-  if (opt) return lang === 'ar' ? opt.ar : opt.he;
+  if (opt) return pick(lang, opt.he, opt.ar, opt.en);
   return value; // an AI-inferred term not in the canonical list — show as-is
 }
 
@@ -339,9 +339,12 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
     }
     if (!doc?.relativePath) {
       window.alert(
-        lang === 'ar'
-          ? 'لم يتم حفظ ملف لهذا المستند.'
-          : 'לא נשמר קובץ עבור מסמך זה.',
+        pick(
+          lang,
+          'לא נשמר קובץ עבור מסמך זה.',
+          'لم يتم حفظ ملف لهذا المستند.',
+          'No file was saved for this document.',
+        ),
       );
       return;
     }
@@ -352,9 +355,12 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
   };
   const onDeleteDoc = async (docId: string) => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'حذف المستند من قائمة القضية؟'
-        : 'למחוק את המסמך מרשימת התיק?',
+      pick(
+        lang,
+        'למחוק את המסמך מרשימת התיק?',
+        'حذف المستند من قائمة القضية؟',
+        'Delete the document from the case list?',
+      ),
     );
     if (!ok) return;
     deleteDocumentEverywhere(docId, state, dispatch);
@@ -377,7 +383,7 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
   };
   const removeTask = async (taskId: string) => {
     const ok = await confirmDelete(
-      taskText('למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', lang),
+      pick(lang, 'למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', 'Delete the task from the list?'),
     );
     if (!ok) return;
     // Remove every copy (tasksArr + timeline twin + duplicates) so the task
@@ -392,9 +398,12 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
   };
   const onDeleteCase = async () => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'هل تريد حذف هذه القضية نهائياً؟'
-        : 'האם למחוק את התיק לחלוטין?',
+      pick(
+        lang,
+        'האם למחוק את התיק לחלוטין?',
+        'هل تريد حذف هذه القضية نهائياً؟',
+        'Delete this case permanently?',
+      ),
     );
     if (!ok) return;
     dispatch({
@@ -430,8 +439,8 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
     'case-detail-mobile-v140 case-detail-desktop-v215 case-detail-open-v210';
   const boxClass = 'case-detail-modal-box';
 
-  const docsLabel = lang === 'ar' ? 'مستندات القضية' : 'מסמכי התיק';
-  const deleteLabel = lang === 'ar' ? 'حذف الملف' : 'מחק תיק';
+  const docsLabel = pick(lang, 'מסמכי התיק', 'مستندات القضية', 'Case documents');
+  const deleteLabel = pick(lang, 'מחק תיק', 'حذف الملف', 'Delete case');
 
   const court = lang === 'ar' ? c.courtAr || c.court : c.court || c.courtAr;
   const titleStr = caseName(c, lang);
@@ -499,8 +508,8 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
         type="button"
         className="case-detail-floating-brain-btn"
         onClick={openBrainScreen}
-        aria-label={lang === 'ar' ? 'فتح شاشة الذكاء' : 'פתח מסך מוח התיק'}
-        title={lang === 'ar' ? 'فتح شاشة الذكاء' : 'פתח מסך מוח התיק'}
+        aria-label={pick(lang, 'פתח מסך מוח התיק', 'فتح شاشة الذكاء', 'Open the case brain screen')}
+        title={pick(lang, 'פתח מסך מוח התיק', 'فتح شاشة الذكاء', 'Open the case brain screen')}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -526,17 +535,17 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
         <button
           type="button"
           className="case-detail-back-btn"
-          aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-          title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+          aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+          title={pick(lang, 'חזרה', 'رجوع', 'Back')}
           onClick={close}
         >
           <i className="fas fa-arrow-left" />
-          <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+          <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
         </button>
         <button
           type="button"
           className="modal-close-x"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
         >
           ×
@@ -551,7 +560,7 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
               <h2>{t('caseDetails')}</h2>
               <span className="ck-rule" aria-hidden />
               <p className="ck-sub">
-                {lang === 'ar' ? 'عرض وتحديث بيانات الملف وملفاته ومهامه المرتبطة' : 'צפייה ועדכון פרטי התיק, המסמכים והמשימות הקשורים אליו'}
+                {pick(lang, 'צפייה ועדכון פרטי התיק, המסמכים והמשימות הקשורים אליו', 'عرض وتحديث بيانات الملف وملفاته ومهامه المرتبطة', 'View and update the case details and its related documents and tasks')}
               </p>
             </div>
           </div>
@@ -696,12 +705,12 @@ export function CaseDetail({ caseId, startTimelineEdit = false }: CaseDetailProp
                 className="case-detail-mobile-fields-v220 case-detail-mobile-fields-v215"
                 data-v220="1"
               >
-                <BoxedField label={lang === 'ar' ? 'اسم الموكل' : 'שם לקוח'} value={clientLabel} />
-                <BoxedField label={lang === 'ar' ? 'رقم الملف' : 'מספר תיק'} value={c.caseNumber || ''} />
-                <BoxedField label={lang === 'ar' ? 'نوع الدعوى' : 'מהות התביעה'} value={titleStr} full />
-                <BoxedField label={lang === 'ar' ? 'المحكمة' : 'בית משפט'} value={court || ''} />
+                <BoxedField label={pick(lang, 'שם לקוח', 'اسم الموكل', 'Client name')} value={clientLabel} />
+                <BoxedField label={pick(lang, 'מספר תיק', 'رقم الملف', 'Case number')} value={c.caseNumber || ''} />
+                <BoxedField label={pick(lang, 'מהות התביעה', 'نوع الدعوى', 'Nature of the claim')} value={titleStr} full />
+                <BoxedField label={pick(lang, 'בית משפט', 'المحكمة', 'Court')} value={court || ''} />
                 <BoxedField
-                  label={lang === 'ar' ? 'الدين' : 'יתרת חוב'}
+                  label={pick(lang, 'יתרת חוב', 'الدين', 'Balance due')}
                   value={money(balance)}
                   balance
                 />
@@ -813,20 +822,26 @@ function CaseRecentDocumentsPanel({
   };
   const docs = caseDocumentsForCase(caseId, state.documentsArr, state.tasksArr);
   const recent = docs.slice(0, 2);
-  const title = lang === 'ar' ? 'آخر مستندات القضية' : 'מסמכים אחרונים בתיק';
-  const countLabel = lang === 'ar' ? `${docs.length} مستندات` : `${docs.length} מסמכים`;
-  const showAllLabel = lang === 'ar' ? 'عرض كل المستندات' : 'הצג את כל המסמכים';
+  const title = pick(lang, 'מסמכים אחרונים בתיק', 'آخر مستندات القضية', 'Recent case documents');
+  const countLabel = pick(lang, `${docs.length} מסמכים`, `${docs.length} مستندات`, `${docs.length} documents`);
+  const showAllLabel = pick(lang, 'הצג את כל המסמכים', 'عرض كل المستندات', 'Show all documents');
   const emptyText =
-    lang === 'ar'
-      ? 'لا توجد مستندات محفوظة لهذه القضية. اضغط مستندات القضية لرفع مستند أو مزامنة القضية.'
-      : 'אין מסמכים שמורים לתיק זה. לחץ מסמכי התיק כדי להעלות מסמך או לבצע סנכרון תיק.';
+    pick(
+      lang,
+      'אין מסמכים שמורים לתיק זה. לחץ מסמכי התיק כדי להעלות מסמך או לבצע סנכרון תיק.',
+      'لا توجد مستندات محفوظة لهذه القضية. اضغط مستندات القضية لرفع مستند أو مزامنة القضية.',
+      'No documents are saved for this case. Click Case documents to upload a document or sync the case.',
+    );
 
   const moreCount = Math.max(0, docs.length - recent.length);
   const moreLabel =
     moreCount > 0
-      ? lang === 'ar'
-        ? `عرض ${moreCount} مستندات إضافية`
-        : `הצג ${moreCount} מסמכים נוספים`
+      ? pick(
+        lang,
+        `הצג ${moreCount} מסמכים נוספים`,
+        `عرض ${moreCount} مستندات إضافية`,
+        `Show ${moreCount} more documents`,
+      )
       : '';
 
   return (
@@ -879,7 +894,7 @@ function CaseRecentDocumentsPanel({
                       onClick={() => onDelete(doc.id)}
                     >
                       <i className="fas fa-trash" />
-                      {lang === 'ar' ? 'حذف' : 'מחק'}
+                      {pick(lang, 'מחק', 'حذف', 'Delete')}
                     </button>
                   )}
                 </div>
@@ -1020,7 +1035,7 @@ function CaseTasksPanel({
       <div className="case-tasks-head">
         <h3>
           <i className="fas fa-list-check" />
-          {taskText('משימות פתוחות בתיק', 'مهام مفتوحة في القضية', lang)}
+          {pick(lang, 'משימות פתוחות בתיק', 'مهام مفتوحة في القضية', 'Open tasks in the case')}
         </h3>
         <div className="tasks-head-row-tight">
           <span className="tasks-head-cell tasks-head-cell-count">
@@ -1032,7 +1047,7 @@ function CaseTasksPanel({
             onClick={onShowAll}
           >
             <i className="fas fa-list" />
-            <span>{taskText('כל המשימות', 'كل المهام', lang)}</span>
+            <span>{pick(lang, 'כל המשימות', 'كل المهام', 'All tasks')}</span>
           </button>
           <button
             type="button"
@@ -1040,16 +1055,17 @@ function CaseTasksPanel({
             onClick={onNewTask}
           >
             <i className="fas fa-plus" />
-            <span>{taskText('משימה חדשה', 'مهمة جديدة', lang)}</span>
+            <span>{pick(lang, 'משימה חדשה', 'مهمة جديدة', 'New task')}</span>
           </button>
         </div>
       </div>
       {items.length === 0 ? (
         <div className="case-tasks-empty">
-          {taskText(
+          {pick(
+            lang,
             'אין משימות פתוחות לתיק זה.',
             'لا توجد مهام مفتوحة لهذه القضية.',
-            lang,
+            'No open tasks for this case.',
           )}
         </div>
       ) : (
@@ -1084,7 +1100,7 @@ function CaseTasksPanel({
                       onClick={() => onMarkDone(task.id)}
                     >
                       <i className="fas fa-check" />
-                      {taskText('בוצע', 'تم', lang)}
+                      {pick(lang, 'בוצע', 'تم', 'Done')}
                     </button>
                   )}
                   <button
@@ -1101,7 +1117,7 @@ function CaseTasksPanel({
                     onClick={() => onDeleteTask(task.id)}
                   >
                     <i className="fas fa-trash" />
-                    {taskText('מחק', 'حذف', lang)}
+                    {pick(lang, 'מחק', 'حذف', 'Delete')}
                   </button>
                 </div>
               </div>
@@ -1235,7 +1251,7 @@ function idTimestamp(id: string | undefined): number {
 function caseTimelineEntries(
   caseId: string,
   state: ReturnType<typeof useAppState>['state'],
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Array<TimelineEntry & { sortKey: number }> {
   const items: Array<TimelineEntry & { sortKey: number }> = [];
 
@@ -1371,20 +1387,32 @@ function CaseTimelineSection({
     const name = e.title ? ' "' + e.title + '"' : '';
     const message =
       e.type === 'document'
-        ? lang === 'ar'
-          ? `حذف المستند${name} من القضية؟ سيُحذف من كل الشاشات مع ملخصه ومسودة الرد والجلسة التي أُضيفت منه. الملف نفسه يبقى في Dropbox.`
-          : `למחוק את המסמך${name} מהתיק? הוא יימחק מכל המסכים, יחד עם התקציר, טיוטת התגובה והדיון שנוסף ממנו. הקובץ עצמו יישאר ב-Dropbox.`
+        ? pick(
+          lang,
+          `למחוק את המסמך${name} מהתיק? הוא יימחק מכל המסכים, יחד עם התקציר, טיוטת התגובה והדיון שנוסף ממנו. הקובץ עצמו יישאר ב-Dropbox.`,
+          `حذف المستند${name} من القضية؟ سيُحذف من كل الشاشات مع ملخصه ومسودة الرد والجلسة التي أُضيفت منه. الملف نفسه يبقى في Dropbox.`,
+          `Delete the document${name} from the case? It will be removed from every screen, together with its summary, the response draft and the hearing added from it. The file itself stays in Dropbox.`,
+        )
         : e.type === 'task'
-          ? lang === 'ar'
-            ? `حذف المهمة${name}؟ ستُحذف من قائمة المهام ومن الجدول الزمني.`
-            : `למחוק את המשימה${name}? היא תימחק מרשימת המשימות ומציר הזמן.`
+          ? pick(
+            lang,
+            `למחוק את המשימה${name}? היא תימחק מרשימת המשימות ומציר הזמן.`,
+            `حذف المهمة${name}؟ ستُحذف من قائمة المهام ومن الجدول الزمني.`,
+            `Delete the task${name}? It will be removed from the task list and the timeline.`,
+          )
           : e.type === 'call'
-            ? lang === 'ar'
-              ? `حذف المكالمة${name}؟`
-              : `למחוק את השיחה${name}?`
-            : lang === 'ar'
-              ? `حذف الملاحظة${name}؟ ستُحذف أيضاً من ملاحظات القضية التي تُستخدم في صياغة الردود.`
-              : `למחוק את ההערה${name}? היא תימחק גם מהערות התיק שמשמשות להכנת טיוטות.`;
+            ? pick(
+              lang,
+              `למחוק את השיחה${name}?`,
+              `حذف المكالمة${name}؟`,
+              `Delete the call${name}?`,
+            )
+            : pick(
+              lang,
+              `למחוק את ההערה${name}? היא תימחק גם מהערות התיק שמשמשות להכנת טיוטות.`,
+              `حذف الملاحظة${name}؟ ستُحذف أيضاً من ملاحظات القضية التي تُستخدم في صياغة الردود.`,
+              `Delete the note${name}? It will also be removed from the case notes used to prepare drafts.`,
+            );
     if (!(await confirmDelete(message))) return;
     if (e.docId) {
       deleteDocumentEverywhere(e.docId, state, dispatch);
@@ -1424,6 +1452,8 @@ function CaseTimelineSection({
   const labels =
     lang === 'ar'
       ? { clear: 'إلغاء التحديد', note: 'ملاحظة', call: 'مكالمة', task: 'مهمة', document: 'مستند', open: 'فتح المستند', empty: 'لا توجد إدخالات في الجدول الزمني.', edit: 'تحرير', done: 'إنهاء', remove: 'حذف', rename: 'تغيير اسم المستند', save: 'حفظ الاسم' }
+      : lang === 'en'
+        ? { clear: 'Clear selection', note: 'Note', call: 'Call', task: 'Task', document: 'Document', open: 'Open document', empty: 'No entries in the timeline.', edit: 'Edit', done: 'Done', remove: 'Delete', rename: 'Rename document', save: 'Save name' }
       : { clear: 'ניקוי בחירה', note: 'הערה', call: 'שיחה', task: 'משימה', document: 'מסמך', open: 'פתח מסמך', empty: 'אין רשומות בציר הזמן.', edit: 'עריכה', done: 'סיום', remove: 'מחיקה', rename: 'שינוי שם המסמך', save: 'שמירת השם' };
 
   const FILTERS: { key: TimelineFilterType; cls: string; icon: string }[] = [
@@ -1441,9 +1471,12 @@ function CaseTimelineSection({
           className="case-timeline-search"
           type="search"
           placeholder={
-            lang === 'ar'
-              ? 'بحث في المستندات، المهام، المكالمات والملاحظات'
-              : 'חיפוש במסמכים, משימות, שיחות והערות'
+            pick(
+              lang,
+              'חיפוש במסמכים, משימות, שיחות והערות',
+              'بحث في المستندات، المهام، المكالمات والملاحظات',
+              'Search documents, tasks, calls and notes',
+            )
           }
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -1866,7 +1899,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
     (async () => {
       const split = await splitDecisionSummary(
         docSummary,
-        docLang || lang,
+        docLang || (lang === 'ar' ? 'ar' : 'he'),
         state.officeName || undefined,
         clientNameForSplit || undefined,
       );
@@ -2594,7 +2627,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
   const partySelectorNode = suggestedDetail ? (
     <label className="tw-flex tw-items-center tw-gap-1.5 tw-flex-wrap tw-text-[11px] tw-text-slate-500">
       <span className="tw-whitespace-nowrap tw-font-bold">
-        {lang === 'ar' ? 'الطرف الذي نمثّله:' : 'צד מיוצג:'}
+        {pick(lang, 'צד מיוצג:', 'الطرف الذي نمثّله:', 'Represented party:')}
       </span>
       <select
         value={partyOverride}
@@ -2603,13 +2636,13 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
       >
         {PARTY_OPTIONS.map((o) => (
           <option key={o.value || 'auto'} value={o.value}>
-            {lang === 'ar' ? o.ar : o.he}
+            {pick(lang, o.he, o.ar, o.en)}
           </option>
         ))}
       </select>
       {!partyOverride && suggestedDetail.representedParty ? (
         <span className="tw-whitespace-nowrap tw-text-slate-400">
-          {(lang === 'ar' ? 'المُكتشَف: ' : 'זוהה: ') +
+          {(pick(lang, 'זוהה: ', 'المُكتشَف: ', 'Detected: ')) +
             partyLabel(suggestedDetail.representedParty, lang)}
         </span>
       ) : null}
@@ -2622,7 +2655,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
     suggestedDetail && deadlineView ? (
       <label className="tw-flex tw-items-center tw-gap-1.5 tw-text-[11px] tw-text-slate-500">
         <span className="tw-whitespace-nowrap">
-          {lang === 'ar' ? 'يُحتسب من تاريخ:' : 'נספר מתאריך:'}
+          {pick(lang, 'נספר מתאריך:', 'يُحتسب من تاريخ:', 'Counted from:')}
         </span>
         <input
           type="date"
@@ -2727,84 +2760,108 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
 
   const T = {
     title:
-      lang === 'ar'
-        ? 'القضية بمساعدة الذكاء الاصطناعي'
-        : 'התיק בסיוע הבינה המלאכותית',
+      pick(
+        lang,
+        'התיק בסיוע הבינה המלאכותית',
+        'القضية بمساعدة الذكاء الاصطناعي',
+        'AI-assisted case',
+      ),
     subtitle:
-      lang === 'ar'
-        ? 'تحليل المستندات، القرارات، المهام ومسودات الردود تلقائياً'
-        : 'ניתוח מסמכים, החלטות, משימות וטיוטות תגובה באופן אוטומטי',
-    aiActive: lang === 'ar' ? 'AI نشط' : 'פעיל AI',
-    aiOn: lang === 'ar' ? 'فعّال' : 'פעיל',
-    back: lang === 'ar' ? 'رجوع' : 'חזרה',
-    backToCase: lang === 'ar' ? 'العودة لتفاصيل القضية' : 'חזרה לפרטי תיק',
-    lastHearing: lang === 'ar' ? 'الموعد الأخير' : 'מועד הדיון האחרון',
-    client: lang === 'ar' ? 'الموكل' : 'לקוח',
-    caseNumber: lang === 'ar' ? 'رقم الملف' : 'מספר תיק',
-    court: lang === 'ar' ? 'المحكمة' : 'בית משפט',
-    notes: lang === 'ar' ? 'ملاحظات' : 'הערות',
-    tasks: lang === 'ar' ? 'مهام' : 'משימות',
-    documents: lang === 'ar' ? 'مستندات' : 'מסמכים',
-    fileName: lang === 'ar' ? 'اسم الملف' : 'שם הקובץ',
-    summary: lang === 'ar' ? 'ملخص بواسطة AI' : 'קיצור שנוצר על ידי AI',
-    status: lang === 'ar' ? 'الحالة' : 'סטטוס',
-    action: lang === 'ar' ? 'إجراء' : 'פעולה',
-    open: lang === 'ar' ? 'افتح' : 'פתח',
-    aiAnalyzed: lang === 'ar' ? 'تم التحليل بواسطة AI' : 'נותח על ידי AI',
+      pick(
+        lang,
+        'ניתוח מסמכים, החלטות, משימות וטיוטות תגובה באופן אוטומטי',
+        'تحليل المستندات، القرارات، المهام ومسودات الردود تلقائياً',
+        'Automatic analysis of documents, decisions, tasks and response drafts',
+      ),
+    aiActive: pick(lang, 'פעיל AI', 'AI نشط', 'AI active'),
+    aiOn: pick(lang, 'פעיל', 'فعّال', 'Active'),
+    back: pick(lang, 'חזרה', 'رجوع', 'Back'),
+    backToCase: pick(lang, 'חזרה לפרטי תיק', 'العودة لتفاصيل القضية', 'Back to case details'),
+    lastHearing: pick(lang, 'מועד הדיון האחרון', 'الموعد الأخير', 'Last hearing date'),
+    client: pick(lang, 'לקוח', 'الموكل', 'Client'),
+    caseNumber: pick(lang, 'מספר תיק', 'رقم الملف', 'Case number'),
+    court: pick(lang, 'בית משפט', 'المحكمة', 'Court'),
+    notes: pick(lang, 'הערות', 'ملاحظات', 'Notes'),
+    tasks: pick(lang, 'משימות', 'مهام', 'Tasks'),
+    documents: pick(lang, 'מסמכים', 'مستندات', 'Documents'),
+    fileName: pick(lang, 'שם הקובץ', 'اسم الملف', 'File name'),
+    summary: pick(lang, 'קיצור שנוצר על ידי AI', 'ملخص بواسطة AI', 'AI-generated summary'),
+    status: pick(lang, 'סטטוס', 'الحالة', 'Status'),
+    action: pick(lang, 'פעולה', 'إجراء', 'Action'),
+    open: pick(lang, 'פתח', 'افتح', 'Open'),
+    aiAnalyzed: pick(lang, 'נותח על ידי AI', 'تم التحليل بواسطة AI', 'Analysed by AI'),
     lastDocReceived:
-      lang === 'ar'
-        ? 'المستند الأخير الذي تم استلامه في هذا الملف هو:'
-        : 'המסמך האחרון שהתקבל בתיק זה הוא:',
-    replyDraft: lang === 'ar' ? 'مسودة الرد' : 'טיוטת תגובה',
+      pick(
+        lang,
+        'המסמך האחרון שהתקבל בתיק זה הוא:',
+        'المستند الأخير الذي تم استلامه في هذا الملف هو:',
+        'The last document received in this case is:',
+      ),
+    replyDraft: pick(lang, 'טיוטת תגובה', 'مسودة الرد', 'Response draft'),
     replyDraftDesc:
-      lang === 'ar'
-        ? 'إعداد مسودة رد تشمل الإنكار والادعاءات ذات الصلة.'
-        : 'הוכנה טיוטת כתב הגנה הכוללת הכחשות וטענות הגנה רלוונטיות.',
-    openDraft: lang === 'ar' ? 'افتح المسودة' : 'פתח טיוטה',
-    updateDraft: lang === 'ar' ? 'تحديث المسودة' : 'עדכן טיוטה',
-    updatingDraft: lang === 'ar' ? 'جارٍ التحديث…' : 'מעדכן…',
-    docParse: lang === 'ar' ? 'تحليل المستند' : 'פענוח המסמך',
+      pick(
+        lang,
+        'הוכנה טיוטת כתב הגנה הכוללת הכחשות וטענות הגנה רלוונטיות.',
+        'إعداد مسودة رد تشمل الإنكار والادعاءات ذات الصلة.',
+        'A draft statement of defence was prepared, including denials and relevant defence arguments.',
+      ),
+    openDraft: pick(lang, 'פתח טיוטה', 'افتح المسودة', 'Open draft'),
+    updateDraft: pick(lang, 'עדכן טיוטה', 'تحديث المسودة', 'Update draft'),
+    updatingDraft: pick(lang, 'מעדכן…', 'جارٍ التحديث…', 'Updating…'),
+    docParse: pick(lang, 'פענוח המסמך', 'تحليل المستند', 'Document analysis'),
     docParseDesc:
-      lang === 'ar'
-        ? 'مطالبة مالية بمبلغ 250,000 شيكل بسبب خرق العقد.'
-        : 'תביעה כספית על סך 250,000 ₪ בטענת הפרת חוזה.',
-    actionSuggestion: lang === 'ar' ? 'اقتراح إجراء' : 'הצעה לפעולה',
+      pick(
+        lang,
+        'תביעה כספית על סך 250,000 ₪ בטענת הפרת חוזה.',
+        'مطالبة مالية بمبلغ 250,000 شيكل بسبب خرق العقد.',
+        'A monetary claim of ₪250,000 alleging breach of contract.',
+      ),
+    actionSuggestion: pick(lang, 'הצעה לפעולה', 'اقتراح إجراء', 'Suggested action'),
     actionSuggestionDesc:
-      lang === 'ar'
-        ? 'يُنصح بتقديم طلب لاكتشاف مستندات من الطرف المقابل.'
-        : 'לשקול הגשת דרישה לגילוי מסמכים והגשת בקשה לסילוק רכיבים לא מבוססים.',
-    viewSuggestion: lang === 'ar' ? 'عرض الاقتراح' : 'צפה בהצעה',
-    taskCreated: lang === 'ar' ? 'مهمة تم إنشاؤها' : 'משימה שנוצרה',
+      pick(
+        lang,
+        'לשקול הגשת דרישה לגילוי מסמכים והגשת בקשה לסילוק רכיבים לא מבוססים.',
+        'يُنصح بتقديم طلب لاكتشاف مستندات من الطرف المقابل.',
+        'Consider filing a demand for document discovery and a motion to strike unfounded components.',
+      ),
+    viewSuggestion: pick(lang, 'צפה בהצעה', 'عرض الاقتراح', 'View suggestion'),
+    taskCreated: pick(lang, 'משימה שנוצרה', 'مهمة تم إنشاؤها', 'Task created'),
     taskCreatedDesc:
-      lang === 'ar'
-        ? 'لجمع المستندات والكشوفات والإثباتات وتنفيذها.'
-        : 'לאסוף הסכם, קבלות, תכתובות והוכחות וביצוע.',
-    openTask: lang === 'ar' ? 'افتح المهمة' : 'פתח משימה',
+      pick(
+        lang,
+        'לאסוף הסכם, קבלות, תכתובות והוכחות וביצוע.',
+        'لجمع المستندات والكشوفات والإثباتات وتنفيذها.',
+        'Collect the agreement, receipts, correspondence and evidence, and carry out.',
+      ),
+    openTask: pick(lang, 'פתח משימה', 'افتح المهمة', 'Open task'),
     additionalDocs:
-      lang === 'ar' ? 'مستندات إضافية في الملف' : 'מסמכים נוספים בתיק',
+      pick(lang, 'מסמכים נוספים בתיק', 'مستندات إضافية في الملف', 'More documents in the case'),
     showMoreDocs: (n: number) =>
-      lang === 'ar' ? `عرض ${n} مستندات إضافية` : `הצג עוד מסמכים (${n})`,
-    noTasks: lang === 'ar' ? 'لا توجد مهام' : 'אין משימות',
-    noTaskToDo: lang === 'ar' ? 'لا توجد مهمة للتنفيذ' : 'אין משימה לביצוע',
-    noNotes: lang === 'ar' ? 'لا توجد ملاحظات' : 'אין הערות',
-    noDocs: lang === 'ar' ? 'لا توجد مستندات' : 'אין מסמכים',
+      pick(lang, `הצג עוד מסמכים (${n})`, `عرض ${n} مستندات إضافية`, `Show more documents (${n})`),
+    noTasks: pick(lang, 'אין משימות', 'لا توجد مهام', 'No tasks'),
+    noTaskToDo: pick(lang, 'אין משימה לביצוע', 'لا توجد مهمة للتنفيذ', 'No task to carry out'),
+    noNotes: pick(lang, 'אין הערות', 'لا توجد ملاحظات', 'No notes'),
+    noDocs: pick(lang, 'אין מסמכים', 'لا توجد مستندات', 'No documents'),
     // Sidebar cards
-    createdTasksTitle: lang === 'ar' ? 'مهام تم إنشاؤها' : 'משימות שנוצרו',
-    until: lang === 'ar' ? 'حتى' : 'עד',
-    urgent: lang === 'ar' ? 'عاجل' : 'דחוף',
-    viewAllTasks: lang === 'ar' ? 'عرض كل المهام' : 'צפייה בכל המשימות',
-    upcomingHearingTitle: lang === 'ar' ? 'موعد جلسة قريب' : 'מועד דיון קרוב',
-    openCalendar: lang === 'ar' ? 'افتح في التقويم' : 'פתח ביומן',
-    quickActionsTitle: lang === 'ar' ? 'إجراءات سريعة' : 'פעולות מהירות',
-    newDraft: lang === 'ar' ? 'أضف مكالمة جديدة مع الموكل' : 'תוסיף שיחה חדשה עם הלקוח',
-    newCallTitle: lang === 'ar' ? 'مكالمة جديدة' : 'שיחה חדשה',
-    newTask: lang === 'ar' ? 'إنشاء مهمة جديدة' : 'צור משימה חדשה',
+    createdTasksTitle: pick(lang, 'משימות שנוצרו', 'مهام تم إنشاؤها', 'Tasks created'),
+    until: pick(lang, 'עד', 'حتى', 'Until'),
+    urgent: pick(lang, 'דחוף', 'عاجل', 'Urgent'),
+    viewAllTasks: pick(lang, 'צפייה בכל המשימות', 'عرض كل المهام', 'View all tasks'),
+    upcomingHearingTitle: pick(lang, 'מועד דיון קרוב', 'موعد جلسة قريب', 'Upcoming hearing'),
+    openCalendar: pick(lang, 'פתח ביומן', 'افتح في التقويم', 'Open in calendar'),
+    quickActionsTitle: pick(lang, 'פעולות מהירות', 'إجراءات سريعة', 'Quick actions'),
+    newDraft: pick(lang, 'תוסיף שיחה חדשה עם הלקוח', 'أضف مكالمة جديدة مع الموكل', 'Add a new call with the client'),
+    newCallTitle: pick(lang, 'שיחה חדשה', 'مكالمة جديدة', 'New call'),
+    newTask: pick(lang, 'צור משימה חדשה', 'إنشاء مهمة جديدة', 'Create a new task'),
     addNote:
-      lang === 'ar'
-        ? 'إضافة ملاحظات ذات صلة لاستخدام الذكاء الاصطناعي'
-        : 'הוספת הערות רלוונטיות לשימוש הבינה המלאכותית',
-    addNoteTitle: lang === 'ar' ? 'إضافة ملاحظة للملف' : 'הוספת הערה לתיק',
-    newTaskTitle: lang === 'ar' ? 'مهمة جديدة' : 'משימה חדשה',
+      pick(
+        lang,
+        'הוספת הערות רלוונטיות לשימוש הבינה המלאכותית',
+        'إضافة ملاحظات ذات صلة لاستخدام الذكاء الاصطناعي',
+        'Add relevant notes for the AI to use',
+      ),
+    addNoteTitle: pick(lang, 'הוספת הערה לתיק', 'إضافة ملاحظة للملف', 'Add a note to the case'),
+    newTaskTitle: pick(lang, 'משימה חדשה', 'مهمة جديدة', 'New task'),
   };
 
   const infoCards: Array<{
@@ -2824,7 +2881,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
     { icon: 'fa-user', label: T.client, value: clientLabel },
     {
       icon: 'fa-gavel',
-      label: lang === 'ar' ? 'نوع الدعوى' : 'סוג התביעה',
+      label: pick(lang, 'סוג התביעה', 'نوع الدعوى', 'Type of claim'),
       value: caseName(c, lang) || '-',
     },
     { icon: 'fa-folder', label: T.caseNumber, value: c.caseNumber || '-' },
@@ -3262,10 +3319,10 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                           (summaryLoaded
                             ? forceArabicCourt || lang === 'ar'
                               ? 'لا يوجد ملخص لهذا المستند بعد.'
-                              : 'אין סיכום זמין למסמך זה עדיין.'
+                              : lang === 'en' ? 'No summary is available for this document yet.' : 'אין סיכום זמין למסמך זה עדיין.'
                             : forceArabicCourt || lang === 'ar'
                               ? 'جارٍ تحميل الملخص…'
-                              : 'טוען סיכום…')
+                              : lang === 'en' ? 'Loading summary…' : 'טוען סיכום…')
                         }
                       />
                       {/* "טיוטת תגובה" — only when a reply is actually needed
@@ -3288,10 +3345,10 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                           (draftLoaded
                             ? forceArabicCourt || lang === 'ar'
                               ? 'لا توجد مسودة لهذا المستند بعد.'
-                              : 'אין טיוטה זמינה למסמך זה עדיין.'
+                              : lang === 'en' ? 'No draft is available for this document yet.' : 'אין טיוטה זמינה למסמך זה עדיין.'
                             : forceArabicCourt || lang === 'ar'
                               ? 'جارٍ تحميل المسودة…'
-                              : 'טוען טיוטה…')
+                              : lang === 'en' ? 'Loading draft…' : 'טוען טיוטה…')
                         }
                         btn={T.openDraft}
                         // "פתח טיוטה" → open the draft text as a new Word
@@ -3467,9 +3524,12 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                         {T.additionalDocs}
                       </h3>
                       <span className="tw-text-[11px] tw-text-slate-500">
-                        {lang === 'ar'
-                          ? 'اضغط على مستند لعرض تحليله ومسودته'
-                          : 'לחץ על מסמך כדי להציג את הפענוח והטיוטה שלו'}
+                        {pick(
+                          lang,
+                          'לחץ על מסמך כדי להציג את הפענוח והטיוטה שלו',
+                          'اضغط على مستند لعرض تحليله ومسودته',
+                          'Click a document to show its analysis and draft',
+                        )}
                       </span>
                     </div>
                     <div
@@ -3507,9 +3567,12 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                           }
                           if (!file?.relativePath) {
                             window.alert(
-                              lang === 'ar'
-                                ? 'لم يتم حفظ ملف لهذا المستند.'
-                                : 'לא נשמר קובץ עבור מסמך זה.',
+                              pick(
+                                lang,
+                                'לא נשמר קובץ עבור מסמך זה.',
+                                'لم يتم حفظ ملف لهذا المستند.',
+                                'No file was saved for this document.',
+                              ),
                             );
                             return;
                           }
@@ -3522,9 +3585,12 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                           }
                         }}
                         title={
-                          lang === 'ar'
-                            ? 'اعرض تحليل هذا المستند'
-                            : 'הצג את הפענוח של מסמך זה'
+                          pick(
+                            lang,
+                            'הצג את הפענוח של מסמך זה',
+                            'اعرض تحليل هذا المستند',
+                            'Show the analysis of this document',
+                          )
                         }
                         className={
                           'tw-grid tw-items-center tw-gap-3 tw-border-t tw-border-slate-100 tw-px-4 tw-py-3 tw-text-sm tw-cursor-pointer hover:tw-bg-slate-50' +
@@ -3545,7 +3611,7 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                           </span>
                           {isActive && (
                             <span className="tw-flex-shrink-0 tw-rounded-full tw-bg-blue-100 tw-px-2 tw-py-0.5 tw-text-[10px] tw-font-bold tw-text-blue-700 tw-whitespace-nowrap">
-                              {lang === 'ar' ? 'معروض الآن' : 'מוצג כעת'}
+                              {pick(lang, 'מוצג כעת', 'معروض الآن', 'Showing now')}
                             </span>
                           )}
                         </div>
@@ -3569,9 +3635,12 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                               }}
                             >
                               {sum ||
-                                (lang === 'ar'
-                                  ? 'لا يوجد ملخص بعد.'
-                                  : 'אין סיכום עדיין.')}
+                                (pick(
+                                  lang,
+                                  'אין סיכום עדיין.',
+                                  'لا يوجد ملخص بعد.',
+                                  'No summary yet.',
+                                ))}
                             </div>
                           );
                         })()}
@@ -3595,13 +3664,16 @@ function CaseBrainScreen({ caseId }: { caseId: string }) {
                                 d,
                                 doc.title ||
                                   doc.fileName ||
-                                  (lang === 'ar' ? 'مسودة' : 'טיוטה'),
+                                  (pick(lang, 'טיוטה', 'مسودة', 'Draft')),
                               );
                             } else {
                               window.alert(
-                                lang === 'ar'
-                                  ? 'لا توجد مسودة لهذا المستند.'
-                                  : 'אין טיוטה למסמך זה.',
+                                pick(
+                                  lang,
+                                  'אין טיוטה למסמך זה.',
+                                  'لا توجد مسودة لهذا المستند.',
+                                  'There is no draft for this document.',
+                                ),
                               );
                             }
                           }}
@@ -3820,7 +3892,7 @@ function AIActionCard({
       </div>
       {deadlineChip && (
         <div
-          dir="rtl"
+          dir={isRtlText(deadlineChip.label) ? 'rtl' : 'ltr'}
           className={
             'tw-flex tw-items-center tw-gap-1.5 tw-rounded-lg tw-border tw-px-2 tw-py-1 tw-text-[11px] tw-font-extrabold ' +
             deadlineToneCls[deadlineChip.tone]

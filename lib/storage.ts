@@ -37,6 +37,7 @@ export const LS = {
   FONT_SIZE: 'law_font_size',
   FONT_FAMILY_HE: 'law_font_family_he',
   FONT_FAMILY_AR: 'law_font_family_ar',
+  FONT_FAMILY_EN: 'law_font_family_en',
   SHOW_UPCOMING: 'law_show_upcoming',
   OFFICE_NAME: 'law_office_name',
   OFFICE_ADDRESS: 'law_office_address',
@@ -131,7 +132,7 @@ export function lsRemove(key: string): void {
 
 /** Per-language font key. Source pattern: `'law_font_family_' + currentLang`. */
 export function fontFamilyKey(lang: Lang): string {
-  return lang === 'ar' ? LS.FONT_FAMILY_AR : LS.FONT_FAMILY_HE;
+  return lang === 'ar' ? LS.FONT_FAMILY_AR : lang === 'en' ? LS.FONT_FAMILY_EN : LS.FONT_FAMILY_HE;
 }
 
 // ---------------------------------------------------------------------------
@@ -196,7 +197,7 @@ export interface LoadedSettings {
 export function loadUserSettings(): LoadedSettings {
   let currentLang: Lang = 'he';
   const savedLang = lsGet(LS.LANG);
-  if (savedLang === 'he' || savedLang === 'ar') currentLang = savedLang;
+  if (savedLang === 'he' || savedLang === 'ar' || savedLang === 'en') currentLang = savedLang;
 
   let currentTheme: Theme = 'light';
   const savedTheme = lsGet(LS.THEME);
@@ -382,6 +383,7 @@ export function collectLegalOfficeData(state: AppState): LegalOfficeBackup {
       fontSize: (lsGet(LS.FONT_SIZE) as FontSize) || state.currentFontSize,
       fontFamilyHe: lsGet(LS.FONT_FAMILY_HE) ?? '',
       fontFamilyAr: lsGet(LS.FONT_FAMILY_AR) ?? '',
+      fontFamilyEn: lsGet(LS.FONT_FAMILY_EN) ?? '',
       showUpcoming: (lsGet(LS.SHOW_UPCOMING) as '0' | '1') || '1',
       officeName: lsGet(LS.OFFICE_NAME) || state.officeName || '',
       officeAddress: lsGet(LS.OFFICE_ADDRESS) || state.officeAddress || '',
@@ -460,7 +462,7 @@ export function applyLegalOfficeData(data: Partial<LegalOfficeBackup> & {
 
   const s: OfficeSettings | undefined = data.settings;
   if (s && typeof s === 'object') {
-    if (s.lang === 'he' || s.lang === 'ar') {
+    if (s.lang === 'he' || s.lang === 'ar' || s.lang === 'en') {
       out.currentLang = s.lang;
       lsSet(LS.LANG, s.lang);
     }
@@ -474,6 +476,7 @@ export function applyLegalOfficeData(data: Partial<LegalOfficeBackup> & {
     }
     if (s.fontFamilyHe) lsSet(LS.FONT_FAMILY_HE, s.fontFamilyHe);
     if (s.fontFamilyAr) lsSet(LS.FONT_FAMILY_AR, s.fontFamilyAr);
+    if (s.fontFamilyEn) lsSet(LS.FONT_FAMILY_EN, s.fontFamilyEn);
     if (s.showUpcoming === '0' || s.showUpcoming === '1') {
       out.showUpcomingHome = s.showUpcoming === '1';
       lsSet(LS.SHOW_UPCOMING, s.showUpcoming);

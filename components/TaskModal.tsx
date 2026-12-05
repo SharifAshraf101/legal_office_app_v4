@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { useBackHandler } from '@/hooks/useBackHandler';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
@@ -43,7 +44,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
   const onDeleteTask = async () => {
     if (!existing) return;
     const ok = await confirmDelete(
-      taskText('למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', lang),
+      taskText('למחוק את המשימה מהרשימה?', 'حذف المهمة من القائمة؟', lang, 'Delete the task from the list?'),
     );
     if (!ok) return;
     const next = removeTaskEverywhere(
@@ -149,8 +150,8 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
   };
 
   const titleLabel = existing
-    ? taskText('עריכת משימה', 'تعديل مهمة', lang)
-    : taskText('משימה חדשה', 'مهمة جديدة', lang);
+    ? taskText('עריכת משימה', 'تعديل مهمة', lang, 'Edit task')
+    : taskText('משימה חדשה', 'مهمة جديدة', lang, 'New task');
 
   return (
     <div
@@ -191,7 +192,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -223,8 +224,8 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
               <h2 className="ne-h">{titleLabel}</h2>
               <span className="ne-sub">
                 {existing
-                  ? taskText('עדכון פרטי המשימה במערכת', 'تحديث تفاصيل المهمة في النظام', lang)
-                  : taskText('הוספת משימה חדשה למערכת', 'إضافة مهمة جديدة إلى النظام', lang)}
+                  ? taskText('עדכון פרטי המשימה במערכת', 'تحديث تفاصيل المهمة في النظام', lang, 'Update the task details in the system')
+                  : taskText('הוספת משימה חדשה למערכת', 'إضافة مهمة جديدة إلى النظام', lang, 'Add a new task to the system')}
               </span>
             </div>
           </div>
@@ -235,7 +236,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
         )}
       <form className="task-form" onSubmit={onSubmit}>
         <label className="full">
-          <span className="tk-l">{taskText('שם המשימה', 'اسم المهمة', lang)}</span>
+          <span className="tk-l">{taskText('שם המשימה', 'اسم المهمة', lang, 'Task name')}</span>
           <input
             id="taskTitleInput"
             type="text"
@@ -246,6 +247,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
               'לדוגמה: הכנת תגובה לבקשה',
               'مثال: إعداد رد على طلب',
               lang,
+              'e.g. preparing a response to a motion',
             )}
           />
         </label>
@@ -260,6 +262,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
                 'הקלד/י שם לקוח כדי לבחור תיק…',
                 'اكتب اسم الموكل لاختيار الملف…',
                 lang,
+                'Type a client name to choose a case…',
               )}
               value={caseQuery}
               onChange={(e) => {
@@ -273,7 +276,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
             <div className={'case-results' + (showCaseResults ? '' : ' is-hidden')}>
               {caseResults.length === 0 ? (
                 <div className="case-result">
-                  <strong>{taskText('לא נמצאו תוצאות', 'لا توجد نتائج', lang)}</strong>
+                  <strong>{taskText('לא נמצאו תוצאות', 'لا توجد نتائج', lang, 'No results found')}</strong>
                 </div>
               ) : (
                 caseResults.map((c) => (
@@ -294,7 +297,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
           </div>
         </label>
         <label>
-          <span className="tk-l">{taskText('תאריך יעד', 'تاريخ الاستحقاق', lang)}</span>
+          <span className="tk-l">{taskText('תאריך יעד', 'تاريخ الاستحقاق', lang, 'Due date')}</span>
           <input
             id="taskDueInput"
             type="date"
@@ -317,7 +320,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
           </select>
         </label>
         <label>
-          <span className="tk-l">{taskText('עדיפות', 'الأولوية', lang)}</span>
+          <span className="tk-l">{taskText('עדיפות', 'الأولوية', lang, 'Priority')}</span>
           <select
             id="taskPriorityInput"
             value={priority}
@@ -347,7 +350,7 @@ export function TaskModal({ preselectedCaseId = '', editTaskId = '' }: TaskModal
               onClick={onDeleteTask}
             >
               <i className="fas fa-trash" />
-              <span>{lang === 'ar' ? 'حذف' : 'מחיקה'}</span>
+              <span>{pick(lang, 'מחיקה', 'حذف', 'Delete')}</span>
             </button>
           )}
           <button type="submit" className="save">

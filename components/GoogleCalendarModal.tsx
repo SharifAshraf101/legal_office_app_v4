@@ -6,6 +6,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { langDir, pick } from '@/lib/translations';
 import { getCalendarFeed, googleSubscribeUrl, resetCalendarFeed, type CalendarFeed } from '@/lib/calendarFeed';
 import { Modal } from './Modal';
 
@@ -34,7 +35,6 @@ const btn: CSSProperties = {
 export function GoogleCalendarModal() {
   const { lang } = useT();
   const modalStack = useModalStack();
-  const ar = lang === 'ar';
   const close = () => modalStack.close(modalStack.topId() ?? 0);
 
   const [feed, setFeed] = useState<CalendarFeed | null>(null);
@@ -43,37 +43,53 @@ export function GoogleCalendarModal() {
   const [busy, setBusy] = useState(false);
 
   const L = {
-    head: ar ? 'ربط التقويم مع تقويم Google' : 'חיבור היומן ליומן גוגל',
-    intro: ar
-      ? 'كل المواعيد والتذكيرات في النظام ستظهر في تقويم Google كتقويم منفصل باسم "יומן המשרד" — وعلى الهاتف أيضاً.'
-      : 'כל המועדים והתזכורות שבמערכת יופיעו ביומן גוגל שלך כיומן נפרד בשם "יומן המשרד" — גם בטלפון.',
-    add: ar ? 'إضافة إلى تقويم Google' : 'הוסף ליומן גוגל',
-    manual: ar ? 'أو يدوياً:' : 'או ידנית:',
-    steps: ar
-      ? ['انسخ الرابط أدناه.', 'افتح calendar.google.com على الحاسوب.', 'في الجهة الجانبية: "تقاويم أخرى" ← + ← "من عنوان URL".', 'ألصق الرابط واضغط "إضافة تقويم".']
-      : ['העתק את הקישור שלמטה.', 'פתח את calendar.google.com במחשב.', 'בצד: "יומנים אחרים" ← + ← "מכתובת URL".', 'הדבק את הקישור ולחץ "הוספת יומן".'],
-    copy: ar ? 'نسخ الرابط' : 'העתק קישור',
-    copied: ar ? 'تم النسخ' : 'הועתק',
-    notes: ar
-      ? [
-          'الاتجاه واحد: من النظام إلى Google. ما تكتبه في Google لا يعود إلى النظام.',
-          'Google يحدّث هذا التقويم كل بضع ساعات، لذا الموعد الجديد لا يظهر فوراً.',
-          'الرابط سرّي: من يملكه يرى أسماء الموكلين وتفاصيل الجلسات. لا ترسله لأحد.',
-        ]
-      : [
-          'החיבור חד-כיווני: מהמערכת לגוגל. מה שתכתוב בגוגל לא חוזר למערכת.',
-          'גוגל מרענן יומן כזה כל כמה שעות, ולכן מועד חדש לא מופיע מיד.',
-          'הקישור סודי: מי שמחזיק בו רואה שמות לקוחות ופרטי דיונים. אל תשלח אותו לאיש.',
-        ],
-    never: ar ? 'لم يقرأ Google الرابط بعد.' : 'גוגל עדיין לא קרא את הקישור.',
-    last: ar ? 'آخر قراءة للرابط:' : 'הקישור נקרא לאחרונה:',
-    reset: ar ? 'استبدال الرابط' : 'החלף קישור',
-    resetAsk: ar
-      ? 'سيتوقف الرابط الحالي عن العمل، ويجب إضافة الرابط الجديد في Google من جديد. متابعة؟'
-      : 'הקישור הנוכחי יפסיק לעבוד, ויהיה צריך להוסיף את הקישור החדש בגוגל מחדש. להמשיך?',
-    loading: ar ? 'جارٍ التحميل…' : 'טוען…',
-    error: ar ? 'تعذّر تحميل الرابط. حاول مجدداً.' : 'טעינת הקישור נכשלה. נסה שוב.',
-    close: ar ? 'إغلاق' : 'סגור',
+    head: pick(lang, 'חיבור היומן ליומן גוגל', 'ربط التقويم مع تقويم Google', 'Connect the calendar to Google Calendar'),
+    intro: pick(
+      lang,
+      'כל המועדים והתזכורות שבמערכת יופיעו ביומן גוגל שלך כיומן נפרד בשם "יומן המשרד" — גם בטלפון.',
+      'كل المواعيد والتذكيرات في النظام ستظهر في تقويم Google كتقويم منفصل باسم "יומן המשרד" — وعلى الهاتف أيضاً.',
+      'All the dates and reminders in the system will appear in your Google Calendar as a separate calendar named "יומן המשרד" — on your phone too.',
+    ),
+    add: pick(lang, 'הוסף ליומן גוגל', 'إضافة إلى تقويم Google', 'Add to Google Calendar'),
+    manual: pick(lang, 'או ידנית:', 'أو يدوياً:', 'Or manually:'),
+    steps: pick(
+      lang,
+      ['העתק את הקישור שלמטה.', 'פתח את calendar.google.com במחשב.', 'בצד: "יומנים אחרים" ← + ← "מכתובת URL".', 'הדבק את הקישור ולחץ "הוספת יומן".'],
+      ['انسخ الرابط أدناه.', 'افتح calendar.google.com على الحاسوب.', 'في الجهة الجانبية: "تقاويم أخرى" ← + ← "من عنوان URL".', 'ألصق الرابط واضغط "إضافة تقويم".'],
+      ['Copy the link below.', 'Open calendar.google.com on a computer.', 'On the side: "Other calendars" → + → "From URL".', 'Paste the link and click "Add calendar".'],
+    ),
+    copy: pick(lang, 'העתק קישור', 'نسخ الرابط', 'Copy link'),
+    copied: pick(lang, 'הועתק', 'تم النسخ', 'Copied'),
+    notes: pick(
+      lang,
+      [
+        'החיבור חד-כיווני: מהמערכת לגוגל. מה שתכתוב בגוגל לא חוזר למערכת.',
+        'גוגל מרענן יומן כזה כל כמה שעות, ולכן מועד חדש לא מופיע מיד.',
+        'הקישור סודי: מי שמחזיק בו רואה שמות לקוחות ופרטי דיונים. אל תשלח אותו לאיש.',
+      ],
+      [
+        'الاتجاه واحد: من النظام إلى Google. ما تكتبه في Google لا يعود إلى النظام.',
+        'Google يحدّث هذا التقويم كل بضع ساعات، لذا الموعد الجديد لا يظهر فوراً.',
+        'الرابط سرّي: من يملكه يرى أسماء الموكلين وتفاصيل الجلسات. لا ترسله لأحد.',
+      ],
+      [
+        'The connection is one-way: from the system to Google. What you write in Google does not come back to the system.',
+        'Google refreshes a calendar like this every few hours, so a new date does not appear immediately.',
+        'The link is secret: whoever holds it sees client names and hearing details. Do not send it to anyone.',
+      ],
+    ),
+    never: pick(lang, 'גוגל עדיין לא קרא את הקישור.', 'لم يقرأ Google الرابط بعد.', 'Google has not read the link yet.'),
+    last: pick(lang, 'הקישור נקרא לאחרונה:', 'آخر قراءة للرابط:', 'The link was last read:'),
+    reset: pick(lang, 'החלף קישור', 'استبدال الرابط', 'Replace link'),
+    resetAsk: pick(
+      lang,
+      'הקישור הנוכחי יפסיק לעבוד, ויהיה צריך להוסיף את הקישור החדש בגוגל מחדש. להמשיך?',
+      'سيتوقف الرابط الحالي عن العمل، ويجب إضافة الرابط الجديد في Google من جديد. متابعة؟',
+      'The current link will stop working, and the new link will have to be added in Google again. Continue?',
+    ),
+    loading: pick(lang, 'טוען…', 'جارٍ التحميل…', 'Loading…'),
+    error: pick(lang, 'טעינת הקישור נכשלה. נסה שוב.', 'تعذّر تحميل الرابط. حاول مجدداً.', 'Loading the link failed. Try again.'),
+    close: pick(lang, 'סגור', 'إغلاق', 'Close'),
   };
 
   useEffect(() => {
@@ -109,7 +125,7 @@ export function GoogleCalendarModal() {
   };
 
   const lastRead = feed?.lastReadAt
-    ? new Intl.DateTimeFormat(ar ? 'ar-u-nu-latn' : 'he-IL', {
+    ? new Intl.DateTimeFormat(pick(lang, 'he-IL', 'ar-u-nu-latn', 'en-GB'), {
         dateStyle: 'short',
         timeStyle: 'short',
         timeZone: 'Asia/Jerusalem',
@@ -118,7 +134,7 @@ export function GoogleCalendarModal() {
 
   return (
     <Modal onClose={close} className="gcal-modal">
-      <div dir="rtl" style={{ color: ink, display: 'grid', gap: 14, maxWidth: 560, padding: '4px 2px' }}>
+      <div dir={langDir(lang)} style={{ color: ink, display: 'grid', gap: 14, maxWidth: 560, padding: '4px 2px' }}>
         <h3 style={{ margin: 0, fontSize: 20, display: 'flex', alignItems: 'center', gap: 10 }}>
           <i className="fab fa-google" style={{ color: gold }} aria-hidden /> {L.head}
         </h3>

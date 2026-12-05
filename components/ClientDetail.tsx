@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import {
   clientDisplayName,
   normalizePhoneForLinks,
@@ -145,14 +146,14 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
   const clientCases = state.casesArr.filter((x) => x.clientId === clientId);
 
   const emptyCases =
-    lang === 'ar' ? 'لا توجد قضايا لهذا الموكل' : 'אין תיקים ללקוח זה';
-  const voiceLabel = lang === 'ar' ? 'واتساب صوتي' : 'וואטסאפ קולי';
-  const msgLabel = lang === 'ar' ? 'رسالة واتساب' : 'וואטסאפ הודעה';
+    pick(lang, 'אין תיקים ללקוח זה', 'لا توجد قضايا لهذا الموكل', 'This client has no cases');
+  const voiceLabel = pick(lang, 'וואטסאפ קולי', 'واتساب صوتي', 'WhatsApp call');
+  const msgLabel = pick(lang, 'וואטסאפ הודעה', 'رسالة واتساب', 'WhatsApp message');
   const notesLabel =
-    lang === 'ar' ? 'ملاحظات مرتبطة بالموكل' : 'הערות קשורות ללקוח';
+    pick(lang, 'הערות קשורות ללקוח', 'ملاحظات مرتبطة بالموكل', 'Notes about the client');
   const waText = (lang === 'ar' ? 'مرحباً ' : 'שלום ') + name;
-  const activeLabel = lang === 'ar' ? 'نشط' : 'פעיל';
-  const closedLabel = lang === 'ar' ? 'مغلق' : 'סגור';
+  const activeLabel = pick(lang, 'פעיל', 'نشط', 'Active');
+  const closedLabel = pick(lang, 'סגור', 'مغلق', 'Closed');
   const address =
     lang === 'ar'
       ? c.addressAr || c.address || '-'
@@ -177,9 +178,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
   };
   const onDeleteClient = async () => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'هل تريد حذف هذا الموكل وكل قضاياه نهائياً؟'
-        : 'האם למחוק את הלקוח ואת כל התיקים שלו לחלוטין?',
+      pick(lang, 'האם למחוק את הלקוח ואת כל התיקים שלו לחלוטין?', 'هل تريد حذف هذا الموكل وكل قضاياه نهائياً؟', 'Delete the client and all of their cases permanently?'),
     );
     if (!ok) return;
     const caseIds = state.casesArr
@@ -238,12 +237,12 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
         fillWorkArea
       >
         <div className="kd-top">
-          <button type="button" className="kd-back" aria-label={ar ? 'رجوع' : 'חזרה'} title={ar ? 'رجوع' : 'חזרה'} onClick={close}>
+          <button type="button" className="kd-back" aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')} title={pick(lang, 'חזרה', 'رجوع', 'Back')} onClick={close}>
             <i className="fas fa-arrow-left" aria-hidden />
-            <span>{ar ? 'رجوع' : 'חזרה'}</span>
+            <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
           </button>
           <h2 className="kd-title">{t('clientDetails')}</h2>
-          <button type="button" className="kd-x" aria-label={ar ? 'إغلاق' : 'סגור'} onClick={close}>
+          <button type="button" className="kd-x" aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')} onClick={close}>
             ×
           </button>
         </div>
@@ -254,18 +253,18 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
               <ClientAvatar client={c} editable />
             </div>
             <div className="kd-hero-text">
-              <h3 className="kd-h">{ar ? 'بيانات الموكل' : 'פרטי הלקוח'}</h3>
+              <h3 className="kd-h">{pick(lang, 'פרטי הלקוח', 'بيانات الموكل', 'Client details')}</h3>
               <span className="kd-rule" aria-hidden />
-              <p className="kd-sub">{ar ? 'عرض وتحديث تفاصيل الموكل وملفاته المرتبطة' : 'צפייה ועדכון פרטי הלקוח והתיקים הקשורים אליו'}</p>
+              <p className="kd-sub">{pick(lang, 'צפייה ועדכון פרטי הלקוח והתיקים הקשורים אליו', 'عرض وتحديث تفاصيل الموكل وملفاته المرتبطة', 'View and update the client\'s details and related cases')}</p>
             </div>
             <div className="kd-tools">
               <button type="button" className="kd-edit" data-stable-client-edit-v229="1" onClick={openEdit}>
                 <i className="fas fa-pen" aria-hidden />
-                <span>{ar ? 'تعديل' : 'עריכה'}</span>
+                <span>{pick(lang, 'עריכה', 'تعديل', 'Edit')}</span>
               </button>
               <button type="button" className="kd-del" data-delete-client-btn="1" onClick={onDeleteClient}>
                 <i className="fas fa-trash" aria-hidden />
-                <span>{ar ? 'حذف الموكل' : 'מחק לקוח'}</span>
+                <span>{pick(lang, 'מחק לקוח', 'حذف الموكل', 'Delete client')}</span>
               </button>
             </div>
           </div>
@@ -276,7 +275,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
             </div>
             <div className="kd-f">
               <i className="fas fa-language" aria-hidden />
-              <span className="kd-f-t"><small>{ar ? 'الاسم بالعبرية' : 'שם בשפה שנייה'}</small><b>{otherNameDisplay || '-'}</b></span>
+              <span className="kd-f-t"><small>{pick(lang, 'שם בשפה שנייה', 'الاسم بالعبرية', 'Name in second language')}</small><b>{otherNameDisplay || '-'}</b></span>
             </div>
             <div className="kd-f">
               <i className="far fa-id-card" aria-hidden />
@@ -304,7 +303,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
           {totalDebt > 0 && (
             <div className="kd-debt">
               <i className="fas fa-coins" aria-hidden />
-              <span className="kd-debt-l">{ar ? 'إجمالي الدَّين في كل الملفات' : 'יתרת חוב בכל התיקים'}</span>
+              <span className="kd-debt-l">{pick(lang, 'יתרת חוב בכל התיקים', 'إجمالي الدَّين في كل الملفات', 'Outstanding balance across all cases')}</span>
               <b><bdi>{money(totalDebt)}</bdi></b>
             </div>
           )}
@@ -326,7 +325,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
                       <small>{t('caseNumber')}: <bdi>{x.caseNumber}</bdi></small>
                     </span>
                     <span className={'kd-st ' + (isActive ? 'kd-on' : 'kd-off')}>{isActive ? activeLabel : closedLabel}</span>
-                    <i className="fas fa-chevron-left kd-chev" aria-hidden />
+                    <i className={pick(lang, 'fas fa-chevron-left kd-chev', 'fas fa-chevron-left kd-chev', 'fas fa-chevron-right kd-chev')} aria-hidden />
                   </button>
                 );
               })
@@ -363,17 +362,17 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
         <button
           type="button"
           className="client-detail-back-btn"
-          aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-          title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+          aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+          title={pick(lang, 'חזרה', 'رجوع', 'Back')}
           onClick={close}
         >
           <i className="fas fa-arrow-left" />
-          <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+          <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
         </button>
         <button
           type="button"
           className="modal-close-x"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
         >
           ×
@@ -397,7 +396,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
           onClick={openEdit}
         >
           <i className="fas fa-pen" />
-          <span>{lang === 'ar' ? 'تعديل' : 'עריכה'}</span>
+          <span>{pick(lang, 'עריכה', 'تعديل', 'Edit')}</span>
         </button>
         <button
           type="button"
@@ -406,7 +405,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
           onClick={onDeleteClient}
         >
           <i className="fas fa-trash" />
-          <span>{lang === 'ar' ? 'حذف الموكل' : 'מחק לקוח'}</span>
+          <span>{pick(lang, 'מחק לקוח', 'حذف الموكل', 'Delete client')}</span>
         </button>
       </div>
 
@@ -421,7 +420,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
       >
         <DetailRow label={t('clientName')} value={name} />
         <DetailRow
-          label={lang === 'ar' ? 'الاسم بالعبرية' : 'שם בשפה שנייה'}
+          label={pick(lang, 'שם בשפה שנייה', 'الاسم بالعبرية', 'Name in second language')}
           value={otherNameDisplay || '-'}
         />
         <DetailRow label={t('idNumber')} value={c.idNumber || '-'} />
@@ -475,9 +474,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
         );
         if (totalDebt <= 0) return null;
         const label =
-          lang === 'ar'
-            ? 'إجمالي الدَّين في كل الملفات'
-            : 'יתרת חוב בכל התיקים';
+          pick(lang, 'יתרת חוב בכל התיקים', 'إجمالي الدَّين في كل الملفات', 'Outstanding balance across all cases');
         return (
           <div className="client-total-debt-row">
             <span className="client-total-debt-label">{label}</span>
@@ -512,7 +509,7 @@ export function ClientDetail({ clientId }: ClientDetailProps) {
                 <span className={'client-case-status-btn ' + statusClass}>
                   {statusLabel}
                 </span>
-                <i className="fas fa-chevron-left" />
+                <i className={pick(lang, 'fas fa-chevron-left', 'fas fa-chevron-left', 'fas fa-chevron-right')} />
               </button>
             );
           })

@@ -22,6 +22,7 @@ export interface FormField {
   key: string;
   label: string;
   labelAr: string;
+  labelEn?: string;
   source: FieldSource;
   /** The property holding it on the client / case / office record. */
   prop?: string;
@@ -68,16 +69,16 @@ const f = (
   extra: Partial<FormField> = {},
 ): FormField => ({ key, label, labelAr, source, kind, required, ...extra });
 
-const CLIENT_NAME = f('client_name', 'שם הלקוח', 'اسم الموكل', 'client', 'text', true, { prop: 'name' });
-const CLIENT_ID = f('client_id', 'תעודת זהות', 'رقم الهوية', 'client', 'text', true, { prop: 'idNumber' });
-const CLIENT_ADDRESS = f('client_address', 'כתובת הלקוח', 'عنوان الموكل', 'client', 'text', true, { prop: 'address' });
-const CASE_TITLE = f('case_title', 'נושא התיק / ההליך', 'موضوع الملف', 'case', 'text', true, { prop: 'title' });
-const CASE_COURT = f('case_court', 'ערכאה', 'المحكمة', 'case', 'text', true, { prop: 'court' });
-const CASE_NUMBER = f('case_number', 'מספר ההליך', 'رقم الإجراء', 'case', 'text', true, { prop: 'caseNumber' });
-const LAWYER_NAME = f('lawyer_name', 'שם עורך הדין', 'اسم المحامي', 'office', 'text', true, { prop: 'lawyerName' });
-const LAWYER_LICENSE = f('lawyer_license', 'מספר רישיון', 'رقم الرخصة', 'office', 'text', true, { prop: 'lawyerLicense' });
-const OFFICE_ADDRESS = f('office_address', 'כתובת המשרד', 'عنوان المكتب', 'office', 'text', true, { prop: 'officeAddress' });
-const DOC_DATE = f('date', 'תאריך המסמך', 'تاريخ المستند', 'input', 'date', true, { def: 'today' });
+const CLIENT_NAME = f('client_name', 'שם הלקוח', 'اسم الموكل', 'client', 'text', true, { prop: 'name', labelEn: 'Client name' });
+const CLIENT_ID = f('client_id', 'תעודת זהות', 'رقم الهوية', 'client', 'text', true, { prop: 'idNumber', labelEn: 'ID number' });
+const CLIENT_ADDRESS = f('client_address', 'כתובת הלקוח', 'عنوان الموكل', 'client', 'text', true, { prop: 'address', labelEn: 'Client address' });
+const CASE_TITLE = f('case_title', 'נושא התיק / ההליך', 'موضوع الملف', 'case', 'text', true, { prop: 'title', labelEn: 'Subject of the case / proceeding' });
+const CASE_COURT = f('case_court', 'ערכאה', 'المحكمة', 'case', 'text', true, { prop: 'court', labelEn: 'Court' });
+const CASE_NUMBER = f('case_number', 'מספר ההליך', 'رقم الإجراء', 'case', 'text', true, { prop: 'caseNumber', labelEn: 'Proceeding number' });
+const LAWYER_NAME = f('lawyer_name', 'שם עורך הדין', 'اسم المحامي', 'office', 'text', true, { prop: 'lawyerName', labelEn: 'Lawyer name' });
+const LAWYER_LICENSE = f('lawyer_license', 'מספר רישיון', 'رقم الرخصة', 'office', 'text', true, { prop: 'lawyerLicense', labelEn: 'Licence number' });
+const OFFICE_ADDRESS = f('office_address', 'כתובת המשרד', 'عنوان المكتب', 'office', 'text', true, { prop: 'officeAddress', labelEn: 'Office address' });
+const DOC_DATE = f('date', 'תאריך המסמך', 'تاريخ المستند', 'input', 'date', true, { def: 'today', labelEn: 'Document date' });
 
 // ---- The templates ----------------------------------------------------------
 // SAMPLE wording, there to exercise the mechanism. The office's own approved
@@ -99,8 +100,9 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       OFFICE_ADDRESS,
       { ...CASE_COURT, required: false },
       { ...CASE_NUMBER, required: false },
-      f('matter', 'העניין שבו ניתן ייפוי הכוח', 'موضوع التوكيل', 'input', 'text', true),
+      f('matter', 'העניין שבו ניתן ייפוי הכוח', 'موضوع التوكيل', 'input', 'text', true, { labelEn: 'Matter the power of attorney is given for' }),
       f('scope', 'היקף ההרשאה', 'نطاق التوكيل', 'input', 'textarea', true, {
+        labelEn: 'Scope of the authorisation',
         def:
           '1. לחתום על כל תביעה, בקשה, הגנה, ערעור וכל הליך אחר, ולהגישם.\n' +
           '2. להופיע בשמי בפני כל בית משפט, בית דין, רשות או גוף אחר.\n' +
@@ -146,7 +148,7 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       OFFICE_ADDRESS,
       { ...CASE_COURT, required: false },
       { ...CASE_NUMBER, required: false },
-      f('content', 'תוכן התצהיר (כל סעיף בשורה)', 'مضمون التصريح (كل بند في سطر)', 'input', 'textarea', true),
+      f('content', 'תוכן התצהיר (כל סעיף בשורה)', 'مضمون التصريح (كل بند في سطر)', 'input', 'textarea', true, { labelEn: 'Content of the affidavit (one clause per line)' }),
       DOC_DATE,
     ],
     body: [
@@ -187,11 +189,12 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       { ...CASE_TITLE, required: false },
       { ...CASE_COURT, required: false },
       { ...CASE_NUMBER, required: false },
-      f('fee_matter', 'העניין שבו יינתן השירות', 'موضوع الخدمة', 'input', 'text', true),
-      f('fee_amount', 'שכר הטרחה (₪)', 'الأتعاب (₪)', 'case', 'money', true, { prop: 'agreedFee' }),
-      f('fee_vat', 'מע"מ', 'ضريبة القيمة المضافة', 'input', 'text', true, { def: 'בתוספת מע"מ כדין' }),
-      f('fee_milestones', 'אבני דרך לתשלום', 'مراحل الدفع', 'input', 'textarea', true),
+      f('fee_matter', 'העניין שבו יינתן השירות', 'موضوع الخدمة', 'input', 'text', true, { labelEn: 'Matter the service is given for' }),
+      f('fee_amount', 'שכר הטרחה (₪)', 'الأتعاب (₪)', 'case', 'money', true, { prop: 'agreedFee', labelEn: 'Fee (₪)' }),
+      f('fee_vat', 'מע"מ', 'ضريبة القيمة المضافة', 'input', 'text', true, { def: 'בתוספת מע"מ כדין', labelEn: 'VAT' }),
+      f('fee_milestones', 'אבני דרך לתשלום', 'مراحل الدفع', 'input', 'textarea', true, { labelEn: 'Payment milestones' }),
       f('fee_terms', 'תנאי תשלום', 'شروط الدفع', 'input', 'textarea', true, {
+        labelEn: 'Payment terms',
         def: 'כל תשלום ישולם בתוך 7 ימים ממועד דרישתו. אגרות והוצאות אינן כלולות בשכר הטרחה וישולמו על ידי הלקוח.',
       }),
       DOC_DATE,

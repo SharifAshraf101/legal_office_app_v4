@@ -5,6 +5,8 @@ import { useAppState } from '@/hooks/useAppState';
 import { useIsAdminUser } from '@/hooks/useIsAdminUser';
 import { useT } from '@/hooks/useT';
 import { useModalStack } from '@/hooks/useModalStack';
+import { pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 import { NewClientModal } from './NewClientModal';
 import { NewCaseModal } from './NewCaseModal';
 import { TaskModal } from './TaskModal';
@@ -71,16 +73,16 @@ function quickActionForTab(
   }
 }
 
-function pageTitle(tab: string, t: (k: string) => string, lang: 'he' | 'ar'): string {
-  if (tab === 'search') return lang === 'ar' ? 'بحث شامل' : 'חיפוש כולל';
-  if (tab === 'financeDetail') return lang === 'ar' ? 'الأتعاب' : 'שכר טרחה';
-  if (tab === 'portal') return lang === 'ar' ? 'بوابة تواصل الموكلون' : 'שער תקשורת עם לקוחות';
-  if (tab === 'documents') return lang === 'ar' ? 'المستندات' : 'מסמכים';
-  if (tab === 'tasks') return lang === 'ar' ? 'مهام' : 'משימות';
-  if (tab === 'analytics') return lang === 'ar' ? 'التحليلات' : 'אנליטיקה';
-  if (tab === 'briefing') return lang === 'ar' ? 'الإحاطة اليومية' : 'תדריך יומי';
-  if (tab === 'netsync') return lang === 'ar' ? 'تزامن النت' : 'סנכרון נט';
-  if (tab === 'annexes') return lang === 'ar' ? 'ادارة الملحقات' : 'ניהול נספחים';
+function pageTitle(tab: string, t: (k: string) => string, lang: Lang): string {
+  if (tab === 'search') return pick(lang, 'חיפוש כולל', 'بحث شامل', 'Global search');
+  if (tab === 'financeDetail') return pick(lang, 'שכר טרחה', 'الأتعاب', 'Fees');
+  if (tab === 'portal') return pick(lang, 'שער תקשורת עם לקוחות', 'بوابة تواصل الموكلون', 'Client communication portal');
+  if (tab === 'documents') return pick(lang, 'מסמכים', 'المستندات', 'Documents');
+  if (tab === 'tasks') return pick(lang, 'משימות', 'مهام', 'Tasks');
+  if (tab === 'analytics') return pick(lang, 'אנליטיקה', 'التحليلات', 'Analytics');
+  if (tab === 'briefing') return pick(lang, 'תדריך יומי', 'الإحاطة اليومية', 'Daily briefing');
+  if (tab === 'netsync') return pick(lang, 'סנכרון נט', 'تزامن النت', 'Net sync');
+  if (tab === 'annexes') return pick(lang, 'ניהול נספחים', 'ادارة الملحقات', 'Exhibit management');
   return t(tab);
 }
 
@@ -99,7 +101,7 @@ export function Topbar() {
   // the HomeDashboard so it can sit centered between the top two cards.
   const subtitle = isHome ? '' : t('subtitle');
   const brandName = state.officeName || t('firmName');
-  const defaultAddress = settingsText('הסורג 2, ירושלים', 'السورج 2، القدس');
+  const defaultAddress = settingsText('הסורג 2, ירושלים', 'السورج 2، القدس', 'HaSoreg 2, Jerusalem');
   const brandAddress = state.officeAddress || defaultAddress;
 
   // Quick-action label localized inline since some labels aren't in `tr`.
@@ -111,13 +113,13 @@ export function Topbar() {
         : qa.label === 'newEvent'
           ? t('newEvent')
           : qa.label === 'newAppointment'
-            ? settingsText('הוספת מועד חדש', 'إضافة موعد جديد')
+            ? settingsText('הוספת מועד חדש', 'إضافة موعد جديد', 'Add new appointment')
             : qa.label === 'newDocument'
-              ? settingsText('מסמך חדש', 'مستند جديد')
+              ? settingsText('מסמך חדש', 'مستند جديد', 'New document')
               : qa.label === 'newTask'
-                ? settingsText('משימה חדשה', 'مهمة جديدة')
+                ? settingsText('משימה חדשה', 'مهمة جديدة', 'New task')
                 : qa.label === 'newPayment'
-                  ? settingsText('תשלום חדש', 'دفعة جديدة')
+                  ? settingsText('תשלום חדש', 'دفعة جديدة', 'New payment')
                   : t('newEvent')
     : '';
 
@@ -147,7 +149,7 @@ export function Topbar() {
         modalStack.open(
           <NewEventModal
             preselectedType="document"
-            titleOverride={settingsText('מסמך חדש', 'مستند جديد')}
+            titleOverride={settingsText('מסמך חדש', 'مستند جديد', 'New document')}
           />,
         );
         return;
@@ -196,7 +198,7 @@ export function Topbar() {
             </span>
             <span className="mobile-office-address">
               {state.officeAddress ||
-                settingsText('הסורג 2, ירושלים', 'السورج 2، القدس')}
+                settingsText('הסורג 2, ירושלים', 'السورج 2، القدس', 'HaSoreg 2, Jerusalem')}
             </span>
           </div>
         </>
@@ -228,7 +230,7 @@ export function Topbar() {
                     d="M256 24 L456 96 V232 C456 368 368 456 256 488 C144 456 56 368 56 232 V96 Z"
                   />
                 </svg>
-                <span> {settingsText('ניהול משתמשים', 'إدارة المستخدمين')}</span>
+                <span> {settingsText('ניהול משתמשים', 'إدارة المستخدمين', 'User management')}</span>
               </button>
             )}
             <button

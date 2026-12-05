@@ -20,7 +20,7 @@ import {
 } from '@/lib/disk';
 import { isFileSystemAccessAvailable } from '@/lib/dropbox';
 import { getDeviceRole, setDeviceRole, type DeviceRole } from '@/lib/device';
-import { availableFontsForLang } from '@/lib/translations';
+import { availableFontsForLang, pick } from '@/lib/translations';
 import { DropboxConnectModal } from './DropboxConnectModal';
 import { WhatsAppConnectModal } from './WhatsAppConnectModal';
 import { ProspectBotModal } from './ProspectBotModal';
@@ -93,6 +93,7 @@ export function SettingsDrawer() {
         settingsText(
           `תיקיית שמירת המסמכים עודכנה: "${handle.name}". מסמכים חדשים יישמרו כאן ויסונכרנו ל-Dropbox דרך אפליקציית שולחן העבודה.`,
           `تم تحديث مجلد حفظ المستندات: "${handle.name}". المستندات الجديدة ستُحفظ هنا وتُزامَن مع Dropbox عبر تطبيق سطح المكتب.`,
+          `Document folder updated: "${handle.name}". New documents will be saved here and synced to Dropbox through the desktop app.`,
         ),
       );
     } catch {
@@ -107,6 +108,7 @@ export function SettingsDrawer() {
       settingsText(
         'תיקיית שמירת המסמכים אופסה. בשמירת המסמך הבא תתבקש לבחור את התיקייה הנכונה מחדש.',
         'تمت إعادة ضبط مجلد حفظ المستندات. عند حفظ المستند التالي سيُطلب منك اختيار المجلد الصحيح من جديد.',
+        'The document folder was reset. The next time you save a document you will be asked to choose the correct folder again.',
       ),
     );
   };
@@ -125,6 +127,7 @@ export function SettingsDrawer() {
         settingsText(
           'הגיבוי יובא בהצלחה, כולל שם וכתובת המשרד.',
           'تم استيراد النسخة الاحتياطية بنجاح، بما في ذلك اسم المكتب وعنوانه.',
+          'The backup was imported successfully, including the office name and address.',
         ),
       );
     } catch (err) {
@@ -133,6 +136,7 @@ export function SettingsDrawer() {
         settingsText(
           'ייבוא הגיבוי נכשל. ודא שמדובר בקובץ JSON תקין של המערכת.',
           'فشل استيراد النسخة الاحتياطية. تأكد أنه ملف JSON صالح خاص بالنظام.',
+          'Importing the backup failed. Make sure it is a valid JSON file from this system.',
         ),
       );
     } finally {
@@ -149,6 +153,7 @@ export function SettingsDrawer() {
       settingsText(
         'להתנתק מהמערכת? תוחזר למסך ההתחברות.',
         'تسجيل الخروج من النظام؟ ستعود إلى شاشة تسجيل الدخول.',
+        'Sign out of the system? You will be returned to the sign-in screen.',
       ),
     );
     if (!ok) return;
@@ -177,13 +182,13 @@ export function SettingsDrawer() {
 
       {/* Office name + address */}
       <Section
-        title={settingsText('שם וכתובת משרד', 'اسم وعنوان المكتب')}
+        title={settingsText('שם וכתובת משרד', 'اسم وعنوان المكتب', 'Office name and address')}
         icon="fa-gear"
         pillClass="gear"
       >
         <div className="settings-field clean-office-field">
           <label htmlFor="officeNameCleanInput">
-            {settingsText('שם המשרד', 'اسم المكتب')}
+            {settingsText('שם המשרד', 'اسم المكتب', 'Office name')}
           </label>
           <input
             id="officeNameCleanInput"
@@ -197,7 +202,7 @@ export function SettingsDrawer() {
         </div>
         <div className="settings-field clean-office-field">
           <label htmlFor="officeAddressCleanInput">
-            {settingsText('כתובת המשרד', 'عنوان المكتب')}
+            {settingsText('כתובת המשרד', 'عنوان المكتب', 'Office address')}
           </label>
           <input
             id="officeAddressCleanInput"
@@ -205,7 +210,7 @@ export function SettingsDrawer() {
             type="text"
             value={state.officeAddress}
             placeholder={
-              lang === 'ar' ? 'السورج 2، القدس' : 'הסורג 2, ירושלים'
+              pick(lang, 'הסורג 2, ירושלים', 'السورج 2، القدس', 'HaSoreg 2, Jerusalem')
             }
             autoComplete="off"
             onChange={(e) =>
@@ -217,7 +222,7 @@ export function SettingsDrawer() {
         {accountEmail && (
           <div className="settings-field clean-office-field">
             <label htmlFor="officeLoginEmailInput">
-              {settingsText('דוא"ל ההרשמה למערכת', 'بريد التسجيل في النظام')}
+              {settingsText('דוא"ל ההרשמה למערכת', 'بريد التسجيل في النظام', 'Registration e-mail')}
             </label>
             <input
               id="officeLoginEmailInput"
@@ -229,7 +234,7 @@ export function SettingsDrawer() {
               disabled
               tabIndex={-1}
               aria-readonly="true"
-              title={settingsText('הכתובת שבה נרשם החשבון. אינה ניתנת לשינוי כאן.', 'العنوان الذي سُجّل به الحساب. لا يمكن تغييره هنا.')}
+              title={settingsText('הכתובת שבה נרשם החשבון. אינה ניתנת לשינוי כאן.', 'العنوان الذي سُجّل به الحساب. لا يمكن تغييره هنا.', 'The address the account was registered with. It cannot be changed here.')}
             />
           </div>
         )}
@@ -237,13 +242,14 @@ export function SettingsDrawer() {
           {settingsText(
             'השינוי נשמר אוטומטית ומופיע ליד הלוגו.',
             'يتم حفظ التغيير تلقائياً ويظهر بجانب الشعار.',
+            'The change is saved automatically and appears next to the logo.',
           )}
         </div>
       </Section>
 
       {/* Home-screen design */}
       <Section
-        title={settingsText('עיצוב מסך ראשי', 'تصميم الشاشة الرئيسية')}
+        title={settingsText('עיצוב מסך ראשי', 'تصميم الشاشة الرئيسية', 'Home screen design')}
         icon="fa-table-cells-large"
         pillClass="home-style"
       >
@@ -256,7 +262,7 @@ export function SettingsDrawer() {
             data-settings-home-style="modern"
             onClick={() => dispatch({ type: 'SET_HOME_STYLE', style: 'modern' })}
           >
-            {settingsText('עיצוב מודרני', 'تصميم حديث')}
+            {settingsText('עיצוב מודרני', 'تصميم حديث', 'Modern design')}
           </button>
           <button
             type="button"
@@ -266,7 +272,7 @@ export function SettingsDrawer() {
             data-settings-home-style="classic"
             onClick={() => dispatch({ type: 'SET_HOME_STYLE', style: 'classic' })}
           >
-            {settingsText('עיצוב קלאסי', 'تصميم كلاسيكي')}
+            {settingsText('עיצוב קלאסי', 'تصميم كلاسيكي', 'Classic design')}
           </button>
           <button
             type="button"
@@ -278,13 +284,14 @@ export function SettingsDrawer() {
               dispatch({ type: 'SET_HOME_STYLE', style: 'minimalist' })
             }
           >
-            {settingsText('עיצוב מינימליסטי', 'تصميم مبسّط')}
+            {settingsText('עיצוב מינימליסטי', 'تصميم مبسّط', 'Minimalist design')}
           </button>
         </div>
         <div className="settings-save-hint">
           {settingsText(
             'עיצוב קלאסי מציג את הכרטיסים כריבועים סימטריים שלא חופפים את "אירועים קרובים" שבמרכז.',
             'التصميم الكلاسيكي يعرض البطاقات كمربعات متماثلة لا تتداخل مع زر "مواعيد قريبة" في الوسط.',
+            'The classic design shows the cards as symmetrical squares that do not overlap "Upcoming events" in the centre.',
           )}
         </div>
       </Section>
@@ -292,7 +299,7 @@ export function SettingsDrawer() {
       {/* Language */}
       <Section title={t('language')} icon="fa-globe" pillClass="lang">
         <div className="settings-actions">
-          {(['he', 'ar'] as Lang[]).map((l) => (
+          {(['he', 'ar', 'en'] as Lang[]).map((l) => (
             <button
               key={l}
               type="button"
@@ -300,7 +307,7 @@ export function SettingsDrawer() {
               data-settings-lang={l}
               onClick={() => dispatch({ type: 'SET_LANG', lang: l })}
             >
-              {l === 'he' ? 'עברית' : 'العربية'}
+              {l === 'he' ? 'עברית' : l === 'ar' ? 'العربية' : 'English'}
             </button>
           ))}
         </div>
@@ -316,20 +323,21 @@ export function SettingsDrawer() {
               className="mini-btn"
               onClick={() => modalStack.open(<WhatsAppConnectModal />)}
             >
-              {settingsText('חיבור מספר WhatsApp של המשרד', 'ربط رقم WhatsApp الخاص بالمكتب')}
+              {settingsText('חיבור מספר WhatsApp של המשרד', 'ربط رقم WhatsApp الخاص بالمكتب', 'Connect the office\'s WhatsApp number')}
             </button>
             <button
               type="button"
               className="mini-btn"
               onClick={() => modalStack.open(<ProspectBotModal />)}
             >
-              {settingsText('שיחה אוטומטית עם פונים שאינם לקוחות', 'محادثة آلية مع متوجّهين ليسوا موكّلين')}
+              {settingsText('שיחה אוטומטית עם פונים שאינם לקוחות', 'محادثة آلية مع متوجّهين ليسوا موكّلين', 'Automatic conversation with enquirers who are not clients')}
             </button>
           </div>
           <div className="settings-save-hint">
             {settingsText(
               'הודעות הלקוחות יגיעו למסך התקשורת, תוכל לענות מתוך המערכת, והודעות קוליות יתומללו לטקסט.',
               'تصل رسائل الموكلين إلى شاشة التواصل، وتردّ من داخل النظام، وتُفرَّغ الرسائل الصوتية إلى نص.',
+              'Client messages will arrive on the communication screen, you can reply from within the system, and voice messages will be transcribed to text.',
             )}
           </div>
         </Section>
@@ -354,7 +362,7 @@ export function SettingsDrawer() {
 
       {/* Font family + size */}
       <Section
-        title={`${t('fontFamily')} / ${settingsText('גודל גופן', 'حجم الخط')}`}
+        title={`${t('fontFamily')} / ${settingsText('גודל גופן', 'حجم الخط', 'Font size')}`}
         icon="fa-text-height"
         pillClass="font"
       >
@@ -377,7 +385,7 @@ export function SettingsDrawer() {
           </select>
         </div>
         <div className="settings-field">
-          <label>{settingsText('גודל גופן', 'حجم الخط')}</label>
+          <label>{settingsText('גודל גופן', 'حجم الخط', 'Font size')}</label>
           <div className="settings-actions">
             {(['small', 'normal', 'large'] as FontSize[]).map((sz) => (
               <button
@@ -390,10 +398,10 @@ export function SettingsDrawer() {
                 onClick={() => dispatch({ type: 'SET_FONT_SIZE', size: sz })}
               >
                 {sz === 'small'
-                  ? settingsText('קטן', 'صغير')
+                  ? settingsText('קטן', 'صغير', 'Small')
                   : sz === 'normal'
-                    ? settingsText('רגיל', 'عادي')
-                    : settingsText('גדול', 'كبير')}
+                    ? settingsText('רגיל', 'عادي', 'Normal')
+                    : settingsText('גדול', 'كبير', 'Large')}
               </button>
             ))}
           </div>
@@ -405,6 +413,7 @@ export function SettingsDrawer() {
         title={settingsText(
           'התראות פגישות קרובות',
           'تنبيهات المواعيد القريبة',
+          'Upcoming meeting alerts',
         )}
         icon="far fa-bell"
         pillClass="alerts"
@@ -416,7 +425,7 @@ export function SettingsDrawer() {
             data-settings-upcoming="on"
             onClick={() => dispatch({ type: 'SET_SHOW_UPCOMING', show: true })}
           >
-            {settingsText('הצג', 'عرض')}
+            {settingsText('הצג', 'عرض', 'Show')}
           </button>
           <button
             type="button"
@@ -424,13 +433,14 @@ export function SettingsDrawer() {
             data-settings-upcoming="off"
             onClick={() => dispatch({ type: 'SET_SHOW_UPCOMING', show: false })}
           >
-            {settingsText('כבה', 'إيقاف')}
+            {settingsText('כבה', 'إيقاف', 'Off')}
           </button>
         </div>
         <div className="settings-save-hint">
           {settingsText(
             'בחירה זו מציגה או מסתירה את כפתור אירועים קרובים במסך הראשי.',
             'هذا الخيار يظهر أو يخفي زر الأحداث القريبة في الشاشة الرئيسية.',
+            'This option shows or hides the upcoming events button on the home screen.',
           )}
         </div>
       </Section>
@@ -440,6 +450,7 @@ export function SettingsDrawer() {
         title={settingsText(
           'גיבוי ושחזור נתונים',
           'نسخ احتياطي واستعادة البيانات',
+          'Data backup and restore',
         )}
         icon="fa-file-arrow-down"
         pillClass="backup"
@@ -451,7 +462,7 @@ export function SettingsDrawer() {
             data-backup-export
             onClick={onExport}
           >
-            {settingsText('ייצוא גיבוי', 'تصدير نسخة احتياطية')}
+            {settingsText('ייצוא גיבוי', 'تصدير نسخة احتياطية', 'Export backup')}
           </button>
           <button
             type="button"
@@ -459,7 +470,7 @@ export function SettingsDrawer() {
             data-backup-import
             onClick={onImportClick}
           >
-            {settingsText('ייבוא גיבוי', 'استيراد نسخة احتياطية')}
+            {settingsText('ייבוא גיבוי', 'استيراد نسخة احتياطية', 'Import backup')}
           </button>
           <input
             ref={fileRef}
@@ -474,6 +485,7 @@ export function SettingsDrawer() {
           {settingsText(
             'הגיבוי כולל גם את שם המשרד, כתובת המשרד, שפה, תצוגה וגופן.',
             'تشمل النسخة الاحتياطية أيضاً اسم المكتب، عنوان المكتب، اللغة، العرض والخط.',
+            'The backup also includes the office name, office address, language, display and font.',
           )}
         </div>
       </Section>
@@ -481,7 +493,7 @@ export function SettingsDrawer() {
       {/* Device role — office computer (local disk) vs remote phone/laptop
        *  (Dropbox cloud only). Per-device, controls how documents open + save. */}
       <Section
-        title={settingsText('סוג המכשיר', 'نوع الجهاز')}
+        title={settingsText('סוג המכשיר', 'نوع الجهاز', 'Device type')}
         icon="fa-laptop-mobile"
         pillClass="docs"
       >
@@ -493,7 +505,7 @@ export function SettingsDrawer() {
             onClick={() => applyDeviceRole('office')}
           >
             <i className="fas fa-building" style={{ marginInlineEnd: 6 }} />
-            {settingsText('מחשב המשרד', 'حاسوب المكتب')}
+            {settingsText('מחשב המשרד', 'حاسوب المكتب', 'Office computer')}
           </button>
           <button
             type="button"
@@ -502,7 +514,7 @@ export function SettingsDrawer() {
             onClick={() => applyDeviceRole('remote')}
           >
             <i className="fas fa-mobile-screen-button" style={{ marginInlineEnd: 6 }} />
-            {settingsText('מכשיר נייד / מרוחק', 'جهاز محمول / بعيد')}
+            {settingsText('מכשיר נייד / מרוחק', 'جهاز محمول / بعيد', 'Mobile / remote device')}
           </button>
         </div>
         <div className="settings-save-hint">
@@ -510,17 +522,19 @@ export function SettingsDrawer() {
             ? settingsText(
                 'מחשב המשרד הראשי: מסמכים נשמרים לתיקיית התיוק המקומית (שמסתנכרנת ל-Dropbox), ונפתחים מהעותק המקומי או מהענן.',
                 'حاسوب المكتب الرئيسي: تُحفظ المستندات في مجلد الحفظ المحلي (المتزامن مع Dropbox)، وتُفتح من النسخة المحلية أو من السحابة.',
+                'Main office computer: documents are saved to the local filing folder (which syncs to Dropbox), and open from the local copy or from the cloud.',
               )
             : settingsText(
                 'מכשיר נייד/מרוחק (טלפון או מחשב נייד): הדיסק המקומי לא ייגע. פתיחת מסמך מורידה אותו מ-Dropbox ומציגה תצוגה מקדימה עם הורדה, והעלאת מסמך נשלחת ל-Dropbox ותתויק בתיק — משם היא מסתנכרנת למחשב המשרד.',
                 'جهاز محمول/بعيد (هاتف أو حاسوب محمول): لا يُمَسّ القرص المحلي. فتح المستند يُنزّله من Dropbox ويعرض معاينة مع إمكانية التنزيل، ورفع المستند يُرسَل إلى Dropbox ويُحفظ في الملف — ومنه يتزامن إلى حاسوب المكتب.',
+                'Mobile/remote device (phone or laptop): the local disk is not touched. Opening a document downloads it from Dropbox and shows a preview with a download option, and an uploaded document is sent to Dropbox and filed in the case — from there it syncs to the office computer.',
               )}
         </div>
       </Section>
 
       {/* Document save location (local folder synced to Dropbox / Dropbox API) */}
       <Section
-        title={settingsText('מיקום שמירת מסמכים', 'موقع حفظ المستندات')}
+        title={settingsText('מיקום שמירת מסמכים', 'موقع حفظ المستندات', 'Document save location')}
         icon="fa-folder-tree"
         pillClass="docs"
       >
@@ -531,10 +545,12 @@ export function SettingsDrawer() {
                 ? settingsText(
                     `התיקייה הנוכחית: "${docFolderName}"`,
                     `المجلد الحالي: "${docFolderName}"`,
+                    `Current folder: "${docFolderName}"`,
                   )
                 : settingsText(
                     'לא נבחרה תיקייה עדיין.',
                     'لم يتم اختيار مجلد بعد.',
+                    'No folder has been chosen yet.',
                   )}
             </div>
             <div className="settings-actions">
@@ -544,7 +560,7 @@ export function SettingsDrawer() {
                 data-doc-folder-choose
                 onClick={onChooseDocFolder}
               >
-                {settingsText('בחר / שנה תיקייה', 'اختر / غيّر المجلد')}
+                {settingsText('בחר / שנה תיקייה', 'اختر / غيّر المجلد', 'Choose / change folder')}
               </button>
               <button
                 type="button"
@@ -552,13 +568,14 @@ export function SettingsDrawer() {
                 data-doc-folder-reset
                 onClick={onResetDocFolder}
               >
-                {settingsText('אפס תיקייה', 'إعادة ضبط المجلد')}
+                {settingsText('אפס תיקייה', 'إعادة ضبط المجلد', 'Reset folder')}
               </button>
             </div>
             <div className="settings-save-hint">
               {settingsText(
                 'בחר את התיקייה שבתוך Dropbox (למשל Dropbox/Clients) כדי שכל מסמך יישמר שם ויסונכרן אוטומטית לענן. "אפס תיקייה" מוחק את הבחירה כך שבשמירה הבאה תתבקש לבחור מחדש.',
                 'اختر المجلد داخل Dropbox (مثل Dropbox/Clients) ليُحفظ كل مستند هناك ويُزامَن تلقائياً إلى السحابة. "إعادة ضبط المجلد" يمسح الاختيار فيُطلب منك اختياره من جديد عند الحفظ التالي.',
+                'Choose the folder inside Dropbox (for example Dropbox/Clients) so that every document is saved there and synced to the cloud automatically. "Reset folder" clears the choice, so you will be asked to choose again on the next save.',
               )}
             </div>
           </>
@@ -568,6 +585,7 @@ export function SettingsDrawer() {
               {settingsText(
                 'במכשיר זה המסמכים נשמרים ישירות ל-Dropbox. פתח את הגדרות Dropbox כדי להתחבר או לשנות את תיקיית השמירה.',
                 'على هذا الجهاز تُحفظ المستندات مباشرة إلى Dropbox. افتح إعدادات Dropbox للاتصال أو لتغيير مجلد الحفظ.',
+                'On this device documents are saved directly to Dropbox. Open the Dropbox settings to connect or to change the save folder.',
               )}
             </div>
             <div className="settings-actions">
@@ -577,7 +595,7 @@ export function SettingsDrawer() {
                 data-doc-folder-dropbox
                 onClick={() => modalStack.open(<DropboxConnectModal />)}
               >
-                {settingsText('הגדרות Dropbox / שנה תיקייה', 'إعدادات Dropbox / تغيير المجلد')}
+                {settingsText('הגדרות Dropbox / שנה תיקייה', 'إعدادات Dropbox / تغيير المجلد', 'Dropbox settings / change folder')}
               </button>
             </div>
           </>
@@ -589,7 +607,7 @@ export function SettingsDrawer() {
 
       {/* Account — sign out of this office */}
       <Section
-        title={settingsText('חשבון', 'الحساب')}
+        title={settingsText('חשבון', 'الحساب', 'Account')}
         icon="fa-right-from-bracket"
         pillClass="logout"
       >
@@ -603,14 +621,15 @@ export function SettingsDrawer() {
           >
             <i className="fas fa-right-from-bracket" style={{ marginInlineEnd: 6 }} />
             {loggingOut
-              ? settingsText('מתנתק…', 'جارٍ الخروج…')
-              : settingsText('התנתקות', 'تسجيل الخروج')}
+              ? settingsText('מתנתק…', 'جارٍ الخروج…', 'Signing out…')
+              : settingsText('התנתקות', 'تسجيل الخروج', 'Sign out')}
           </button>
         </div>
         <div className="settings-save-hint">
           {settingsText(
             'התנתקות מסיימת את החיבור למשרד ומחזירה למסך ההתחברות.',
             'تسجيل الخروج ينهي الاتصال بالمكتب ويعيدك إلى شاشة الدخول.',
+            'Signing out ends the connection to the office and returns you to the sign-in screen.',
           )}
         </div>
       </Section>
@@ -653,7 +672,7 @@ function Section({
 function ChangePasswordSection({
   settingsText,
 }: {
-  settingsText: (he: string, ar: string) => string;
+  settingsText: (he: string, ar: string, en: string) => string;
 }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -686,6 +705,7 @@ function ChangePasswordSection({
         text: settingsText(
           'הסיסמה החדשה חייבת להכיל לפחות 8 תווים.',
           'يجب أن تتكون كلمة المرور الجديدة من 8 أحرف على الأقل.',
+          'The new password must contain at least 8 characters.',
         ),
       });
       return;
@@ -705,12 +725,13 @@ function ChangePasswordSection({
             settingsText(
               'שינוי הסיסמה נכשל. ודא שהסיסמה הנוכחית נכונה.',
               'فشل تغيير كلمة المرور. تأكد من صحة كلمة المرور الحالية.',
+              'Changing the password failed. Make sure the current password is correct.',
             ),
         });
       } else {
         setMsg({
           ok: true,
-          text: settingsText('הסיסמה עודכנה בהצלחה.', 'تم تحديث كلمة المرور بنجاح.'),
+          text: settingsText('הסיסמה עודכנה בהצלחה.', 'تم تحديث كلمة المرور بنجاح.', 'The password was updated successfully.'),
         });
         setCurrent('');
         setNext('');
@@ -718,7 +739,7 @@ function ChangePasswordSection({
     } catch {
       setMsg({
         ok: false,
-        text: settingsText('שינוי הסיסמה נכשל.', 'فشل تغيير كلمة المرور.'),
+        text: settingsText('שינוי הסיסמה נכשל.', 'فشل تغيير كلمة المرور.', 'Changing the password failed.'),
       });
     } finally {
       setBusy(false);
@@ -727,13 +748,13 @@ function ChangePasswordSection({
 
   return (
     <Section
-      title={settingsText('שינוי סיסמה', 'تغيير كلمة المرور')}
+      title={settingsText('שינוי סיסמה', 'تغيير كلمة المرور', 'Change password')}
       icon="fa-key"
       pillClass="password"
     >
       <div className="settings-field clean-office-field">
         <label htmlFor="cur-pass">
-          {settingsText('סיסמה נוכחית', 'كلمة المرور الحالية')}
+          {settingsText('סיסמה נוכחית', 'كلمة المرور الحالية', 'Current password')}
         </label>
         <div style={{ position: 'relative' }}>
           <input
@@ -751,8 +772,8 @@ function ChangePasswordSection({
             onClick={() => setShowCurrent((v) => !v)}
             aria-label={
               showCurrent
-                ? settingsText('הסתר סיסמה', 'إخفاء كلمة المرور')
-                : settingsText('הצג סיסמה', 'إظهار كلمة المرور')
+                ? settingsText('הסתר סיסמה', 'إخفاء كلمة المرور', 'Hide password')
+                : settingsText('הצג סיסמה', 'إظهار كلمة المرور', 'Show password')
             }
             style={eyeBtn}
           >
@@ -762,7 +783,7 @@ function ChangePasswordSection({
       </div>
       <div className="settings-field clean-office-field">
         <label htmlFor="new-pass">
-          {settingsText('סיסמה חדשה', 'كلمة المرور الجديدة')}
+          {settingsText('סיסמה חדשה', 'كلمة المرور الجديدة', 'New password')}
         </label>
         <div style={{ position: 'relative' }}>
           <input
@@ -780,8 +801,8 @@ function ChangePasswordSection({
             onClick={() => setShowNext((v) => !v)}
             aria-label={
               showNext
-                ? settingsText('הסתר סיסמה', 'إخفاء كلمة المرور')
-                : settingsText('הצג סיסמה', 'إظهار كلمة المرور')
+                ? settingsText('הסתר סיסמה', 'إخفاء كلمة المرور', 'Hide password')
+                : settingsText('הצג סיסמה', 'إظهار كلمة المرور', 'Show password')
             }
             style={eyeBtn}
           >
@@ -800,8 +821,8 @@ function ChangePasswordSection({
       <div className="settings-actions">
         <button type="button" className="mini-btn" onClick={submit} disabled={busy}>
           {busy
-            ? settingsText('שומר…', 'جارٍ الحفظ…')
-            : settingsText('עדכן סיסמה', 'تحديث كلمة المرور')}
+            ? settingsText('שומר…', 'جارٍ الحفظ…', 'Saving…')
+            : settingsText('עדכן סיסמה', 'تحديث كلمة المرور', 'Update password')}
         </button>
       </div>
     </Section>

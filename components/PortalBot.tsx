@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
+import { t as translate } from '@/lib/translations';
 import { whatsappUrl } from '@/lib/clients';
 import {
   addPortalBotHistory,
@@ -26,7 +27,11 @@ import {
  */
 export function PortalBot({ clientId }: { clientId: string }) {
   const { state } = useAppState();
-  const { t, lang } = useT();
+  const { lang } = useT();
+  // What the bot says can be sent on to the client, who reads Hebrew or
+  // Arabic: with the screen in English the conversation stays in Hebrew.
+  const botLang = lang === 'ar' ? 'ar' : 'he';
+  const t = (key: string) => translate(key, botLang);
   const client = state.clients.find((x) => String(x.id) === String(clientId));
   const clientNameText = client
     ? lang === 'ar'
@@ -35,7 +40,7 @@ export function PortalBot({ clientId }: { clientId: string }) {
     : '';
 
   const [messages, setMessages] = useState<{ kind: 'user' | 'bot'; text: string }[]>([
-    { kind: 'bot', text: portalBotText('initial', lang) },
+    { kind: 'bot', text: portalBotText('initial', botLang) },
   ]);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<PortalBotHistoryItem[]>(() =>
@@ -47,7 +52,7 @@ export function PortalBot({ clientId }: { clientId: string }) {
   // Refresh history view when clientId changes.
   useEffect(() => {
     setHistory(portalHistoryForClient(clientId));
-    setMessages([{ kind: 'bot', text: portalBotText('initial', lang) }]);
+    setMessages([{ kind: 'bot', text: portalBotText('initial', botLang) }]);
     setLastAnswer('');
   }, [clientId, lang]);
 
@@ -61,7 +66,7 @@ export function PortalBot({ clientId }: { clientId: string }) {
     const trimmed = q.trim();
     if (!trimmed) return;
     const answer = portalBotAnswer(clientId, trimmed, {
-      lang,
+      lang: botLang,
       clients: state.clients,
       cases: state.casesArr,
       events: state.eventsList,
@@ -76,7 +81,7 @@ export function PortalBot({ clientId }: { clientId: string }) {
       { kind: 'user', text: trimmed },
       { kind: 'bot', text: answer },
     ]);
-    addPortalBotHistory(clientId, trimmed, answer, state.clients, lang);
+    addPortalBotHistory(clientId, trimmed, answer, state.clients, botLang);
     setHistory(portalHistoryForClient(clientId));
     setLastAnswer(answer);
     setInput('');
@@ -88,7 +93,7 @@ export function PortalBot({ clientId }: { clientId: string }) {
   };
 
   const onQuick = (kind: string) => {
-    ask(portalBotQuickQuestion(kind, lang));
+    ask(portalBotQuickQuestion(kind, botLang));
   };
 
   const onClearHistory = () => {

@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { nextClientId } from '@/lib/clients';
 import type { Client } from '@/types';
 
@@ -82,7 +83,7 @@ export function NewClientModal() {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      alert(lang === 'ar' ? 'يجب إدخال اسم الموكل' : 'יש להזין שם לקוח');
+      alert(pick(lang, 'יש להזין שם לקוח', 'يجب إدخال اسم الموكل', 'Enter a client name'));
       return;
     }
     const nameHe = lang === 'ar' ? altName.trim() : trimmed;
@@ -105,23 +106,23 @@ export function NewClientModal() {
     close();
   };
 
-  const title = lang === 'ar' ? 'إضافة موكل جديد' : 'הוספת לקוח חדש';
+  const title = pick(lang, 'הוספת לקוח חדש', 'إضافة موكل جديد', 'Add new client');
   const nameLabel = t('clientName');
   const altNameLabel =
-    lang === 'ar' ? 'اسم الموكل بالعبرية' : 'שם הלקוח בשפה השנייה';
+    pick(lang, 'שם הלקוח בשפה השנייה', 'اسم الموكل بالعبرية', 'Client name in second language');
   const altNamePlaceholder =
-    lang === 'ar' ? 'שם הלקוח בעברית' : 'اسم الموكل بالعربية';
+    pick(lang, 'اسم الموكل بالعربية', 'שם הלקוח בעברית', 'Client name in Arabic');
   const namePlaceholder =
-    lang === 'ar' ? 'اسم الموكل الكامل' : 'שם הלקוח המלא';
-  const idPlaceholder = lang === 'ar' ? 'رقم الهوية' : 'מספר תעודת זהות';
+    pick(lang, 'שם הלקוח המלא', 'اسم الموكل الكامل', 'Client\'s full name');
+  const idPlaceholder = pick(lang, 'מספר תעודת זהות', 'رقم الهوية', 'ID number');
   const addressPlaceholder =
-    lang === 'ar' ? 'عنوان الموكل' : 'כתובת הלקוח';
+    pick(lang, 'כתובת הלקוח', 'عنوان الموكل', 'Client\'s address');
   const notesPlaceholder =
-    lang === 'ar' ? 'ملاحظات عامة حول الموكل' : 'הערות כלליות לגבי הלקוח';
+    pick(lang, 'הערות כלליות לגבי הלקוח', 'ملاحظات عامة حول الموكل', 'General notes about the client');
   const photoLabel =
-    lang === 'ar' ? 'رابط صورة الموكل' : 'קישור לתמונת הלקוח';
+    pick(lang, 'קישור לתמונת הלקוח', 'رابط صورة الموكل', 'Link to the client\'s photo');
   const notesLabel =
-    lang === 'ar' ? 'ملاحظات مرتبطة بالموكل' : 'הערות קשורות ללקוח';
+    pick(lang, 'הערות קשורות ללקוח', 'ملاحظات مرتبطة بالموكل', 'Notes about the client');
 
   // "Classic Design": the same form in the navy + gold look — reuses the
   // new-event window's classic styles (.ne-classic) plus .nc-classic rows.
@@ -160,7 +161,7 @@ export function NewClientModal() {
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -189,7 +190,7 @@ export function NewClientModal() {
             <i className="fas fa-user-plus ne-banner-fa" aria-hidden />
             <div className="ne-banner-text">
               <h2 className="ne-h">{title}</h2>
-              <span className="ne-sub">{lang === 'ar' ? 'إضافة موكل جديد إلى النظام' : 'הוספת לקוח חדש למערכת'}</span>
+              <span className="ne-sub">{pick(lang, 'הוספת לקוח חדש למערכת', 'إضافة موكل جديد إلى النظام', 'Add a new client to the system')}</span>
             </div>
           </div>
         ) : (

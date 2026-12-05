@@ -1,0 +1,24 @@
+/* System Settings — module-only rules. Same conventions as app/admin/admin.css:
+   inside @layer sa, under .sa-root, every declaration !important, logical properties only. */
+@layer sa {
+  .sa-root .sa-settings-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto !important;
+    gap: 8px 24px !important;
+    align-items: start !important;
+    padding: 14px 16px !important;
+    border-block-start: 1px solid var(--sa-line) !important;
+  }
+  .sa-root .sa-settings-row:first-child { border-block-start: 0 !important; }
+  .sa-root .sa-settings-text { display: flex !important; flex-direction: column !important; gap: 4px !important; min-inline-size: 0 !important; }
+  .sa-root .sa-settings-label { font-size: 14px !important; font-weight: 600 !important; color: var(--sa-text) !important; }
+  .sa-root .sa-settings-help { font-size: 12.5px !important; color: var(--sa-muted) !important; max-inline-size: 70ch !important; }
+  .sa-root .sa-settings-state { display: flex !important; flex-direction: column !important; gap: 4px !important; min-inline-size: 0 !important; }
+  .sa-root .sa-settings-value { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px !important; font-size: 15px !important; font-weight: 600 !important; color: var(--sa-navy) !important; overflow-wrap: anywhere !important; }
+  .sa-root .sa-settings-meta { font-size: 11.5px !important; color: var(--sa-muted) !important; overflow-wrap: anywhere !important; }
+  .sa-root .sa-settings-action { display: flex !important; justify-content: flex-end !important; }
+  @media (max-width: 900px) {
+    .sa-root .sa-settings-row { grid-template-columns: minmax(0, 1fr) !important; }
+    .sa-root .sa-settings-action { justify-content: flex-start !important; }
+  }
+}

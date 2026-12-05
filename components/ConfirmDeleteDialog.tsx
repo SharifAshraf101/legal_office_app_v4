@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { langDir, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 /**
  * Professional centered confirmation dialog used by useDeleteConfirm.
@@ -10,7 +12,7 @@ import { useEffect } from 'react';
  */
 export interface ConfirmDeleteDialogProps {
   message: string;
-  lang: 'he' | 'ar';
+  lang: Lang;
   onResult: (confirmed: boolean) => void;
   /** Optional override for the confirm button label. */
   confirmLabel?: string;
@@ -23,9 +25,9 @@ export function ConfirmDeleteDialog({
   confirmLabel,
 }: ConfirmDeleteDialogProps) {
   const T = {
-    title: lang === 'ar' ? 'تأكيد الحذف' : 'אישור מחיקה',
-    cancel: lang === 'ar' ? 'إلغاء' : 'ביטול',
-    confirm: confirmLabel || (lang === 'ar' ? 'تأكيد الحذف' : 'אישור מחיקה'),
+    title: pick(lang, 'אישור מחיקה', 'تأكيد الحذف', 'Confirm deletion'),
+    cancel: pick(lang, 'ביטול', 'إلغاء', 'Cancel'),
+    confirm: confirmLabel || pick(lang, 'אישור מחיקה', 'تأكيد الحذف', 'Confirm deletion'),
     warningIcon: '!',
   };
 
@@ -40,7 +42,7 @@ export function ConfirmDeleteDialog({
 
   return (
     <div
-      dir={lang === 'ar' ? 'rtl' : 'rtl'}
+      dir={langDir(lang)}
       onClick={(e) => {
         if (e.target === e.currentTarget) onResult(false);
       }}
@@ -68,7 +70,7 @@ export function ConfirmDeleteDialog({
           boxShadow:
             '0 32px 70px rgba(15,23,42,.45), 0 0 0 1px rgba(15,23,42,.05)',
           textAlign: 'center',
-          direction: 'rtl',
+          direction: langDir(lang),
         }}
       >
         {/* Red warning circle */}

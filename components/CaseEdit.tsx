@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { caseStatusView, clientName, money } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
@@ -62,7 +63,9 @@ export function CaseEdit({ caseId }: CaseEditProps) {
     const ok = await confirmDelete(
       lang === 'ar'
         ? 'هل تريد حذف هذه القضية نهائياً؟'
-        : 'האם למחוק את התיק לחלוטין?',
+        : lang === 'en'
+          ? 'Delete this case permanently?'
+          : 'האם למחוק את התיק לחלוטין?',
     );
     if (!ok) return;
     dispatch({
@@ -94,8 +97,8 @@ export function CaseEdit({ caseId }: CaseEditProps) {
   };
 
   const status = caseStatusView(c.status, t);
-  const docsLabel = lang === 'ar' ? 'مستندات القضية' : 'מסמכי התיק';
-  const newTaskLabel = lang === 'ar' ? 'مهمة جديدة' : 'משימה חדשה';
+  const docsLabel = pick(lang, 'מסמכי התיק', 'مستندات القضية', 'Case documents');
+  const newTaskLabel = pick(lang, 'משימה חדשה', 'مهمة جديدة', 'New task');
 
   const close = () => modalStack.close(modalStack.topId() ?? 0);
   const backToDetail = () => {
@@ -221,7 +224,9 @@ export function CaseEdit({ caseId }: CaseEditProps) {
               placeholder={
                 lang === 'ar'
                   ? 'اكتب نوع المحكمة أو المدينة (شرعي، صلح، عائلة، حيفا…)'
-                  : 'הקלד ערכאה או עיר (שלום, שרעי, משפחה, מחוזי, חיפה…)'
+                  : lang === 'en'
+                    ? 'Type a court type or city, in Hebrew (שלום, שרעי, משפחה, מחוזי, חיפה…)'
+                    : 'הקלד ערכאה או עיר (שלום, שרעי, משפחה, מחוזי, חיפה…)'
               }
               value={court}
               onChange={(e) => {
@@ -237,7 +242,7 @@ export function CaseEdit({ caseId }: CaseEditProps) {
             >
               {courtResults.length === 0 ? (
                 <div className="case-result">
-                  <strong>{lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</strong>
+                  <strong>{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</strong>
                 </div>
               ) : (
                 courtResults.map((ct) => {
@@ -315,7 +320,7 @@ export function CaseEdit({ caseId }: CaseEditProps) {
             className="edit-action-delete-btn"
             onClick={onDeleteCase}
           >
-            {lang === 'ar' ? 'حذف' : 'מחיקה'}
+            {pick(lang, 'מחיקה', 'حذف', 'Delete')}
           </button>
           <button type="submit" className="save">
             {t('save')}
@@ -324,7 +329,7 @@ export function CaseEdit({ caseId }: CaseEditProps) {
       </form>
 
       <p style={{ marginTop: 16, color: 'var(--muted)', fontSize: 13 }}>
-        {lang === 'ar' ? 'الموكل الحالي:' : 'לקוח נוכחי:'}{' '}
+        {pick(lang, 'לקוח נוכחי:', 'الموكل الحالي:', 'Current client:')}{' '}
         <strong>{clientName(c.clientId, state.clients, lang)}</strong>
       </p>
     </Modal>

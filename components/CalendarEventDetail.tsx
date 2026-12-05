@@ -3,6 +3,7 @@
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import {
   calendarCaseParts,
   calendarContactName,
@@ -81,10 +82,10 @@ export function CalendarEventDetail({ source, id }: CalendarEventDetailProps) {
   const dateText =
     localizedWeekday(d, calendarLocale(lang), 'long') + ', ' + formatDMYTime(d);
 
-  const title = lang === 'ar' ? 'تفاصيل الموعد' : 'פרטי יומן';
-  const natureLabel = lang === 'ar' ? 'ماهية الموعد' : 'מהות המועד';
-  const noteLabel = lang === 'ar' ? 'ملاحظة' : 'הערה';
-  const postponedLabel = lang === 'ar' ? 'تأجيل الجلسة' : 'דחיית הדיון';
+  const title = pick(lang, 'פרטי יומן', 'تفاصيل الموعد', 'Calendar details');
+  const natureLabel = pick(lang, 'מהות המועד', 'ماهية الموعد', 'Type of appointment');
+  const noteLabel = pick(lang, 'הערה', 'ملاحظة', 'Note');
+  const postponedLabel = pick(lang, 'דחיית הדיון', 'تأجيل الجلسة', 'Hearing postponed');
   const postponed = source === 'event' && !!(item as CalendarEvent).postponed;
   // Marking the hearing as postponed strikes its entry through in the calendar.
   const togglePostponed = () =>
@@ -100,12 +101,12 @@ export function CalendarEventDetail({ source, id }: CalendarEventDetailProps) {
       <button
         type="button"
         className="calendar-detail-back-btn"
-        aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-        title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+        aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+        title={pick(lang, 'חזרה', 'رجوع', 'Back')}
         onClick={close}
       >
         <i className="fas fa-arrow-left" />
-        <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+        <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
       </button>
       <h2 className="calendar-detail-title-centered">{title}</h2>
       <div className="calendar-detail-toolbar">

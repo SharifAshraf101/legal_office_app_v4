@@ -13,6 +13,7 @@
 // Worker, having no secret, asks for no token.
 
 import { useEffect, useRef } from 'react';
+import type { Lang } from '@/types';
 
 /** The public key of the system's widget ('' = the check is off). */
 export const ROBOT_CHECK_SITE_KEY = '0x4AAAAAAGgyce_cv5_E3wnh';
@@ -56,7 +57,7 @@ export function RobotCheck({
   round,
   onToken,
 }: {
-  lang: 'he' | 'ar';
+  lang: Lang;
   round: number;
   onToken: (token: string) => void;
 }) {

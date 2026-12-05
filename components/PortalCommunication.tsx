@@ -7,6 +7,7 @@ import { caseName } from '@/lib/cases';
 import { normalizePhoneForLinks, whatsappWindowClosedText } from '@/lib/clients';
 import { officeAuthHeader } from '@/lib/officeToken';
 import { portalDefaultMessage, portalLabel } from '@/lib/portal';
+import { pick } from '@/lib/translations';
 import { PortalBot } from './PortalBot';
 
 export function PortalCommunication() {
@@ -46,23 +47,23 @@ export function PortalCommunication() {
       });
       const data = await res.json();
       if (data.messages) {
-        setStatus(lang === 'ar' ? '✅ تم الإرسال بنجاح' : '✅ נשלח בהצלחה');
+        setStatus(pick(lang, '✅ נשלח בהצלחה', '✅ تم الإرسال بنجاح', '✅ Sent successfully'));
         setMessage('');
       } else if (data.code === 'window_closed') {
         setStatus('❌ ' + whatsappWindowClosedText(lang));
       } else {
-        setStatus(lang === 'ar' ? '❌ فشل الإرسال' : '❌ שליחה נכשלה');
+        setStatus(pick(lang, '❌ שליחה נכשלה', '❌ فشل الإرسال', '❌ Sending failed'));
       }
     } catch {
-      setStatus(lang === 'ar' ? '❌ خطأ في الاتصال' : '❌ שגיאת חיבור');
+      setStatus(pick(lang, '❌ שגיאת חיבור', '❌ خطأ في الاتصال', '❌ Connection error'));
     } finally {
       setSending(false);
     }
   };
 
   const waLabel = lang === 'ar' ? 'واتساب' : 'WhatsApp';
-  const callLabel = lang === 'ar' ? 'اتصال هاتفي' : 'שיחה טלפונית';
-  const noCases = lang === 'ar' ? 'لا توجد ملفات' : 'אין תיקים';
+  const callLabel = pick(lang, 'שיחה טלפונית', 'اتصال هاتفي', 'Phone call');
+  const noCases = pick(lang, 'אין תיקים', 'لا توجد ملفات', 'No cases');
 
   return (
     <section className="panel clients-screen-panel portal-screen-panel">
@@ -73,8 +74,8 @@ export function PortalCommunication() {
           className="portal-back-btn"
           onClick={() => dispatch({ type: 'SET_PORTAL_CLIENT', clientId: '' })}
         >
-          <i className="fas fa-arrow-right" />
-          <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+          <i className={lang === 'en' ? 'fas fa-arrow-left' : 'fas fa-arrow-right'} />
+          <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
         </button>
       </div>
       <div className="panel-body clients-panel-body">
@@ -85,7 +86,7 @@ export function PortalCommunication() {
               <div>
                 <div className="portal-client-name">{name}</div>
                 <div className="portal-client-meta">
-                  {lang === 'ar' ? 'الهاتف' : 'טלפון'}: {phone}
+                  {pick(lang, 'טלפון', 'الهاتف', 'Phone')}: {phone}
                 </div>
               </div>
             </div>
@@ -120,7 +121,7 @@ export function PortalCommunication() {
                 <textarea
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder={lang === 'ar' ? 'اكتب رسالتك...' : 'כתוב הודעה...'}
+                  placeholder={pick(lang, 'כתוב הודעה...', 'اكتب رسالتك...', 'Write a message...')}
                   rows={4}
                   style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #ccc' }}
                 />
@@ -131,8 +132,8 @@ export function PortalCommunication() {
                   style={{ background: '#25D366', color: 'white', padding: '10px 20px', borderRadius: '8px', border: 'none', cursor: 'pointer' }}
                 >
                   {sending
-                    ? (lang === 'ar' ? 'جاري الإرسال...' : 'שולח...')
-                    : (lang === 'ar' ? 'إرسال عبر واتساب' : 'שלח ב-WhatsApp')}
+                    ? pick(lang, 'שולח...', 'جاري الإرسال...', 'Sending...')
+                    : pick(lang, 'שלח ב-WhatsApp', 'إرسال عبر واتساب', 'Send via WhatsApp')}
                 </button>
                 {status && <div style={{ marginTop: '8px' }}>{status}</div>}
               </div>
@@ -140,7 +141,7 @@ export function PortalCommunication() {
           )}
 
           <div className="portal-message-preview">
-            <strong>{lang === 'ar' ? 'ملفات الموكل' : 'תיקי הלקוח'}:</strong>
+            <strong>{pick(lang, 'תיקי הלקוח', 'ملفات الموكل', "The client's cases")}:</strong>
             <br />
             {casesForClient.length === 0
               ? noCases

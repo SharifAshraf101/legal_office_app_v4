@@ -3,6 +3,8 @@
 import { useMemo, useRef } from 'react';
 import { useFitToScreen } from '@/hooks/useFitToScreen';
 import { useAppState } from '@/hooks/useAppState';
+import { localeFor, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 import { useModalStack } from '@/hooks/useModalStack';
 import { calendarDateValue } from '@/lib/dates';
 import { financeCaseBalance } from '@/lib/finance';
@@ -78,6 +80,30 @@ const TXT = {
       tasks: 'المهام المفتوحة ومواعيدها',
     } as Record<string, string>,
   },
+  en: {
+    subtitle: 'Welcome to the law office management system',
+    briefing: 'Daily briefing',
+    briefingSub: "Today's hearings, dates and tasks, and what needs attention",
+    analytics: 'Financial and operational analysis',
+    analyticsSub: 'Money collected, debts, open and closed cases and performance reports',
+    upcoming: 'Upcoming events',
+    upcomingTitle: 'Upcoming dates',
+    upcomingSub: 'The next hearings and dates',
+    activeCases: 'Active cases',
+    clients: 'Clients',
+    todayEvents: 'Events today',
+    openTasks: 'Open tasks',
+    closedFiles: 'Closed cases',
+    collected: (month: string) => 'Collected in ' + month,
+    debt: 'Debts (to collect)',
+    desc: {
+      contacts: 'Manage client details and their cases',
+      cases: 'Manage cases, hearings and decisions',
+      calendar: 'Dates, hearings and reminders',
+      portal: 'Secure communication and case status tracking',
+      tasks: 'Open tasks and their due dates',
+    } as Record<string, string>,
+  },
 };
 
 /** The design's order, right to left: calendar · clients · cases · portal. */
@@ -93,13 +119,13 @@ export function ClassicHome({
   cards: HomeCard[];
   greeting: string;
   unseenWa: number;
-  lang: 'he' | 'ar';
+  lang: Lang;
   /** 'classic' — dark navy and gold; 'modern' — the same page, light. */
   variant?: 'classic' | 'modern';
 }) {
   const { state, dispatch } = useAppState();
   const modalStack = useModalStack();
-  const T = TXT[lang === 'ar' ? 'ar' : 'he'];
+  const T = TXT[lang] ?? TXT.he;
   const go = (tab: string) => dispatch({ type: 'SET_TAB', tab });
   const openUpcoming = () => modalStack.open(<UpcomingAgendaModal />);
   const openForms = () => modalStack.open(<UsefulFormsModal />);
@@ -141,7 +167,7 @@ export function ClassicHome({
     return { activeCases, clients: state.clients.length, closedFiles, todayEvents, openTasks, collected, debt };
   }, [state.casesArr, state.finances, state.clients, state.tasksArr, state.eventsList, thisMonth]);
 
-  const loc = lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL';
+  const loc = localeFor(lang);
   const money = (n: number) => '₪ ' + new Intl.NumberFormat(loc, { maximumFractionDigits: 0 }).format(Math.round(n));
   const now = new Date();
   const weekday = new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'Asia/Jerusalem' }).format(now);
@@ -172,28 +198,37 @@ export function ClassicHome({
   // Modern uses the same dashboard, light (office design).
   if (variant === 'classic' || variant === 'modern') {
     const modernDash = variant === 'modern';
-    const ar = lang === 'ar';
     const D = {
-      upcoming: ar ? 'المواعيد القريبة' : 'המועדים הקרובים',
-      portal: ar ? 'بوابة التواصل' : 'שער התקשורת',
-      clients: cards.find((c) => c.id === 'contacts')?.title || (ar ? 'الموكلون' : 'לקוחות'),
-      clientsSub: ar ? 'إدارة بيانات الموكلين والتواصل' : 'ניהול פרטי לקוחות ותקשורת',
-      cases: cards.find((c) => c.id === 'cases')?.title || (ar ? 'الملفات' : 'תיקים'),
-      casesSub: ar ? 'إدارة الملفات والجلسات والقرارات' : 'ניהול תיקים, דיונים והחלטות',
-      briefSub: ar ? 'الملفات والمهام والتنبيهات التي تتطلب اهتمامك اليوم' : 'תיקים, משימות והתרעות של היום שדורשים תשומת לב',
-      calendar: cards.find((c) => c.id === 'calendar')?.title || (ar ? 'التقويم' : 'יומן'),
-      calendarSub: ar ? 'المواعيد والجلسات والمهام' : 'מועדים, דיונים ומשימות',
-      tasks: ar ? 'المهام' : 'משימות',
-      tasksSub: ar ? 'المهام المفتوحة ومتابعة التنفيذ' : 'משימות פתוחות ומעקב ביצוע',
-      analSub: ar ? 'الأموال المقبوضة، الديون، التقارير ومؤشرات الأداء' : 'כספים שנגבו, חובות, דוחות ומדדי ביצוע',
+      upcoming: pick(lang, 'המועדים הקרובים', 'المواعيد القريبة', 'Upcoming dates'),
+      portal: pick(lang, 'שער התקשורת', 'بوابة التواصل', 'Communication portal'),
+      clients: cards.find((c) => c.id === 'contacts')?.title || pick(lang, 'לקוחות', 'الموكلون', 'Clients'),
+      clientsSub: pick(lang, 'ניהול פרטי לקוחות ותקשורת', 'إدارة بيانات الموكلين والتواصل', 'Manage client details and communication'),
+      cases: cards.find((c) => c.id === 'cases')?.title || pick(lang, 'תיקים', 'الملفات', 'Cases'),
+      casesSub: pick(lang, 'ניהול תיקים, דיונים והחלטות', 'إدارة الملفات والجلسات والقرارات', 'Manage cases, hearings and decisions'),
+      briefSub: pick(
+        lang,
+        'תיקים, משימות והתרעות של היום שדורשים תשומת לב',
+        'الملفات والمهام والتنبيهات التي تتطلب اهتمامك اليوم',
+        "Today's cases, tasks and alerts that need attention",
+      ),
+      calendar: cards.find((c) => c.id === 'calendar')?.title || pick(lang, 'יומן', 'التقويم', 'Calendar'),
+      calendarSub: pick(lang, 'מועדים, דיונים ומשימות', 'المواعيد والجلسات والمهام', 'Dates, hearings and tasks'),
+      tasks: pick(lang, 'משימות', 'المهام', 'Tasks'),
+      tasksSub: pick(lang, 'משימות פתוחות ומעקב ביצוע', 'المهام المفتوحة ومتابعة التنفيذ', 'Open tasks and progress tracking'),
+      analSub: pick(
+        lang,
+        'כספים שנגבו, חובות, דוחות ומדדי ביצוע',
+        'الأموال المقبوضة، الديون، التقارير ومؤشرات الأداء',
+        'Money collected, debts, reports and performance indicators',
+      ),
     };
     const tiles = [
       { k: 'clients', tone: 'cd-blue', fa: 'fas fa-users', name: D.clients, sub: D.clientsSub, go: () => go('contacts') },
       { k: 'cases', tone: 'cd-violet', fa: 'fas fa-folder-open', name: D.cases, sub: D.casesSub, go: () => go('cases') },
-      { k: 'brief', tone: 'cd-gold', fa: 'fas fa-clipboard-list', img: '/briefing-icon.png', cta: lang === 'ar' ? 'إلى تقرير اليوم' : 'לתדריך של היום', name: T.briefing, en: 'Daily Briefing', sub: D.briefSub, go: () => go('briefing') },
+      { k: 'brief', tone: 'cd-gold', fa: 'fas fa-clipboard-list', img: '/briefing-icon.png', cta: pick(lang, 'לתדריך של היום', 'إلى تقرير اليوم', "To today's briefing"), name: T.briefing, en: lang === 'en' ? '' : 'Daily Briefing', sub: D.briefSub, go: () => go('briefing') },
       { k: 'calendar', tone: 'cd-amber', fa: 'far fa-calendar-days', name: D.calendar, sub: D.calendarSub, go: () => go('calendar') },
       { k: 'tasks', tone: 'cd-green', fa: 'far fa-circle-check', name: D.tasks, sub: D.tasksSub, go: () => go('tasks') },
-      { k: 'anal', tone: 'cd-teal', fa: 'fas fa-chart-column', img: '/analytics-icon.jpg', cta: lang === 'ar' ? 'إلى التحليل الكامل' : 'לניתוח המלא', name: T.analytics, sub: D.analSub, go: () => go('analytics') },
+      { k: 'anal', tone: 'cd-teal', fa: 'fas fa-chart-column', img: '/analytics-icon.jpg', cta: pick(lang, 'לניתוח המלא', 'إلى التحليل الكامل', 'To the full analysis'), name: T.analytics, sub: D.analSub, go: () => go('analytics') },
     ];
     const portalCard = cards.find((c) => c.id === 'portal');
     // The portal card takes the tasks card's place (tasks stay in the
@@ -270,7 +305,7 @@ export function ClassicHome({
                 <span className="cd-tile-sub">{t.sub}</span>
                 {'cta' in t && t.cta && (
                   <span className="cd-cta">
-                    {t.cta} <i className="fas fa-arrow-left" aria-hidden />
+                    {t.cta} <i className={lang === 'en' ? 'fas fa-arrow-right' : 'fas fa-arrow-left'} aria-hidden />
                   </span>
                 )}
                 <span className="cd-go" aria-hidden>
@@ -313,10 +348,10 @@ export function ClassicHome({
             <img src="/briefing-icon.png" alt="" />
           </span>
           <b>{T.briefing}</b>
-          <em>Daily Briefing</em>
+          {lang !== 'en' && <em>Daily Briefing</em>}
           <small>{T.briefingSub}</small>
           <span className="ch-go" aria-hidden>
-            <i className="fas fa-angles-left" />
+            <i className={lang === 'en' ? 'fas fa-angles-right' : 'fas fa-angles-left'} />
           </span>
         </button>
 
@@ -349,7 +384,7 @@ export function ClassicHome({
           <b>{T.analytics}</b>
           <small>{T.analyticsSub}</small>
           <span className="ch-go" aria-hidden>
-            <i className="fas fa-angles-left" />
+            <i className={lang === 'en' ? 'fas fa-angles-right' : 'fas fa-angles-left'} />
           </span>
         </button>
       </div>

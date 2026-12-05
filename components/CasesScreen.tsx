@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName, caseSearchText, clientName } from '@/lib/cases';
 import { CaseDetail } from './CaseDetail';
 import { CaseContextMenu } from './CaseContextMenu';
@@ -40,12 +41,16 @@ export function CasesScreen() {
   const placeholder =
     lang === 'ar'
       ? 'بحث بحسب اسم الموكل، رقم الهوية، الهاتف، نوع الدعوى، المحكمة أو رقم الملف في المحكمة'
-      : 'חיפוש לפי שם לקוח, תעודת זהות, טלפון, סוג תביעה, בית משפט או מספר תיק בבית המשפט';
+      : lang === 'en'
+        ? 'Search by client name, ID number, phone, claim type, court or court case number'
+        : 'חיפוש לפי שם לקוח, תעודת זהות, טלפון, סוג תביעה, בית משפט או מספר תיק בבית המשפט';
   const hint =
     lang === 'ar'
       ? 'يمكن البحث أيضاً حسب التفاصيل غير الظاهرة في الجدول.'
-      : 'ניתן לחפש גם לפי פרטים שאינם מוצגים בטבלה.';
-  const searchLabel = lang === 'ar' ? 'بحث في قضايا الموكلين' : 'חיפוש בתיקי הלקוחות';
+      : lang === 'en'
+        ? 'You can also search by details that are not shown in the table.'
+        : 'ניתן לחפש גם לפי פרטים שאינם מוצגים בטבלה.';
+  const searchLabel = pick(lang, 'חיפוש בתיקי הלקוחות', 'بحث في قضايا الموكلين', 'Search client cases');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -56,7 +61,7 @@ export function CasesScreen() {
       : state.casesArr;
     // Text columns sort alphabetically (locale-aware for Hebrew + Arabic, and
     // "CS-9" before "CS-10"); the status column by active → pending → closed.
-    const loc = lang === 'ar' ? 'ar' : 'he';
+    const loc = lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'he';
     const text = (c: (typeof matches)[number]): string => {
       switch (sort.key) {
         case 'num':
@@ -103,23 +108,29 @@ export function CasesScreen() {
     const modern = state.homeStyle !== 'classic';
     const ar = lang === 'ar';
     const L = {
-      h: ar ? 'الملفات' : 'תיקים',
+      h: pick(lang, 'תיקים', 'الملفات', 'Cases'),
       sub: modern
         ? ar
           ? 'عرض وإدارة ملفات القضايا ومتابعة حالتها وتفاصيلها'
-          : 'הצגה וניהול של תיקי הלקוחות ומעקב אחר מצבם ופרטיהם'
+          : lang === 'en'
+            ? 'View and manage client cases and follow their status and details'
+            : 'הצגה וניהול של תיקי הלקוחות ומעקב אחר מצבם ופרטיהם'
         : ar
           ? 'إدارة ومتابعة ملفات القضايا والدعاوى'
-          : 'ניהול ומעקב אחר תיקי הלקוחות וההליכים',
+          : lang === 'en'
+            ? 'Manage and follow client cases and proceedings'
+            : 'ניהול ומעקב אחר תיקי הלקוחות וההליכים',
       ph: ar
         ? 'البحث حسب رقم الملف، اسم الموكل، نوع القضية، المحكمة أو أي معلومة...'
-        : 'חיפוש לפי מספר תיק, שם לקוח, סוג תביעה, בית משפט או כל פרט אחר...',
-      num: ar ? 'رقم الملف' : 'מספר תיק',
-      subject: ar ? 'موضوع الملف / القضية' : 'נושא התיק / התביעה',
-      courtNo: ar ? 'رقم الملف في المحكمة' : 'מספר תיק בבית המשפט',
-      body: ar ? 'الجهة' : 'ערכאה',
-      empty: ar ? 'لا توجد ملفات مطابقة للبحث' : 'אין תיקים התואמים לחיפוש',
-      sortTip: ar ? 'ترتيب حسب هذا العمود — نقرة ثانية تعكس الترتيب' : 'מיון לפי עמודה זו — לחיצה נוספת הופכת את הסדר',
+        : lang === 'en'
+          ? 'Search by case number, client name, claim type, court or any other detail...'
+          : 'חיפוש לפי מספר תיק, שם לקוח, סוג תביעה, בית משפט או כל פרט אחר...',
+      num: pick(lang, 'מספר תיק', 'رقم الملف', 'Case number'),
+      subject: pick(lang, 'נושא התיק / התביעה', 'موضوع الملف / القضية', 'Case subject / claim'),
+      courtNo: pick(lang, 'מספר תיק בבית המשפט', 'رقم الملف في المحكمة', 'Court case number'),
+      body: pick(lang, 'ערכאה', 'الجهة', 'Court'),
+      empty: pick(lang, 'אין תיקים התואמים לחיפוש', 'لا توجد ملفات مطابقة للبحث', 'No cases match the search'),
+      sortTip: pick(lang, 'מיון לפי עמודה זו — לחיצה נוספת הופכת את הסדר', 'ترتيب حسب هذا العمود — نقرة ثانية تعكس الترتيب', 'Sort by this column — another click reverses the order'),
     };
     return (
       <section className={'kx-root kx-cases' + (modern ? ' kx-modern' : '')}>
@@ -154,11 +165,11 @@ export function CasesScreen() {
           const all = state.casesArr;
           const st = (c: (typeof all)[number]) => (c.status === 'active' ? 'active' : c.status === 'pending' ? 'pending' : 'inactive');
           const figs = [
-            { k: 'total', fa: 'fa-folder', label: ar ? 'إجمالي الملفات' : 'סה"כ תיקים', v: all.length },
-            { k: 'closed', fa: 'fa-folder-open', label: ar ? 'ملفات مغلقة' : 'תיקים סגורים', v: all.filter((c) => st(c) === 'inactive').length },
-            { k: 'open', fa: 'fa-gavel', label: ar ? 'ملفات نشطة' : 'תיקים פעילים', v: all.filter((c) => st(c) === 'active').length },
-            { k: 'on', fa: 'fa-building-columns', label: ar ? 'لها رقم في المحكمة' : 'עם מספר בבית משפט', v: all.filter((c) => String(c.caseNumber || '').trim()).length },
-            { k: 'off', fa: 'fa-hourglass-half', label: ar ? 'ملفات معلّقة' : 'תיקים ממתינים', v: all.filter((c) => st(c) === 'pending').length },
+            { k: 'total', fa: 'fa-folder', label: pick(lang, 'סה"כ תיקים', 'إجمالي الملفات', 'Total cases'), v: all.length },
+            { k: 'closed', fa: 'fa-folder-open', label: pick(lang, 'תיקים סגורים', 'ملفات مغلقة', 'Closed cases'), v: all.filter((c) => st(c) === 'inactive').length },
+            { k: 'open', fa: 'fa-gavel', label: pick(lang, 'תיקים פעילים', 'ملفات نشطة', 'Active cases'), v: all.filter((c) => st(c) === 'active').length },
+            { k: 'on', fa: 'fa-building-columns', label: pick(lang, 'עם מספר בבית משפט', 'لها رقم في المحكمة', 'With a court number'), v: all.filter((c) => String(c.caseNumber || '').trim()).length },
+            { k: 'off', fa: 'fa-hourglass-half', label: pick(lang, 'תיקים ממתינים', 'ملفات معلّقة', 'Pending cases'), v: all.filter((c) => st(c) === 'pending').length },
           ];
           return (
             <div className="kx-stats">
@@ -284,7 +295,7 @@ export function CasesScreen() {
           <table className="table">
             <thead>
               <tr>
-                <th>{lang === 'ar' ? 'الرقم المميز' : 'מספר ייחודי'}</th>
+                <th>{pick(lang, 'מספר ייחודי', 'الرقم المميز', 'Unique number')}</th>
                 <th>{t('caseType')}</th>
                 <th>{t('clientName')}</th>
                 <th>{t('court')}</th>
@@ -316,7 +327,7 @@ export function CasesScreen() {
                   >
                     <td
                       data-col="number"
-                      data-label={lang === 'ar' ? 'الرقم المميز' : 'מספר ייחודי'}
+                      data-label={pick(lang, 'מספר ייחודי', 'الرقم المميز', 'Unique number')}
                     >
                       <span className="case-code" dir="ltr">
                         {c.id}

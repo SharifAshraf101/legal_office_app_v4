@@ -11,6 +11,7 @@ import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { clientDisplayName, normalizePhoneForLinks, whatsappAppUrl } from '@/lib/clients';
 import { getFilingFileBlob } from '@/lib/disk';
 import { officeAuthHeader } from '@/lib/officeToken';
+import { langDir, pick } from '@/lib/translations';
 import { openPdf, renderPdfPage, type PdfDoc } from '@/lib/pdfPages';
 import {
   cancelSignRequest,
@@ -64,6 +65,7 @@ export function SignRequestModal({ doc, caseId }: { doc: DocumentRecord; caseId:
   const modalStack = useModalStack();
   const waEnabled = useWhatsAppEnabled();
   const ar = lang === 'ar';
+  const p = (he: string, arText: string, en: string) => pick(lang, he, arText, en);
   const close = () => modalStack.close(modalStack.topId() ?? 0);
 
   const caseObj = state.casesArr.find((c) => String(c.id) === String(caseId));
@@ -71,52 +73,52 @@ export function SignRequestModal({ doc, caseId }: { doc: DocumentRecord; caseId:
   const title = doc.title || doc.fileName || '';
 
   const L = {
-    head: ar ? 'إرسال مستند لتوقيع الموكل' : 'שליחת מסמך לחתימת הלקוח',
-    loading: ar ? 'جارٍ تحميل المستند…' : 'טוען את המסמך…',
-    loadFail: ar ? 'تعذّر تحميل المستند.' : 'טעינת המסמך נכשלה.',
-    pick: ar ? 'اضغط على المكان الذي يوقّع فيه الموكل' : 'לחץ על המקום במסמך שבו הלקוח צריך לחתום',
-    here: ar ? 'هنا يوقّع الموكل' : 'כאן חותם הלקוח',
-    prev: ar ? 'الصفحة السابقة' : 'עמוד קודם',
-    next: ar ? 'الصفحة التالية' : 'עמוד הבא',
-    page: (a: number, b: number) => (ar ? `صفحة ${a} من ${b}` : `עמוד ${a} מתוך ${b}`),
-    step1: ar ? '1 · حدِّد مكان التوقيع' : '1 · סמן את מקום החתימה',
-    step1Hint: ar ? 'اضغط على المستند في المكان الذي يوقّع فيه الموكل.' : 'לחץ על המסמך במקום שבו הלקוח צריך לחתום — למשל מעל הקו שליד שמו.',
-    marked: ar ? 'تم تحديد مكان التوقيع' : 'מקום החתימה סומן',
-    markedHint: ar ? 'يمكن الضغط في مكان آخر لتحريك الإطار.' : 'אפשר ללחוץ במקום אחר כדי להזיז את המסגרת.',
-    step2: ar ? '2 · إلى مَن يُرسَل' : '2 · למי נשלח',
-    name: ar ? 'اسم الموقِّع' : 'שם החותם',
-    phone: ar ? 'هاتف الواتساب' : 'טלפון בוואטסאפ',
-    days: ar ? 'صلاحية الرابط' : 'תוקף הלינק',
-    daysOpt: (n: number) => (ar ? (n === 1 ? '24 ساعة' : `${n} أيام`) : n === 1 ? '24 שעות' : `${n} ימים`),
-    create: ar ? 'إنشاء رابط التوقيع' : 'צור לינק לחתימה',
-    creating: ar ? 'جارٍ الإنشاء…' : 'יוצר…',
-    needMark: ar ? 'حدِّد أولاً مكان التوقيع' : 'קודם סמן את מקום החתימה',
-    clear: ar ? 'مسح التحديد' : 'נקה סימון',
-    createFail: ar ? 'تعذّر إنشاء الرابط. حاول مجدداً.' : 'יצירת הלינק נכשלה. נסה שוב.',
-    ready: ar ? 'الرابط جاهز' : 'הלינק מוכן',
-    readyHint: ar ? 'أرسله إلى الموكل. بعد توقيعه سيُحفظ المستند الموقَّع في الملف تلقائياً.' : 'שלח אותו ללקוח. אחרי שיחתום, המסמך החתום יתויק בתיק אוטומטית.',
-    sendOffice: ar ? 'إرسال من واتساب المكتب' : 'שלח מהוואטסאפ של המשרד',
-    sending: ar ? 'جارٍ الإرسال…' : 'שולח…',
-    sent: ar ? 'أُرسل إلى الموكل' : 'נשלח ללקוח',
-    sendFail: ar ? 'لم تصل الرسالة (ربما مرّ أكثر من 24 ساعة على آخر رسالة من الموكل). استعمل أحد الخيارين الآخرين.' : 'ההודעה לא נשלחה מהוואטסאפ של המשרד. אם הלקוח לא כתב למספר המשרד ב-24 השעות האחרונות, ווטסאפ מעביר רק הודעה בתבנית מאושרת, והיא לא אושרה או נדחתה. השתמש באחת משתי האפשרויות האחרות.',
-    openWa: ar ? 'فتح واتساب مع الرسالة' : 'פתח וואטסאפ עם ההודעה',
-    copy: ar ? 'نسخ الرابط' : 'העתק לינק',
-    copied: ar ? 'تم النسخ' : 'הועתק',
-    done: ar ? 'إغلاق' : 'סגור',
-    earlier: ar ? 'طلبات توقيع سابقة لهذا المستند' : 'בקשות חתימה קודמות למסמך זה',
+    head: p('שליחת מסמך לחתימת הלקוח', 'إرسال مستند لتوقيع الموكل', 'Send a document for the client\'s signature'),
+    loading: p('טוען את המסמך…', 'جارٍ تحميل المستند…', 'Loading the document…'),
+    loadFail: p('טעינת המסמך נכשלה.', 'تعذّر تحميل المستند.', 'Loading the document failed.'),
+    pick: p('לחץ על המקום במסמך שבו הלקוח צריך לחתום', 'اضغط على المكان الذي يوقّع فيه الموكل', 'Click the place in the document where the client should sign'),
+    here: p('כאן חותם הלקוח', 'هنا يوقّع الموكل', 'The client signs here'),
+    prev: p('עמוד קודם', 'الصفحة السابقة', 'Previous page'),
+    next: p('עמוד הבא', 'الصفحة التالية', 'Next page'),
+    page: (a: number, b: number) => pick(lang, `עמוד ${a} מתוך ${b}`, `صفحة ${a} من ${b}`, `Page ${a} of ${b}`),
+    step1: p('1 · סמן את מקום החתימה', '1 · حدِّد مكان التوقيع', '1 · Mark where to sign'),
+    step1Hint: p('לחץ על המסמך במקום שבו הלקוח צריך לחתום — למשל מעל הקו שליד שמו.', 'اضغط على المستند في المكان الذي يوقّع فيه الموكل.', 'Click the document at the place where the client should sign — for example above the line next to their name.'),
+    marked: p('מקום החתימה סומן', 'تم تحديد مكان التوقيع', 'The signing place is marked'),
+    markedHint: p('אפשר ללחוץ במקום אחר כדי להזיז את המסגרת.', 'يمكن الضغط في مكان آخر لتحريك الإطار.', 'You can click elsewhere to move the frame.'),
+    step2: p('2 · למי נשלח', '2 · إلى مَن يُرسَل', '2 · Who it is sent to'),
+    name: p('שם החותם', 'اسم الموقِّع', 'Signer\'s name'),
+    phone: p('טלפון בוואטסאפ', 'هاتف الواتساب', 'WhatsApp phone'),
+    days: p('תוקף הלינק', 'صلاحية الرابط', 'Link validity'),
+    daysOpt: (n: number) => pick(lang, n === 1 ? '24 שעות' : `${n} ימים`, n === 1 ? '24 ساعة' : `${n} أيام`, n === 1 ? '24 hours' : `${n} days`),
+    create: p('צור לינק לחתימה', 'إنشاء رابط التوقيع', 'Create signing link'),
+    creating: p('יוצר…', 'جارٍ الإنشاء…', 'Creating…'),
+    needMark: p('קודם סמן את מקום החתימה', 'حدِّد أولاً مكان التوقيع', 'First mark where to sign'),
+    clear: p('נקה סימון', 'مسح التحديد', 'Clear the mark'),
+    createFail: p('יצירת הלינק נכשלה. נסה שוב.', 'تعذّر إنشاء الرابط. حاول مجدداً.', 'Creating the link failed. Try again.'),
+    ready: p('הלינק מוכן', 'الرابط جاهز', 'The link is ready'),
+    readyHint: p('שלח אותו ללקוח. אחרי שיחתום, המסמך החתום יתויק בתיק אוטומטית.', 'أرسله إلى الموكل. بعد توقيعه سيُحفظ المستند الموقَّع في الملف تلقائياً.', 'Send it to the client. After they sign, the signed document will be filed in the case automatically.'),
+    sendOffice: p('שלח מהוואטסאפ של המשרד', 'إرسال من واتساب المكتب', 'Send from the office\'s WhatsApp'),
+    sending: p('שולח…', 'جارٍ الإرسال…', 'Sending…'),
+    sent: p('נשלח ללקוח', 'أُرسل إلى الموكل', 'Sent to the client'),
+    sendFail: p('ההודעה לא נשלחה מהוואטסאפ של המשרד. אם הלקוח לא כתב למספר המשרד ב-24 השעות האחרונות, ווטסאפ מעביר רק הודעה בתבנית מאושרת, והיא לא אושרה או נדחתה. השתמש באחת משתי האפשרויות האחרות.', 'لم تصل الرسالة (ربما مرّ أكثر من 24 ساعة على آخر رسالة من الموكل). استعمل أحد الخيارين الآخرين.', 'The message was not sent from the office\'s WhatsApp. If the client has not written to the office\'s number in the last 24 hours, WhatsApp delivers only a message in an approved template, and it has not been approved or was rejected. Use one of the other two options.'),
+    openWa: p('פתח וואטסאפ עם ההודעה', 'فتح واتساب مع الرسالة', 'Open WhatsApp with the message'),
+    copy: p('העתק לינק', 'نسخ الرابط', 'Copy link'),
+    copied: p('הועתק', 'تم النسخ', 'Copied'),
+    done: p('סגור', 'إغلاق', 'Close'),
+    earlier: p('בקשות חתימה קודמות למסמך זה', 'طلبات توقيع سابقة لهذا المستند', 'Earlier signing requests for this document'),
     st: (s: SignRequest) =>
       s.status === 'filed'
-        ? ar ? 'وُقِّع وحُفظ في الملف' : 'נחתם ותויק'
+        ? p('נחתם ותויק', 'وُقِّع وحُفظ في الملف', 'Signed and filed')
         : s.status === 'signed'
-          ? ar ? 'وُقِّع' : 'נחתם'
+          ? p('נחתם', 'وُقِّع', 'Signed')
           : s.status === 'cancelled'
-            ? ar ? 'أُلغي' : 'בוטל'
+            ? p('בוטל', 'أُلغي', 'Cancelled')
             : s.expires_at < new Date().toISOString()
-              ? ar ? 'انتهت الصلاحية' : 'פג תוקף'
+              ? p('פג תוקף', 'انتهت الصلاحية', 'Expired')
               : s.opened_at
-                ? ar ? 'فُتح، بانتظار التوقيع' : 'נפתח, ממתין לחתימה'
-                : ar ? 'بانتظار التوقيع' : 'ממתין לחתימה',
-    cancel: ar ? 'إلغاء' : 'בטל',
+                ? p('נפתח, ממתין לחתימה', 'فُتح، بانتظار التوقيع', 'Opened, waiting for signature')
+                : p('ממתין לחתימה', 'بانتظار التوقيع', 'Waiting for signature'),
+    cancel: p('בטל', 'إلغاء', 'Cancel'),
     msg: (name: string, office: string, link: string) =>
       ar
         ? `مرحباً ${name}، مرفق مستند لتوقيعك من ${office || 'مكتب المحاماة'}: «${title}». للقراءة والتوقيع اضغط على الرابط:\n${link}`
@@ -251,7 +253,7 @@ export function SignRequestModal({ doc, caseId }: { doc: DocumentRecord; caseId:
 
   return (
     <Modal onClose={close} className="sign-req-modal">
-      <div dir="rtl" style={{ display: 'flex', flexDirection: 'column', gap: 14, color: ink, fontFamily: 'Heebo, Assistant, system-ui, sans-serif', minHeight: 0 }}>
+      <div dir={langDir(lang)} style={{ display: 'flex', flexDirection: 'column', gap: 14, color: ink, fontFamily: 'Heebo, Assistant, system-ui, sans-serif', minHeight: 0 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, paddingInline: 52 }}>
           <b style={{ fontSize: 19, fontWeight: 800 }}>{L.head}</b>
           <span style={{ fontSize: 13.5, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
@@ -325,7 +327,7 @@ export function SignRequestModal({ doc, caseId }: { doc: DocumentRecord; caseId:
                   </label>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                     <span style={label}>{L.phone}</span>
-                    <input style={{ ...field, textAlign: 'right' }} dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <input style={{ ...field, textAlign: lang === 'en' ? 'left' : 'right' }} dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
                   </label>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                     <span style={label}>{L.days}</span>

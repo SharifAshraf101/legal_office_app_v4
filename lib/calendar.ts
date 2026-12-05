@@ -9,6 +9,7 @@ import {
   officeDateTimeToIso,
 } from './dates';
 import { caseName, clientName } from './cases';
+import { localeFor } from './translations';
 import { doneTaskKeys, reminderDisplayTitle, REMINDER_PREFIX_RE, taskIdentityKey } from './tasks';
 import type {
   CalendarEvent,
@@ -52,6 +53,17 @@ export function calendarText(key: string, lang: Lang): string {
       allUpcoming: 'كل الأحداث والمهام',
       noItems: 'لا توجد أحداث أو مهام للعرض',
     },
+    en: {
+      day: 'Day',
+      week: 'Week',
+      month: 'Month',
+      list: 'List',
+      today: 'Today',
+      thisWeek: 'This week',
+      thisMonth: 'This month',
+      allUpcoming: 'All events and tasks',
+      noItems: 'No events or tasks to show',
+    },
   };
   return labels[lang]?.[key] || labels.he[key] || key;
 }
@@ -63,6 +75,11 @@ export function weekdayNames(lang: Lang, full = false): string[] {
       ? ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
       : ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
   }
+  if (lang === 'en') {
+    return full
+      ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  }
   return full
     ? ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת']
     : ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
@@ -73,12 +90,12 @@ export function weekdayNames(lang: Lang, full = false): string[] {
  *  `ar-EG` would format dates/times/numbers with Eastern Arabic
  *  numerals (٠١٢٣٤٥٦٧٨٩) which the firm does not use. */
 export function calendarLocale(lang: Lang): string {
-  return lang === 'ar' ? 'ar-EG-u-nu-latn' : 'he-IL-u-nu-latn';
+  return localeFor(lang);
 }
 
 /** Source line 4308. */
 export function eventTypeLabel(type: string, lang: Lang, t: (k: string) => string): string {
-  if (type === 'hearingMeeting') return lang === 'ar' ? 'جلسة/اجتماع' : 'דיון';
+  if (type === 'hearingMeeting') return lang === 'ar' ? 'جلسة/اجتماع' : lang === 'en' ? 'Hearing' : 'דיון';
   if (type === 'hearing') return t('hearing');
   if (type === 'meeting') return t('meeting');
   if (type === 'reminder') return t('reminder');
@@ -96,7 +113,8 @@ export function calendarHearingNatureFallback(
 ): string {
   const naturesHe = ['דיון מקדמי', 'דיון הוכחות', 'סיכומים בעל פה', 'פגישה עם הלקוח'];
   const naturesAr = ['جلسة تمهيدية', 'جلسة إثباتات', 'تلخيصات شفوية', 'اجتماع مع الموكل'];
-  const list = lang === 'ar' ? naturesAr : naturesHe;
+  const naturesEn = ['Preliminary hearing', 'Evidence hearing', 'Oral summations', 'Meeting with the client'];
+  const list = lang === 'ar' ? naturesAr : lang === 'en' ? naturesEn : naturesHe;
   const id = String(item?.id || '');
   const m = id.match(/EV-H-(\d+)/);
   if (m) {
@@ -166,7 +184,9 @@ export function calendarSecondaryLine(
   ) {
     return lang === 'ar'
       ? 'أُدرج موعد الجلسة من قرار قضائي بواسطة الذكاء الاصطناعي (AI).'
-      : 'מועד הדיון יובא מהחלטה שיפוטית על ידי הבינה המלאכותית (AI).';
+      : lang === 'en'
+        ? 'The hearing date was imported from a court decision by the AI.'
+        : 'מועד הדיון יובא מהחלטה שיפוטית על ידי הבינה המלאכותית (AI).';
   }
   return title;
 }
@@ -215,7 +235,7 @@ export function calendarCaseParts(
   if (!c) {
     const fb = (fallbackClient || '').trim();
     return {
-      client: fb || (lang === 'ar' ? 'بدون موكل' : 'ללא לקוח'),
+      client: fb || (lang === 'ar' ? 'بدون موكل' : lang === 'en' ? 'No client' : 'ללא לקוח'),
       caseType: '-',
       court: '-',
       caseNumber: '-',
@@ -555,7 +575,15 @@ export function conflictWarningMessage(
     : (existing.dateTime || '');
   const title =
     (lang === 'ar' ? existing.titleAr || existing.title : existing.title || existing.titleAr) ||
-    (lang === 'ar' ? '(بدون عنوان)' : '(ללא כותרת)');
+    (lang === 'ar' ? '(بدون عنوان)' : lang === 'en' ? '(Untitled)' : '(ללא כותרת)');
+  if (lang === 'en') {
+    return (
+      'An existing event in the calendar conflicts with the new one:\n\n' +
+      `• Title: ${title}\n` +
+      `• Date and time: ${dateStr}\n\n` +
+      'Continue anyway?'
+    );
+  }
   if (lang === 'ar') {
     return (
       'يوجد موعد سابق في اليومية يتعارض مع الموعد الجديد:\n\n' +

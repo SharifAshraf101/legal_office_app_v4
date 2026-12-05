@@ -5,6 +5,7 @@
 // and files the signed copy in the case (components/SignedDocsFiler.tsx).
 
 import { officeAuthHeader } from './officeToken';
+import type { Lang } from '@/types';
 
 const WORKER_URL = (process.env.NEXT_PUBLIC_WORKER_URL || '').replace(/\/$/, '');
 /** The app's public address — the same one the client-bot links use. */
@@ -77,7 +78,7 @@ export async function createSignRequest(input: {
   signerName: string;
   phone: string;
   officeName: string;
-  lang: 'he' | 'ar';
+  lang: Lang;
   days: number;
   box: SignBox;
 }): Promise<{ token: string } | null> {
@@ -91,7 +92,7 @@ export async function createSignRequest(input: {
     signer_name: input.signerName,
     phone: input.phone,
     office_name: input.officeName,
-    lang: input.lang,
+    lang: input.lang === 'ar' ? 'ar' : 'he',
     days: input.days,
     ...input.box,
   });

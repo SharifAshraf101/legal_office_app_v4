@@ -1,0 +1,14 @@
+/* Profitability — module-only rules (see the conventions at the top of app/admin/admin.css). */
+@layer sa {
+  .sa-root .sa-pf-notes { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px 28px !important; font-size: 13px !important; }
+  .sa-root .sa-pf-note { display: flex !important; flex-direction: column !important; gap: 3px !important; min-inline-size: 0 !important; }
+  .sa-root .sa-pf-note-head { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; font-weight: 600 !important; color: var(--sa-navy) !important; }
+  .sa-root .sa-pf-note-wide { grid-column: 1 / -1 !important; padding-block-start: 12px !important; border-block-start: 1px solid var(--sa-line) !important; color: var(--sa-muted) !important; }
+  .sa-root .sa-pf-tags { display: flex !important; flex-wrap: wrap !important; gap: 4px !important; margin-block-start: 2px !important; }
+  .sa-root .sa-pf-legend { font-size: 12px !important; color: var(--sa-muted) !important; }
+  .sa-root .sa-pf-outside { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 28px !important; font-size: 13px !important; }
+  .sa-root .sa-pf-outside-item { display: flex !important; flex-direction: column !important; gap: 2px !important; min-inline-size: 0 !important; }
+  @media (max-width: 1023px) {
+    .sa-root .sa-pf-notes, .sa-root .sa-pf-outside { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+}

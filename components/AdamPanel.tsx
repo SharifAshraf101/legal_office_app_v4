@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { answerAdam, applyAdamDraft, cancelAdamJob, caseAdamJobs, latestAdamJob, sendToAdam, type AdamJob, type AdamPackage } from '@/lib/adam';
+import { langDir, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 /**
  * "טיוטת אדם" — the case-brain card for the Adam bridge. "שלח לאדם" stores a
@@ -22,7 +24,7 @@ export function AdamPanel({
 }: {
   caseId: string;
   documentId?: string;
-  lang: 'he' | 'ar';
+  lang: Lang;
   buildPackage: (request: string) => AdamPackage;
   onOpenWord: (text: string) => void;
   /** Called after Adam's draft became the document's reply draft. */
@@ -31,38 +33,48 @@ export function AdamPanel({
   onShowDocument?: (documentId: string) => void;
   className?: string;
 }) {
-  const ar = lang === 'ar';
+  const p = (he: string, ar: string, en: string) => pick(lang, he, ar, en);
   const L = {
-    title: ar ? 'مسودة آدم' : 'טיוטת אדם',
-    intro: ar
-      ? 'يعدّ آدم مسودة بعد التشاور مع يوسف (ChatGPT) وسعيد (Gemini)، مع حذف تفاصيل الهوية قبل الإرسال.'
-      : 'אדם מכין טיוטה לאחר התייעצות עם יוסף (ChatGPT) וסעיד (Gemini), ומוחק פרטים מזהים לפני השליחה.',
-    ask: ar ? 'إرسال إلى آدم' : 'שלח לאדם',
-    again: ar ? 'طلب جديد من آدم' : 'בקשה חדשה מאדם',
-    cancel: ar ? 'إلغاء الطلب' : 'בטל בקשה',
-    placeholder: ar ? 'تعليمات لآدم (اختياري)…' : 'הנחיות לאדם (לא חובה)…',
-    pending: ar
-      ? 'تم حفظ الطلب. سيبدأ آدم العمل عليه تلقائياً خلال دقيقة تقريباً ويتشاور مع يوسف وسعيد — بشرط أن يكون حاسوب المكتب مشغّلاً ومتصفّح Chrome مفتوحاً.'
-      : 'הבקשה נשמרה. אדם יתחיל לעבוד עליה אוטומטית תוך כדקה ויתייעץ עם יוסף וסעיד — בתנאי שמחשב המשרד דלוק ודפדפן Chrome פתוח.',
-    working: ar ? 'آدم يعمل على المسودة…' : 'אדם עובד על הטיוטה…',
-    error: ar ? 'تعذّر على آدم إكمال الطلب:' : 'אדם לא הצליח להשלים את הבקשה:',
-    word: ar ? 'فتح في Word' : 'פתח ב-Word',
-    tabs: ar
-      ? { draft: 'المسودة الموحّدة', table: 'المقارنة', disputes: 'نقاط الخلاف', yosef: 'يوسف', saeed: 'سعيد' }
-      : { draft: 'טיוטה משולבת', table: 'השוואה', disputes: 'מחלוקות', yosef: 'יוסף', saeed: 'סעיד' },
-    cols: ar
-      ? ['الادعاء', 'آدم', 'يوسف', 'سعيد', 'التقييم', 'التوصية']
-      : ['הטענה', 'אדם', 'יוסף', 'סעיד', 'הערכה', 'המלצה'],
-    toVerify: ar ? 'للاستكمال / للتحقق' : 'להשלמה / לאימות',
-    devil: ar ? 'محامي الشيطان' : 'פרקליט השטן',
-    none: ar ? 'لا يوجد.' : 'אין.',
-    sending: ar ? 'جارٍ الإرسال…' : 'שולח…',
-    qTitle: ar ? 'آدم يحتاج إلى معلومات منك:' : 'אדם צריך ממך מידע:',
-    qSend: ar ? 'إرسال الأجوبة لآدم' : 'שלח תשובות לאדם',
-    qPh: ar ? 'الجواب…' : 'התשובה…',
-    apply: ar ? 'اعتماد كمسودة الرد' : 'העבר לטיוטת התגובה',
-    applied: ar ? 'اعتُمدت كمسودة الرد' : 'הועבר לטיוטת התגובה',
-    answered: ar ? 'أُرسلت الأجوبة. آدم يتابع العمل…' : 'התשובות נשלחו. אדם ממשיך לעבוד…',
+    title: p('טיוטת אדם', 'مسودة آدم', 'Adam\'s draft'),
+    intro: p(
+      'אדם מכין טיוטה לאחר התייעצות עם יוסף (ChatGPT) וסעיד (Gemini), ומוחק פרטים מזהים לפני השליחה.',
+      'يعدّ آدم مسودة بعد التشاور مع يوسف (ChatGPT) وسعيد (Gemini)، مع حذف تفاصيل الهوية قبل الإرسال.',
+      'Adam prepares a draft after consulting Yosef (ChatGPT) and Saeed (Gemini), and removes identifying details before sending.',
+    ),
+    ask: p('שלח לאדם', 'إرسال إلى آدم', 'Send to Adam'),
+    again: p('בקשה חדשה מאדם', 'طلب جديد من آدم', 'New request to Adam'),
+    cancel: p('בטל בקשה', 'إلغاء الطلب', 'Cancel request'),
+    placeholder: p('הנחיות לאדם (לא חובה)…', 'تعليمات لآدم (اختياري)…', 'Instructions for Adam (optional)…'),
+    pending: p(
+      'הבקשה נשמרה. אדם יתחיל לעבוד עליה אוטומטית תוך כדקה ויתייעץ עם יוסף וסעיד — בתנאי שמחשב המשרד דלוק ודפדפן Chrome פתוח.',
+      'تم حفظ الطلب. سيبدأ آدم العمل عليه تلقائياً خلال دقيقة تقريباً ويتشاور مع يوسف وسعيد — بشرط أن يكون حاسوب المكتب مشغّلاً ومتصفّح Chrome مفتوحاً.',
+      'The request was saved. Adam will start working on it automatically within about a minute and will consult Yosef and Saeed — provided the office computer is on and the Chrome browser is open.',
+    ),
+    working: p('אדם עובד על הטיוטה…', 'آدم يعمل على المسودة…', 'Adam is working on the draft…'),
+    error: p('אדם לא הצליח להשלים את הבקשה:', 'تعذّر على آدم إكمال الطلب:', 'Adam could not complete the request:'),
+    word: p('פתח ב-Word', 'فتح في Word', 'Open in Word'),
+    tabs: pick(
+      lang,
+      { draft: 'טיוטה משולבת', table: 'השוואה', disputes: 'מחלוקות', yosef: 'יוסף', saeed: 'סעיד' },
+      { draft: 'المسودة الموحّدة', table: 'المقارنة', disputes: 'نقاط الخلاف', yosef: 'يوسف', saeed: 'سعيد' },
+      { draft: 'Merged draft', table: 'Comparison', disputes: 'Disputed points', yosef: 'Yosef', saeed: 'Saeed' },
+    ),
+    cols: pick(
+      lang,
+      ['הטענה', 'אדם', 'יוסף', 'סעיד', 'הערכה', 'המלצה'],
+      ['الادعاء', 'آدم', 'يوسف', 'سعيد', 'التقييم', 'التوصية'],
+      ['Claim', 'Adam', 'Yosef', 'Saeed', 'Assessment', 'Recommendation'],
+    ),
+    toVerify: p('להשלמה / לאימות', 'للاستكمال / للتحقق', 'To complete / to verify'),
+    devil: p('פרקליט השטן', 'محامي الشيطان', 'Devil\'s advocate'),
+    none: p('אין.', 'لا يوجد.', 'None.'),
+    sending: p('שולח…', 'جارٍ الإرسال…', 'Sending…'),
+    qTitle: p('אדם צריך ממך מידע:', 'آدم يحتاج إلى معلومات منك:', 'Adam needs information from you:'),
+    qSend: p('שלח תשובות לאדם', 'إرسال الأجوبة لآدم', 'Send answers to Adam'),
+    qPh: p('התשובה…', 'الجواب…', 'The answer…'),
+    apply: p('העבר לטיוטת התגובה', 'اعتماد كمسودة الرد', 'Move to the response draft'),
+    applied: p('הועבר לטיוטת התגובה', 'اعتُمدت كمسودة الرد', 'Moved to the response draft'),
+    answered: p('התשובות נשלחו. אדם ממשיך לעבוד…', 'أُرسلت الأجوبة. آدم يتابع العمل…', 'The answers were sent. Adam is continuing to work…'),
   };
   const [job, setJob] = useState<AdamJob | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -162,13 +174,13 @@ export function AdamPanel({
   const asking = job?.status === 'question' && !!job.questions?.length;
 
   return (
-    <section className={'adam-box ' + className} dir="rtl" lang={lang}>
+    <section className={'adam-box ' + className} dir={langDir(lang)} lang={lang}>
       <header className="adam-top">
         <span className="adam-mark" aria-hidden>
           <i className="fas fa-user-tie" />
         </span>
         <b className="adam-h">{L.title}</b>
-        {job && <span className={'adam-state adam-s-' + job.status}>{statusLabel(job.status, ar)}</span>}
+        {job && <span className={'adam-state adam-s-' + job.status}>{statusLabel(job.status, lang)}</span>}
       </header>
 
       {!loaded ? null : asking ? (
@@ -209,7 +221,7 @@ export function AdamPanel({
         </div>
       ) : r ? (
         <>
-          {r.summary && <p className="adam-sum">{r.summary}</p>}
+          {r.summary && <p className="adam-sum" dir={lang === 'en' ? 'auto' : undefined}>{r.summary}</p>}
           <nav className="adam-tabs" role="tablist">
             {(Object.keys(L.tabs) as (keyof typeof L.tabs)[]).map((k) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} className={'adam-tab' + (tab === k ? ' adam-on' : '')} onClick={() => setTab(k)}>
@@ -218,7 +230,7 @@ export function AdamPanel({
               </button>
             ))}
           </nav>
-          <div className="adam-body">
+          <div className="adam-body" dir={lang === 'en' ? 'auto' : undefined}>
             {tab === 'draft' && (
               <>
                 <pre className="adam-text">{r.draft}</pre>
@@ -274,9 +286,9 @@ export function AdamPanel({
                   {r.disputes.map((d, i) => (
                     <li key={i}>
                       <b>{d.point}</b>
-                      {d.adam && <span><i>{ar ? 'آدم' : 'אדם'}:</i> {d.adam}</span>}
-                      {d.yosef && <span><i>{ar ? 'يوسف' : 'יוסף'}:</i> {d.yosef}</span>}
-                      {d.saeed && <span><i>{ar ? 'سعيد' : 'סעיד'}:</i> {d.saeed}</span>}
+                      {d.adam && <span><i>{p('אדם', 'آدم', 'Adam')}:</i> {d.adam}</span>}
+                      {d.yosef && <span><i>{p('יוסף', 'يوسف', 'Yosef')}:</i> {d.yosef}</span>}
+                      {d.saeed && <span><i>{p('סעיד', 'سعيد', 'Saeed')}:</i> {d.saeed}</span>}
                     </li>
                   ))}
                 </ol>
@@ -324,20 +336,14 @@ export function AdamPanel({
               />
               <span>
                 {(o.status === 'done'
-                  ? ar
-                    ? 'مسودة آدم جاهزة للمستند: '
-                    : 'טיוטת אדם מוכנה למסמך: '
+                  ? p('טיוטת אדם מוכנה למסמך: ', 'مسودة آدم جاهزة للمستند: ', "Adam's draft is ready for the document: ")
                   : o.status === 'question'
-                    ? ar
-                      ? 'آدم ينتظر إجاباتك في المستند: '
-                      : 'אדם מחכה לתשובות שלך במסמך: '
-                    : ar
-                      ? 'آدم يعمل الآن على مستند آخر في هذا الملف: '
-                      : 'אדם עובד כעת על מסמך אחר בתיק: ') + (o.title || o.documentId || '')}
+                    ? p('אדם מחכה לתשובות שלך במסמך: ', 'آدم ينتظر إجاباتك في المستند: ', 'Adam is waiting for your answers on the document: ')
+                    : p('אדם עובד כעת על מסמך אחר בתיק: ', 'آدم يعمل الآن على مستند آخر في هذا الملف: ', 'Adam is now working on another document of this case: ')) + (o.title || o.documentId || '')}
               </span>
               {onShowDocument && o.documentId && (
                 <button type="button" className="adam-link" onClick={() => onShowDocument(String(o.documentId))}>
-                  {ar ? 'عرض' : 'הצג'}
+                  {p('הצג', 'عرض', 'Show')}
                 </button>
               )}
             </li>
@@ -353,7 +359,7 @@ export function AdamPanel({
               <i className="fas fa-paper-plane" aria-hidden /> {busy ? L.sending : L.ask}
             </button>
             <button type="button" className="adam-link" onClick={() => setAskOpen(false)}>
-              {ar ? 'إغلاق' : 'סגור'}
+              {p('סגור', 'إغلاق', 'Close')}
             </button>
           </div>
         </div>
@@ -362,8 +368,9 @@ export function AdamPanel({
   );
 }
 
-function statusLabel(s: AdamJob['status'], ar: boolean): string {
+function statusLabel(s: AdamJob['status'], lang: Lang): string {
   const he = { pending: 'ממתין', working: 'בעבודה', question: 'שאלות אליך', answered: 'נענה', done: 'מוכן', error: 'שגיאה', cancelled: 'בוטל' };
   const a = { pending: 'بالانتظار', working: 'قيد العمل', question: 'أسئلة لك', answered: 'تمّت الإجابة', done: 'جاهز', error: 'خطأ', cancelled: 'ملغى' };
-  return (ar ? a : he)[s];
+  const en = { pending: 'Pending', working: 'In progress', question: 'Questions for you', answered: 'Answered', done: 'Ready', error: 'Error', cancelled: 'Cancelled' };
+  return pick(lang, he, a, en)[s];
 }

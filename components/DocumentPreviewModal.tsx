@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { Modal } from './Modal';
 import { getFilingFileBlob, openDocumentFromLegalOfficeFolder } from '@/lib/disk';
 import { dropboxRawUrl, isDropboxConfigured } from '@/lib/dropbox';
@@ -292,25 +293,17 @@ export function DocumentPreviewModal({ doc }: { doc: DocumentRecord }) {
   }, [doc.id]);
 
   const T = {
-    loading: lang === 'ar' ? 'جارٍ تحميل المعاينة…' : 'טוען תצוגה מקדימה…',
+    loading: pick(lang, 'טוען תצוגה מקדימה…', 'جارٍ تحميل المعاينة…', 'Loading preview…'),
     error:
-      lang === 'ar'
-        ? 'تعذّر تحميل المستند للمعاينة.'
-        : 'טעינת המסמך לתצוגה מקדימה נכשלה.',
+      pick(lang, 'טעינת המסמך לתצוגה מקדימה נכשלה.', 'تعذّر تحميل المستند للمعاينة.', 'Loading the document for preview failed.'),
     unsupported:
-      lang === 'ar'
-        ? 'لا يمكن معاينة هذا النوع من الملفات داخل التطبيق.'
-        : 'לא ניתן להציג תצוגה מקדימה לסוג קובץ זה בתוך האפליקציה.',
-    openExternal: lang === 'ar' ? 'فتح المستند' : 'פתח את המסמך',
-    download: lang === 'ar' ? 'تنزيل' : 'הורדה',
+      pick(lang, 'לא ניתן להציג תצוגה מקדימה לסוג קובץ זה בתוך האפליקציה.', 'لا يمكن معاينة هذا النوع من الملفات داخل التطبيق.', 'This file type cannot be previewed inside the app.'),
+    openExternal: pick(lang, 'פתח את המסמך', 'فتح المستند', 'Open the document'),
+    download: pick(lang, 'הורדה', 'تنزيل', 'Download'),
     needDropbox: isOfficeDevice()
-      ? lang === 'ar'
-        ? 'لعرض/تنزيل المستندات من السحابة يجب ربط Dropbox على هذا الجهاز.'
-        : 'כדי להציג/להוריד מסמכים מהענן יש לחבר את Dropbox במכשיר זה.'
-      : lang === 'ar'
-        ? 'هذا جهاز محمول/بعيد: لعرض المستند يجب تنزيله من Dropbox السحابي — لكنّ Dropbox غير مربوط على هذا الجهاز. اربطه ثم أعد المحاولة.'
-        : 'זהו מכשיר נייד/מרוחק: כדי להציג את המסמך יש להורידו מ-Dropbox קלאוד — אך Dropbox אינו מחובר במכשיר זה. חבר אותו ונסה שוב.',
-    connectDropbox: lang === 'ar' ? 'ربط Dropbox' : 'חיבור Dropbox',
+      ? pick(lang, 'כדי להציג/להוריד מסמכים מהענן יש לחבר את Dropbox במכשיר זה.', 'لعرض/تنزيل المستندات من السحابة يجب ربط Dropbox على هذا الجهاز.', 'To view or download documents from the cloud, connect Dropbox on this device.')
+      : pick(lang, 'זהו מכשיר נייד/מרוחק: כדי להציג את המסמך יש להורידו מ-Dropbox קלאוד — אך Dropbox אינו מחובר במכשיר זה. חבר אותו ונסה שוב.', 'هذا جهاز محمول/بعيد: لعرض المستند يجب تنزيله من Dropbox السحابي — لكنّ Dropbox غير مربوط على هذا الجهاز. اربطه ثم أعد المحاولة.', 'This is a mobile/remote device: to view the document it has to be downloaded from Dropbox cloud — but Dropbox is not connected on this device. Connect it and try again.'),
+    connectDropbox: pick(lang, 'חיבור Dropbox', 'ربط Dropbox', 'Connect Dropbox'),
   };
 
   const connectDropbox = () => {

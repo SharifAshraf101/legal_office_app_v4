@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
 import { portalClientSearchText, portalLabel } from '@/lib/portal';
+import { pick } from '@/lib/translations';
 import { PortalLoginCard } from './PortalLoginCard';
 
 /**
@@ -19,20 +20,26 @@ export function PortalSearch() {
   const placeholder =
     lang === 'ar'
       ? 'بحث بحسب اسم الموكل، رقم الهوية أو رقم الهاتف'
-      : 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון';
+      : lang === 'en'
+        ? 'Search by client name, ID number or phone number'
+        : 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון';
   const emptyHint =
     lang === 'ar'
       ? 'اكتب اسم الموكل أو رقم الهوية أو رقم الهاتف لعرض النتائج.'
-      : 'הקלד שם לקוח, תעודת זהות או מספר טלפון כדי להציג תוצאות.';
+      : lang === 'en'
+        ? 'Type a client name, ID number or phone number to show results.'
+        : 'הקלד שם לקוח, תעודת זהות או מספר טלפון כדי להציג תוצאות.';
   const noResults =
     lang === 'ar'
       ? 'لا يوجد موكلون مطابقون للبحث'
-      : 'לא נמצאו לקוחות התואמים לחיפוש';
-  const activeLabel = lang === 'ar' ? 'ملفات نشطة' : 'תיקים פעילים';
-  const closedLabel = lang === 'ar' ? 'ملفات مغلقة' : 'תיקים סגורים';
-  const idLabel = lang === 'ar' ? 'رقم الهوية' : 'תעודת זהות';
-  const phoneLabel = lang === 'ar' ? 'الهاتف' : 'טלפון';
-  const searchInputLabel = lang === 'ar' ? 'بحث عن موكل' : 'חיפוש לקוח';
+      : lang === 'en'
+        ? 'No clients match the search'
+        : 'לא נמצאו לקוחות התואמים לחיפוש';
+  const activeLabel = pick(lang, 'תיקים פעילים', 'ملفات نشطة', 'Active cases');
+  const closedLabel = pick(lang, 'תיקים סגורים', 'ملفات مغلقة', 'Closed cases');
+  const idLabel = pick(lang, 'תעודת זהות', 'رقم الهوية', 'ID number');
+  const phoneLabel = pick(lang, 'טלפון', 'الهاتف', 'Phone');
+  const searchInputLabel = pick(lang, 'חיפוש לקוח', 'بحث عن موكل', 'Client search');
 
   const filtered = useMemo(() => {
     const raw = query.trim();
@@ -54,7 +61,9 @@ export function PortalSearch() {
     ? emptyHint
     : lang === 'ar'
       ? `تم العثور على ${filtered.length} من ${state.clients.length} موكلون`
-      : `נמצאו ${filtered.length} מתוך ${state.clients.length} לקוחות`;
+      : lang === 'en'
+        ? `Found ${filtered.length} of ${state.clients.length} clients`
+        : `נמצאו ${filtered.length} מתוך ${state.clients.length} לקוחות`;
 
   const onPick = (id: string) => {
     dispatch({ type: 'SET_PORTAL_CLIENT', clientId: id });

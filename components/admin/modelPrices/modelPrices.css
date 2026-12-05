@@ -1,0 +1,17 @@
+/* AI Model Pricing — module-only rules (see the conventions at the top of app/admin/admin.css). */
+@layer sa {
+  .sa-root .sa-mp-help { display: flex !important; flex-direction: column !important; gap: 8px !important; font-size: 13px !important; }
+  .sa-root .sa-mp-missing { display: flex !important; flex-direction: column !important; gap: 8px !important; margin-block-start: 8px !important; }
+  .sa-root .sa-mp-missing-row { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 6px 14px !important; padding-block-start: 8px !important; border-block-start: 1px solid var(--sa-line) !important; }
+  .sa-root .sa-mp-missing-main { display: flex !important; flex-direction: column !important; gap: 0 !important; flex: 1 1 260px !important; min-inline-size: 0 !important; }
+  .sa-root .sa-mp-tags { display: inline-flex !important; flex-wrap: wrap !important; gap: 4px !important; align-items: center !important; }
+  .sa-root .sa-mp-note { white-space: normal !important; max-inline-size: 18rem !important; }
+  .sa-root .sa-mp-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px 16px !important; }
+  .sa-root .sa-mp-form-wide { grid-column: 1 / -1 !important; }
+  .sa-root .sa-mp-fx-now { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 12px 24px !important; }
+  .sa-root .sa-mp-fx-rate { font-size: 24px !important; font-weight: 700 !important; color: var(--sa-navy) !important; line-height: 1.3 !important; }
+  .sa-root .sa-mp-fx-text { display: flex !important; flex-direction: column !important; gap: 2px !important; min-inline-size: 0 !important; }
+  @media (max-width: 560px) {
+    .sa-root .sa-mp-form { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+}

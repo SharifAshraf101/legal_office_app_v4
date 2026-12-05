@@ -35,7 +35,11 @@ export function useAnnexPick() {
 
       if (!doc.relativePath) {
         window.alert(
-          lang === 'ar' ? 'لم يتم حفظ ملف لهذا المستند.' : 'לא נשמר קובץ עבור מסמך זה.',
+          lang === 'ar'
+            ? 'لم يتم حفظ ملف لهذا المستند.'
+            : lang === 'en'
+              ? 'No file was saved for this document.'
+              : 'לא נשמר קובץ עבור מסמך זה.',
         );
         return;
       }
@@ -51,7 +55,9 @@ export function useAnnexPick() {
         window.alert(
           lang === 'ar'
             ? 'تعذّر تحميل ملف المستند. حاول مرة أخرى.'
-            : 'לא ניתן היה לטעון את קובץ המסמך. נסה שוב.',
+            : lang === 'en'
+              ? 'The document file could not be loaded. Try again.'
+              : 'לא ניתן היה לטעון את קובץ המסמך. נסה שוב.',
         );
         return;
       }

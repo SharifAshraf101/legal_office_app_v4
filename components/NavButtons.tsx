@@ -4,6 +4,8 @@ import { useAppState } from '@/hooks/useAppState';
 import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 /**
  * Shared nav-button list rendered by both the desktop sidebar and the mobile
@@ -43,11 +45,11 @@ const DESKTOP_ONLY = new Set(['netsync', 'annexes']);
  *  controlled two-line wrap inside the narrow sidebar button. */
 function tabLabel(
   id: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
   tFn: (k: string) => string,
 ): React.ReactNode {
-  if (id === 'search') return lang === 'ar' ? 'بحث شامل' : 'חיפוש כולל';
-  if (id === 'financeDetail') return lang === 'ar' ? 'الأتعاب' : 'שכר טרחה';
+  if (id === 'search') return pick(lang, 'חיפוש כולל', 'بحث شامل', 'Global search');
+  if (id === 'financeDetail') return pick(lang, 'שכר טרחה', 'الأتعاب', 'Fees');
   if (id === 'portal') {
     // Two-line render: "שער תקשורת" / "עם לקוחות" (Hebrew),
     // "بوابة تواصل" / "الموكلون" (Arabic) — fits the narrow sidebar
@@ -58,6 +60,12 @@ function tabLabel(
         <br />
         الموكلون
       </>
+    ) : lang === 'en' ? (
+      <>
+        Client
+        <br />
+        portal
+      </>
     ) : (
       <>
         שער תקשורת
@@ -66,9 +74,9 @@ function tabLabel(
       </>
     );
   }
-  if (id === 'documents') return lang === 'ar' ? 'المستندات' : 'מסמכים';
-  if (id === 'tasks') return lang === 'ar' ? 'مهام' : 'משימות';
-  if (id === 'netsync') return lang === 'ar' ? 'تزامن النت' : 'סנכרון נט';
+  if (id === 'documents') return pick(lang, 'מסמכים', 'المستندات', 'Documents');
+  if (id === 'tasks') return pick(lang, 'משימות', 'مهام', 'Tasks');
+  if (id === 'netsync') return pick(lang, 'סנכרון נט', 'تزامن النت', 'Net sync');
   if (id === 'annexes') {
     // Two lines, like the portal label: the narrow sidebar button cuts a
     // single-line label short ("ادارة الملحق…").
@@ -77,6 +85,12 @@ function tabLabel(
         ادارة
         <br />
         الملحقات
+      </>
+    ) : lang === 'en' ? (
+      <>
+        Exhibit
+        <br />
+        management
       </>
     ) : (
       <>

@@ -98,19 +98,21 @@ export async function verifyLegalOfficeDirectoryPermission(
 }
 
 /** Source line 3222. Throws a translated error when the browser lacks support. */
-export function assertFileSystemAccess(lang: 'he' | 'ar'): void {
+export function assertFileSystemAccess(lang: Lang): void {
   if (!isBrowser || !('showDirectoryPicker' in window)) {
     throw new Error(
       lang === 'ar'
         ? 'المتصفح لا يدعم اختيار مجلد. استخدم Chrome أو Edge.'
-        : 'הדפדפן אינו תומך בבחירת תיקייה. השתמש ב-Chrome או Edge.',
+        : lang === 'en'
+          ? 'This browser does not support choosing a folder. Use Chrome or Edge.'
+          : 'הדפדפן אינו תומך בבחירת תיקייה. השתמש ב-Chrome או Edge.',
     );
   }
 }
 
 /** Open the directory picker and persist the chosen handle. */
 export async function pickAndSaveDirectory(
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<DirectoryHandle> {
   assertFileSystemAccess(lang);
   const handle = await (window as unknown as {
@@ -164,7 +166,7 @@ export function scheduleLegalOfficeDiskAutoSave(
  *  handle exists yet / permission was revoked, prompt the picker exactly
  *  once. Must be called from inside a user gesture (click). */
 export async function ensureLegalOfficeFolder(
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<DirectoryHandle | null> {
   // 1. Already saved?
   let handle = await loadSavedLegalOfficeDirectoryHandle();
@@ -325,7 +327,7 @@ export async function saveDocumentToLegalOfficeFolder(
  *  Returns false only when nothing could be opened (caller shows a message). */
 export async function openDocumentFromLegalOfficeFolder(
   relativePath: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<boolean> {
   const fileName = relativePath.split('/').filter(Boolean).pop() || '';
   const inlineViewable = isInlineViewable(fileName);
@@ -373,7 +375,7 @@ export async function openDocumentFromLegalOfficeFolder(
  *  when neither source has the file. */
 export async function getFilingFileBlob(
   relativePath: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<Blob | null> {
   // 0. Server-side Dropbox proxy through the Worker — the OFFICE'S canonical
   //    store, and the ONLY source that works on a remote phone/laptop with no
@@ -417,7 +419,7 @@ export async function getFilingFileBlob(
  *  duplicate-"Clients" cases. Returns null if not found / no folder. */
 async function readLocalFilingFile(
   relativePath: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<File | null> {
   try {
     const root = await ensureLegalOfficeFolder(lang);
@@ -482,7 +484,7 @@ function downloadBlob(file: Blob, name: string): void {
  *  when the file can't be fetched from any source. */
 async function loadFilingBlobForDownload(
   relativePath: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<Blob | null> {
   if (!relativePath) return null;
   if (relativePath.startsWith('http://') || relativePath.startsWith('https://')) {
@@ -553,7 +555,7 @@ export async function fetchFilingDocumentFile(
     fileName?: string | null;
     title?: string | null;
   },
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<File | null> {
   const rp = doc.relativePath || '';
   if (!rp) return null;
@@ -574,7 +576,7 @@ export async function downloadFilingDocument(
     fileName?: string | null;
     title?: string | null;
   },
-  lang: 'he' | 'ar',
+  lang: Lang,
 ): Promise<boolean> {
   const rp = doc.relativePath || '';
   if (!rp) return false;

@@ -4,6 +4,7 @@ import { officeMarkup } from '@/lib/contentClass';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName, money } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import {
@@ -30,7 +31,7 @@ export function FinanceDetail() {
     return (
       <section className="panel">
         <div className="panel-body">
-          {lang === 'ar' ? 'لم يتم اختيار ملف' : 'לא נבחר תיק'}
+          {pick(lang, 'לא נבחר תיק', 'لم يتم اختيار ملف', 'No case selected')}
         </div>
       </section>
     );
@@ -48,27 +49,26 @@ export function FinanceDetail() {
   );
   const debt = Math.max(0, Number(c.agreedFee || 0) - feeTotal);
   const debtClass = debt > 0 ? 'debt' : 'clear';
-  const zero = lang === 'ar' ? '0 ₪' : '0 ש״ח';
+  const zero = pick(lang, '0 ש״ח', '0 ₪', '₪0');
   const openEdit = () => modalStack.open(<FinanceEdit caseId={c.id} />);
 
   // "Classic Design" (Settings → home style = classic): the same figures,
   // payments, edit and back actions, in the dark navy + gold look.
   if (officeMarkup(state.homeStyle)) {
-    const ar = lang === 'ar';
     const H = {
-      h: ar ? 'الأتعاب والدفعات' : 'שכר טרחה ותשלומים',
-      sub: ar ? 'إدارة أتعاب الملف والدفعات المرتبطة به' : 'ניהול שכר הטרחה של התיק והתשלומים הקשורים אליו',
-      caseLbl: ar ? 'الملف المرتبط' : 'התיק הקשור',
-      fee: ar ? 'مجموع دفعات الأتعاب' : 'סך הכל תשלומי שכר טרחה',
-      nonFee: ar ? 'رسوم، ودائع ومتفرقات' : 'סך תשלומי אגרות, פיקדונות ושונות',
-      debt: ar ? 'الدين المتبقي' : 'החוב הנותר',
-      log: ar ? 'قائمة الدفعات' : 'רשימת התשלומים',
-      logSub: ar ? 'الدفعات التي دفعها الموكل' : 'התשלומים ששולמו על ידי הלקוח',
-      date: ar ? 'التاريخ' : 'תאריך',
-      desc: ar ? 'البيان' : 'פירוט',
-      amount: ar ? 'المبلغ' : 'סכום',
-      empty: ar ? 'لا توجد دفعات مسجلة' : 'אין תשלומים רשומים',
-      back: ar ? 'رجوع' : 'חזרה',
+      h: pick(lang, 'שכר טרחה ותשלומים', 'الأتعاب والدفعات', 'Fees and payments'),
+      sub: pick(lang, 'ניהול שכר הטרחה של התיק והתשלומים הקשורים אליו', 'إدارة أتعاب الملف والدفعات المرتبطة به', 'Manage the case\'s fee and the payments related to it'),
+      caseLbl: pick(lang, 'התיק הקשור', 'الملف المرتبط', 'Related case'),
+      fee: pick(lang, 'סך הכל תשלומי שכר טרחה', 'مجموع دفعات الأتعاب', 'Total fee payments'),
+      nonFee: pick(lang, 'סך תשלומי אגרות, פיקדונות ושונות', 'رسوم، ودائع ومتفرقات', 'Total court fees, deposits and miscellaneous payments'),
+      debt: pick(lang, 'החוב הנותר', 'الدين المتبقي', 'Remaining debt'),
+      log: pick(lang, 'רשימת התשלומים', 'قائمة الدفعات', 'Payment list'),
+      logSub: pick(lang, 'התשלומים ששולמו על ידי הלקוח', 'الدفعات التي دفعها الموكل', 'Payments made by the client'),
+      date: pick(lang, 'תאריך', 'التاريخ', 'Date'),
+      desc: pick(lang, 'פירוט', 'البيان', 'Details'),
+      amount: pick(lang, 'סכום', 'المبلغ', 'Amount'),
+      empty: pick(lang, 'אין תשלומים רשומים', 'لا توجد دفعات مسجلة', 'No payments recorded'),
+      back: pick(lang, 'חזרה', 'رجوع', 'Back'),
     };
     return (
       <section className={'kx-root fd-root' + (state.homeStyle !== 'classic' ? ' kx-modern' : '')}>
@@ -185,7 +185,7 @@ export function FinanceDetail() {
     <section className="panel finance-detail-panel">
       <div className="panel-body finance-detail-body">
         <h2 className="finance-detail-title">
-          {lang === 'ar' ? 'الأتعاب' : 'שכר טרחה'}
+          {pick(lang, 'שכר טרחה', 'الأتعاب', 'Fees')}
         </h2>
         <div
           className="case-edit-toolbar finance-edit-toolbar"
@@ -202,8 +202,8 @@ export function FinanceDetail() {
           <button
             type="button"
             className="finance-detail-back-btn"
-            aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-            title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+            aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+            title={pick(lang, 'חזרה', 'رجوع', 'Back')}
             onClick={goBack}
             style={{
               position: 'absolute',
@@ -237,7 +237,7 @@ export function FinanceDetail() {
             <strong>{clientDisplayName(client, lang)}</strong>
           </div>
           <div className="finance-detail-card">
-            <span>{lang === 'ar' ? 'الملف المرتبط' : 'התיק הקשור'}</span>
+            <span>{pick(lang, 'התיק הקשור', 'الملف المرتبط', 'Related case')}</span>
             <strong>
               {caseName(c, lang)} · {c.caseNumber}
             </strong>
@@ -248,22 +248,18 @@ export function FinanceDetail() {
           </div>
           <div className="finance-detail-card">
             <span>
-              {lang === 'ar'
-                ? 'مجموع دفعات الأتعاب'
-                : 'סך הכל תשלומי שכר טרחה'}
+              {pick(lang, 'סך הכל תשלומי שכר טרחה', 'مجموع دفعات الأتعاب', 'Total fee payments')}
             </span>
             <strong>{money(feeTotal)}</strong>
           </div>
           <div className="finance-detail-card">
             <span>
-              {lang === 'ar'
-                ? 'رسوم، ودائع ومتفرقات'
-                : 'סך תשלומי אגרות, פיקדונות ושונות'}
+              {pick(lang, 'סך תשלומי אגרות, פיקדונות ושונות', 'رسوم، ودائع ومتفرقات', 'Total court fees, deposits and miscellaneous payments')}
             </span>
             <strong>{money(nonFeeTotal)}</strong>
           </div>
           <div className="finance-detail-card">
-            <span>{lang === 'ar' ? 'الدين المتبقي' : 'החוב הנותר'}</span>
+            <span>{pick(lang, 'החוב הנותר', 'الدين المتبقي', 'Remaining debt')}</span>
             <button
               type="button"
               className={'finance-debt-pill ' + debtClass}
@@ -276,17 +272,15 @@ export function FinanceDetail() {
         <div className="finance-payments-section">
           <div className="finance-payments-divider" />
           <h3 className="finance-payments-title">
-            {lang === 'ar' ? 'قائمة الدفعات' : 'רשימת התשלומים'}
+            {pick(lang, 'רשימת התשלומים', 'قائمة الدفعات', 'Payment list')}
           </h3>
           <div className="finance-payments-subtitle">
-            {lang === 'ar'
-              ? 'الدفعات التي دفعها الموكل'
-              : 'התשלומים ששולמו על ידי הלקוח'}
+            {pick(lang, 'התשלומים ששולמו על ידי הלקוח', 'الدفعات التي دفعها الموكل', 'Payments made by the client')}
           </div>
           <div className="finance-payments-list">
             {payments.length === 0 ? (
               <div className="case-empty">
-                {lang === 'ar' ? 'لا توجد دفعات مسجلة' : 'אין תשלומים רשומים'}
+                {pick(lang, 'אין תשלומים רשומים', 'لا توجد دفعات مسجلة', 'No payments recorded')}
               </div>
             ) : (
               payments.map((p) => {

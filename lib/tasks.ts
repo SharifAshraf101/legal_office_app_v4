@@ -7,20 +7,20 @@ import { clientDisplayName } from './clients';
 
 /** Source line 5017. */
 export function tasksLabel(lang: Lang): string {
-  return lang === 'ar' ? 'المهام' : 'משימות';
+  return lang === 'ar' ? 'المهام' : lang === 'en' ? 'Tasks' : 'משימות';
 }
 
 /** Source line 5018. */
-export function taskText(he: string, ar: string, lang: Lang): string {
-  return lang === 'ar' ? ar : he;
+export function taskText(he: string, ar: string, lang: Lang, en: string): string {
+  return lang === 'ar' ? ar : lang === 'en' ? en : he;
 }
 
 /** Source line 5019. */
 export function taskStatusLabel(status: string | undefined, lang: Lang): string {
   const map: Record<string, string> = {
-    open: taskText('פתוחה', 'مفتوحة', lang),
-    progress: taskText('בטיפול', 'قيد المعالجة', lang),
-    done: taskText('בוצעה', 'تمت', lang),
+    open: taskText('פתוחה', 'مفتوحة', lang, 'Open'),
+    progress: taskText('בטיפול', 'قيد المعالجة', lang, 'In progress'),
+    done: taskText('בוצעה', 'تمت', lang, 'Done'),
   };
   return map[status ?? 'open'] || map.open;
 }
@@ -28,9 +28,9 @@ export function taskStatusLabel(status: string | undefined, lang: Lang): string 
 /** Source line 5020. */
 export function taskPriorityLabel(priority: string | undefined, lang: Lang): string {
   const map: Record<string, string> = {
-    normal: taskText('רגילה', 'عادية', lang),
-    urgent: taskText('דחופה', 'مستعجلة', lang),
-    critical: taskText('דחופה מאוד', 'عاجلة جداً', lang),
+    normal: taskText('רגילה', 'عادية', lang, 'Normal'),
+    urgent: taskText('דחופה', 'مستعجلة', lang, 'Urgent'),
+    critical: taskText('דחופה מאוד', 'عاجلة جداً', lang, 'Very urgent'),
   };
   return map[priority ?? 'normal'] || map.normal;
 }
@@ -85,9 +85,9 @@ export function taskDueInfo(
   const diff = Math.round((d.getTime() - today.getTime()) / 86400000);
   let suffix = '';
   if (task.status !== 'done') {
-    if (diff < 0) suffix = taskText(' · באיחור', ' · متأخرة', lang);
-    else if (diff === 0) suffix = taskText(' · היום', ' · اليوم', lang);
-    else if (diff === 1) suffix = taskText(' · מחר', ' · غداً', lang);
+    if (diff < 0) suffix = taskText(' · באיחור', ' · متأخرة', lang, ' · Overdue');
+    else if (diff === 0) suffix = taskText(' · היום', ' · اليوم', lang, ' · Today');
+    else if (diff === 1) suffix = taskText(' · מחר', ' · غداً', lang, ' · Tomorrow');
   }
   const cls =
     task.status === 'done'
@@ -347,15 +347,15 @@ export function taskIsUrgent(task: Task): boolean {
 
 /** Source line 7299. */
 export function taskQuickLabel(key: TaskQuickFilter, lang: Lang): string {
-  const labels: Record<TaskQuickFilter, [string, string]> = {
-    all: ['הכול', 'الكل'],
-    today: ['להיום', 'لليوم'],
-    overdue: ['באיחור', 'متأخرة'],
-    urgent: ['דחופות', 'مستعجلة'],
-    open: ['פתוחות', 'مفتوحة'],
-    done: ['בוצעו', 'تمت'],
+  const labels: Record<TaskQuickFilter, [string, string, string]> = {
+    all: ['הכול', 'الكل', 'All'],
+    today: ['להיום', 'لليوم', 'Due today'],
+    overdue: ['באיחור', 'متأخرة', 'Overdue'],
+    urgent: ['דחופות', 'مستعجلة', 'Urgent'],
+    open: ['פתוחות', 'مفتوحة', 'Open'],
+    done: ['בוצעו', 'تمت', 'Done'],
   };
-  return lang === 'ar' ? labels[key][1] : labels[key][0];
+  return lang === 'ar' ? labels[key][1] : lang === 'en' ? labels[key][2] : labels[key][0];
 }
 
 /** Source line 7310. */

@@ -12,6 +12,7 @@ import { EMAIL_VERIFICATION_ON, requestPasswordReset, sendVerificationEmail, sig
 import { hasAdminToken, officeAuthHeader } from '@/lib/officeToken';
 import { ROBOT_CHECK_HEADER, ROBOT_CHECK_SITE_KEY, RobotCheck } from './RobotCheck';
 import { acceptTerms } from '@/lib/officeTerms';
+import { langDir, pick } from '@/lib/translations';
 import type { Lang } from '@/types';
 
 interface LoginScreenProps {
@@ -73,12 +74,38 @@ const STRINGS = {
     adminLink: 'إدارة النظام',
     emailPh: 'name@office.com',
   },
+  en: {
+    signInTitle: 'Sign in to the office',
+    signUpTitle: 'Open an office account',
+    subtitle: 'Law office management system',
+    email: 'E-mail',
+    password: 'Password',
+    officeName: 'Office name',
+    signIn: 'Sign in',
+    signUp: 'Create account',
+    toSignUp: 'No account yet? Open a new office',
+    toSignIn: 'Already have an account? Sign in',
+    working: 'One moment…',
+    noAccessTitle: 'No access to the office yet',
+    noAccessBody:
+      'You are signed in, but the office is waiting for the system administrator\'s approval, or its access has been suspended. Please contact the system administrator.',
+    pendingTitle: 'The account was created',
+    pendingBody:
+      'Your office is waiting for the system administrator\'s approval. Once approved, you will have full access the next time you sign in.',
+    backToSignIn: 'Back to sign-in',
+    errGeneric: 'Something went wrong. Check the details and try again.',
+    minPass: 'The password must be at least 8 characters long.',
+    showPass: 'Show password',
+    hidePass: 'Hide password',
+    adminLink: 'System administration',
+    emailPh: 'name@office.com',
+  },
 } as const;
 
 export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   const t = STRINGS[lang] || STRINGS.he;
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
-  const L = (he: string, ar: string) => (lang === 'ar' ? ar : he);
+  const L = (he: string, ar: string, en: string) => pick(lang, he, ar, en);
   // A message that takes the form's place: "a link was sent", and the like.
   const [notice, setNotice] = useState<{ title: string; body: string; warn?: string } | null>(null);
   const [resent, setResent] = useState(false);
@@ -122,10 +149,11 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
           return;
         }
         setNotice({
-          title: L('בדקו את תיבת הדואר', 'تحقّقوا من صندوق البريد'),
+          title: L('בדקו את תיבת הדואר', 'تحقّقوا من صندوق البريد', 'Check your inbox'),
           body: L(
             `אם הכתובת ${email.trim()} רשומה במערכת, נשלח אליה עכשיו קישור לקביעת סיסמה חדשה. הקישור תקף לשעה. אם ההודעה לא הגיעה תוך כמה דקות, בדקו בתיקיית הספאם.`,
             `إذا كان العنوان ${email.trim()} مسجّلًا في النظام، أُرسل إليه الآن رابط لتعيين كلمة مرور جديدة. الرابط صالح لساعة. إن لم تصل الرسالة خلال دقائق، تحقّقوا من مجلد الرسائل غير المرغوب فيها.`,
+            `If the address ${email.trim()} is registered in the system, a link to set a new password has just been sent to it. The link is valid for one hour. If the message has not arrived within a few minutes, check the spam folder.`,
           ),
           // Outlook's mailboxes put a new sender's mail in Junk, where its
           // links are switched off until the message is moved out.
@@ -133,6 +161,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
             ? L(
                 'שימו לב: בתיבות Outlook ו-Hotmail ההודעה מגיעה בדרך כלל לתיקיית "דואר זבל" (Junk Email). פתחו אותה שם, סמנו אותה כ"לא דואר זבל" (Not Junk) כדי שתעבור לתיבה הראשית, ורק אז לחצו על הקישור — בתיקיית דואר הזבל הקישור אינו פעיל.',
                 'تنبيه: في صناديق Outlook و Hotmail تصل الرسالة غالبًا إلى مجلد "البريد غير الهام" (Junk Email). افتحوها هناك، وعلّموها كـ"ليست بريدًا غير هام" (Not Junk) لتنتقل إلى الوارد، وبعدها فقط اضغطوا على الرابط — في مجلد البريد غير الهام الرابط معطَّل.',
+                'Please note: in Outlook and Hotmail mailboxes the message usually lands in the "Junk Email" folder. Open it there, mark it as "Not Junk" so that it moves to the inbox, and only then click the link — in the Junk Email folder the link is switched off.',
               )
             : undefined,
         });
@@ -163,6 +192,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
             L(
               'כדי לפתוח חשבון יש לאשר את תנאי השימוש ואת מדיניות הפרטיות.',
               'لفتح حساب يجب الموافقة على شروط الاستخدام وسياسة الخصوصية.',
+              'To open an account, you must accept the terms of use and the privacy policy.',
             ),
           );
           return;
@@ -171,7 +201,9 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
           setError(
             lang === 'ar'
               ? 'فحص الأمان لم يكتمل بعد. انتظر لحظة وحاول مجدداً.'
-              : 'בדיקת האבטחה עוד לא הסתיימה. המתינו רגע ונסו שוב.',
+              : lang === 'en'
+                ? 'The security check has not finished yet. Wait a moment and try again.'
+                : 'בדיקת האבטחה עוד לא הסתיימה. המתינו רגע ונסו שוב.',
           );
           return;
         }
@@ -249,7 +281,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
 
   return (
     <div
-      dir="rtl"
+      dir={langDir(lang)}
       style={{
         position: 'fixed',
         inset: 0,
@@ -303,6 +335,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                   ? L(
                       `שלחנו קישור אימות לכתובת ${email.trim()}. לחיצה על הקישור מפעילה את המשרד. אם ההודעה לא הגיעה תוך כמה דקות, בדקו בתיקיית הספאם. אם כבר אימתתם והמשרד עדיין לא נפתח, הוא ממתין לאישור מנהל המערכת.`,
                       `أرسلنا رابط تأكيد إلى العنوان ${email.trim()}. الضغط على الرابط يفعّل المكتب. إن لم تصل الرسالة خلال دقائق، تحقّقوا من مجلد الرسائل غير المرغوب فيها. إذا أكّدتم العنوان ولم يُفتح المكتب بعد، فهو بانتظار موافقة مدير النظام.`,
+                      `We sent a confirmation link to ${email.trim()}. Clicking the link activates the office. If the message has not arrived within a few minutes, check the spam folder. If you have already confirmed and the office still has not opened, it is waiting for the system administrator's approval.`,
                     )
                   : noAccess
                     ? t.noAccessBody
@@ -349,7 +382,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                   opacity: resent ? 0.7 : 1,
                 }}
               >
-                {resent ? L('הקישור נשלח שוב', 'أُرسل الرابط مجددًا') : L('שליחת הקישור שוב', 'إرسال الرابط مجددًا')}
+                {resent ? L('הקישור נשלח שוב', 'أُرسل الرابط مجددًا', 'The link was sent again') : L('שליחת הקישור שוב', 'إرسال الرابط مجددًا', 'Send the link again')}
               </button>
             )}
             <button
@@ -380,15 +413,15 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         ) : (
           <>
             <h1 style={{ margin: '0 0 4px', fontSize: 24, letterSpacing: '-.03em', color: 'var(--text)' }}>
-              {mode === 'forgot' ? L('איפוס סיסמה', 'إعادة تعيين كلمة المرور') : mode === 'signin' ? t.signInTitle : t.signUpTitle}
+              {mode === 'forgot' ? L('איפוס סיסמה', 'إعادة تعيين كلمة المرور', 'Reset password') : mode === 'signin' ? t.signInTitle : t.signUpTitle}
             </h1>
             <p style={{ margin: '0 0 22px', color: 'var(--muted)', fontSize: 13.5 }}>
               {mode === 'forgot'
-                ? L('הקלידו את כתובת הדוא״ל של החשבון, ונשלח אליה קישור לקביעת סיסמה חדשה.', 'اكتبوا عنوان البريد الإلكتروني للحساب، وسنرسل إليه رابطًا لتعيين كلمة مرور جديدة.')
+                ? L('הקלידו את כתובת הדוא״ל של החשבון, ונשלח אליה קישור לקביעת סיסמה חדשה.', 'اكتبوا عنوان البريد الإلكتروني للحساب، وسنرسل إليه رابطًا لتعيين كلمة مرور جديدة.', 'Type the account\'s e-mail address, and we will send it a link to set a new password.')
                 : t.subtitle}
             </p>
 
-            <form onSubmit={submit} style={{ display: 'grid', gap: 14, textAlign: 'right' }}>
+            <form onSubmit={submit} style={{ display: 'grid', gap: 14, textAlign: 'start' }}>
               {mode === 'signup' && (
                 <div>
                   <label style={label} htmlFor="office-name">{t.officeName}</label>
@@ -458,7 +491,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                       cursor: 'pointer',
                     }}
                   >
-                    {L('שכחתי סיסמה', 'نسيت كلمة المرور')}
+                    {L('שכחתי סיסמה', 'نسيت كلمة المرور', 'Forgot my password')}
                   </button>
                 )}
               </div>
@@ -501,21 +534,22 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                     style={{ width: 18, height: 18, marginTop: 3, flex: '0 0 auto' }}
                   />
                   <span>
-                    {L('קראתי ואני מאשר/ת בשם המשרד את ', 'قرأتُ وأوافق باسم المكتب على ')}
+                    {L('קראתי ואני מאשר/ת בשם המשרד את ', 'قرأتُ وأوافق باسم المكتب على ', 'I have read and accept, on behalf of the office, the ')}
                     <a href={lang === 'ar' ? '/terms/?lang=ar' : '/terms/'} target="_blank" rel="noopener" style={{ color: 'var(--primary)', fontWeight: 800 }}>
-                      {L('תנאי השימוש', 'شروط الاستخدام')}
+                      {L('תנאי השימוש', 'شروط الاستخدام', 'terms of use')}
                     </a>
-                    {L(' ואת ', ' وعلى ')}
+                    {L(' ואת ', ' وعلى ', ' and the ')}
                     <a href={lang === 'ar' ? '/privacy/?lang=ar' : '/privacy/'} target="_blank" rel="noopener" style={{ color: 'var(--primary)', fontWeight: 800 }}>
-                      {L('מדיניות הפרטיות', 'سياسة الخصوصية')}
+                      {L('מדיניות הפרטיות', 'سياسة الخصوصية', 'privacy policy')}
                     </a>
                     .
+                    {lang === 'en' && ' The documents are available in Hebrew (the binding text) and in Arabic.'}
                   </span>
                 </label>
               )}
 
               {mode === 'signup' && (
-                <RobotCheck lang={lang === 'ar' ? 'ar' : 'he'} round={robotRound} onToken={setRobotToken} />
+                <RobotCheck lang={lang} round={robotRound} onToken={setRobotToken} />
               )}
 
               <button
@@ -539,7 +573,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                 {busy
                   ? t.working
                   : mode === 'forgot'
-                    ? L('שליחת קישור לאיפוס', 'إرسال رابط إعادة التعيين')
+                    ? L('שליחת קישור לאיפוס', 'إرسال رابط إعادة التعيين', 'Send reset link')
                     : mode === 'signin'
                       ? t.signIn
                       : t.signUp}

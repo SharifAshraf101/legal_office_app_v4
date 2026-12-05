@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   FileText,
   FolderOpen,
   Lock,
@@ -68,7 +69,8 @@ import {
   financePaidItemsForCase,
   paymentTypeLabel,
 } from '@/lib/finance';
-import type { Case, Client, DocumentRecord } from '@/types';
+import { langDir, localeFor, pick, t as translate } from '@/lib/translations';
+import type { Case, Client, DocumentRecord, Lang } from '@/types';
 import { MainScreenBackButton } from '../MainScreenBackButton';
 import { AddPaymentModal } from '../AddPaymentModal';
 import { CaseDetail } from '../CaseDetail';
@@ -138,7 +140,7 @@ type WhatsAppPhoneSummary = {
 };
 
 /** Hub time label: today -> HH:MM, yesterday -> "אתמול", else DD/MM. */
-function hubTimeLabel(ts: number, lang: 'he' | 'ar'): string {
+function hubTimeLabel(ts: number, lang: Lang): string {
   if (!ts) return '';
   const d = new Date(ts);
   const now = new Date();
@@ -147,7 +149,7 @@ function hubTimeLabel(ts: number, lang: 'he' | 'ar'): string {
   if (diffDays === 0) {
     return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
-  if (diffDays === 1) return lang === 'ar' ? 'أمس' : 'אתמול';
+  if (diffDays === 1) return pick(lang, 'אתמול', 'أمس', 'Yesterday');
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
 }
 
@@ -183,8 +185,9 @@ export default function PortalModern({
    *  so a bare visit (no phone) still can't fall through to the hub. */
   deepLink?: boolean;
 } = {}) {
+  const { lang } = useT();
   return (
-    <div className="modern-portal-root" dir="rtl" style={{ minHeight: '100%' }}>
+    <div className="modern-portal-root" dir={langDir(lang)} style={{ minHeight: '100%' }}>
       <PortalShell autoLoginPhone={autoLoginPhone} deepLink={deepLink} />
     </div>
   );
@@ -279,9 +282,9 @@ function PortalShell({
       const first = caseSummaries[0];
       return {
         id: c.id,
-        name: name || (lang === 'ar' ? 'موكل' : 'לקוח'),
+        name: name || (pick(lang, 'לקוח', 'موكل', 'Client')),
         caseNo: first?.caseNumber || '',
-        caseType: first?.title || (lang === 'ar' ? 'بدون قضية' : 'ללא תיק'),
+        caseType: first?.title || (pick(lang, 'ללא תיק', 'بدون قضية', 'No case')),
         cases: caseSummaries,
         ...(() => {
           const phoneKey = normalizePhoneForLinks(c.phone);
@@ -310,7 +313,7 @@ function PortalShell({
       const ta = a.lastTs || 0;
       const tb = b.lastTs || 0;
       if (ta !== tb) return tb - ta; // most recent conversation next
-      return a.name.localeCompare(b.name, lang === 'ar' ? 'ar' : 'he');
+      return a.name.localeCompare(b.name, lang);
     });
   }, [state.clients, state.casesArr, lang, waSummary]);
 
@@ -341,7 +344,7 @@ function PortalShell({
         id: 'wa:' + key,
         name: local,
         caseNo: '',
-        caseType: lang === 'ar' ? 'رقم غير مسجَّل كموكّل' : 'מספר שאינו רשום כלקוח',
+        caseType: pick(lang, 'מספר שאינו רשום כלקוח', 'رقم غير مسجَّل كموكّل', 'Number not registered as a client'),
         cases: [],
         time: hubTimeLabel(lastTs, lang),
         unread: unseen,
@@ -379,7 +382,7 @@ function PortalShell({
         id: 'wa:' + key,
         name: local,
         caseNo: '',
-        caseType: lang === 'ar' ? 'رقم غير مسجَّل كموكّل' : 'מספר שאינו רשום כלקוח',
+        caseType: pick(lang, 'מספר שאינו רשום כלקוח', 'رقم غير مسجَّل كموكّل', 'Number not registered as a client'),
         cases: [],
         time: hubTimeLabel(lastIn, lang),
         unread: unseen,
@@ -445,7 +448,7 @@ function PortalShell({
   // Build the bot's ClientRow directly from the matched client (so we don't
   // depend on the 30-row hub slice) in a given language — rebuilt when the
   // client picks a language, so the name/case labels match their choice.
-  function buildClientRow(matched: Client, lng: 'he' | 'ar'): ClientRow {
+  function buildClientRow(matched: Client, lng: Lang): ClientRow {
     const allCases = state.casesArr.filter((cs) => cs.clientId === matched.id);
     const activeCases = allCases.filter((cs) => cs.status !== 'inactive');
     const displayCases = activeCases.length > 0 ? activeCases : allCases;
@@ -457,9 +460,9 @@ function PortalShell({
     const name = clientDisplayName(matched, lng);
     return {
       id: matched.id,
-      name: name || (lng === 'ar' ? 'موكل' : 'לקוח'),
+      name: name || (pick(lng, 'לקוח', 'موكل', 'Client')),
       caseNo: caseSummaries[0]?.caseNumber || '',
-      caseType: caseSummaries[0]?.title || (lng === 'ar' ? 'بدون قضية' : 'ללא תיק'),
+      caseType: caseSummaries[0]?.title || (pick(lng, 'ללא תיק', 'بدون قضية', 'No case')),
       cases: caseSummaries,
       time: '',
       unread: 0,
@@ -716,12 +719,12 @@ function LanguageChoiceScreen({
 }
 
 /** Shown while app data hydrates and the phone→client match resolves. */
-function GateScreen({ lang }: { lang: 'he' | 'ar' }) {
+function GateScreen({ lang }: { lang: Lang }) {
   return (
     <div className="tw-flex tw-min-h-[70vh] tw-flex-col tw-items-center tw-justify-center tw-gap-4 tw-px-6 tw-text-center">
       <div className="tw-h-12 tw-w-12 tw-animate-spin tw-rounded-full tw-border-4 tw-border-slate-200 tw-border-t-slate-700" />
       <p className="tw-text-base tw-font-semibold tw-text-slate-700">
-        {lang === 'ar' ? 'جارٍ التحقق من رقمك…' : 'מאמתים את המספר שלך…'}
+        {pick(lang, 'מאמתים את המספר שלך…', 'جارٍ التحقق من رقمك…', 'Verifying your number…')}
       </p>
     </div>
   );
@@ -737,24 +740,16 @@ function DeniedScreen({
   lang,
 }: {
   reason: 'unmatched' | 'ended';
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const title =
     reason === 'ended'
-      ? lang === 'ar'
-        ? 'انتهت الجلسة'
-        : 'השיחה הסתיימה'
-      : lang === 'ar'
-        ? 'الرقم غير معروف'
-        : 'המספר אינו מזוהה';
+      ? pick(lang, 'השיחה הסתיימה', 'انتهت الجلسة', 'The conversation has ended')
+      : pick(lang, 'המספר אינו מזוהה', 'الرقم غير معروف', 'Number not recognised');
   const body =
     reason === 'ended'
-      ? lang === 'ar'
-        ? 'لإعادة الفتح، اضغط مجدداً على الرابط في رسالة واتساب.'
-        : 'לפתיחה מחדש, לחץ שוב על הקישור שנשלח אליך בוואטסאפ.'
-      : lang === 'ar'
-        ? 'رقم هاتفك غير مسجّل في ملفاتنا. يرجى التواصل مع المكتب.'
-        : 'מספר הטלפון שלך אינו רשום במערכת. נא ליצור קשר עם המשרד.';
+      ? pick(lang, 'לפתיחה מחדש, לחץ שוב על הקישור שנשלח אליך בוואטסאפ.', 'لإعادة الفتح، اضغط مجدداً على الرابط في رسالة واتساب.', 'To reopen, tap the link sent to you on WhatsApp again.')
+      : pick(lang, 'מספר הטלפון שלך אינו רשום במערכת. נא ליצור קשר עם המשרד.', 'رقم هاتفك غير مسجّل في ملفاتنا. يرجى التواصل مع المكتب.', 'Your phone number is not registered in the system. Please contact the office.');
   return (
     <div className="tw-flex tw-min-h-[70vh] tw-flex-col tw-items-center tw-justify-center tw-gap-3 tw-px-6 tw-text-center">
       <div className="tw-flex tw-h-14 tw-w-14 tw-items-center tw-justify-center tw-rounded-full tw-bg-slate-100">
@@ -784,7 +779,7 @@ function TopBar({
    *  rendered inside the title block on the bot-mode hub screen). */
   title: ReactNode;
   subtitle: string;
-  lang: 'he' | 'ar';
+  lang: Lang;
   /** Optional decorative icon rendered immediately before the title
    *  inside the title block. In RTL this appears to the right of
    *  the title text (visually "before" it in reading order). */
@@ -840,24 +835,24 @@ function HubScreen({
   pending: ClientRow[];
   onOpenChat: (c: ClientRow, caseId?: string) => void;
   onBack: () => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const { state: appState } = useAppState();
-  const pendingTitle = lang === 'ar' ? 'رسائل لم يُرد عليها' : 'הודעות שטרם נענו';
-  const pendingEmpty = lang === 'ar' ? 'لا توجد رسائل بانتظار الرد' : 'אין הודעות שממתינות למענה';
-  const prospectsTitle = lang === 'ar' ? 'متوجّهون ليسوا موكّلين' : 'פונים שאינם לקוחות';
-  const prospectsEmpty = lang === 'ar' ? 'لا توجد توجّهات من غير الموكّلين' : 'אין פניות ממי שאינו לקוח';
-  const noText = lang === 'ar' ? 'رسالة بدون نص' : 'הודעה ללא טקסט';
+  const pendingTitle = pick(lang, 'הודעות שטרם נענו', 'رسائل لم يُرد عليها', 'Unanswered messages');
+  const pendingEmpty = pick(lang, 'אין הודעות שממתינות למענה', 'لا توجد رسائل بانتظار الرد', 'No messages awaiting a reply');
+  const prospectsTitle = pick(lang, 'פונים שאינם לקוחות', 'متوجّهون ليسوا موكّلين', 'Enquirers who are not clients');
+  const prospectsEmpty = pick(lang, 'אין פניות ממי שאינו לקוח', 'لا توجد توجّهات من غير الموكّلين', 'No enquiries from non-clients');
+  const noText = pick(lang, 'הודעה ללא טקסט', 'رسالة بدون نص', 'Message without text');
   const T = {
     title:
-      lang === 'ar' ? 'مركز التواصل مع الموكلين' : 'מרכז תקשורת עם לקוחות',
+      pick(lang, 'מרכז תקשורת עם לקוחות', 'مركز التواصل مع الموكلين', 'Client communication centre'),
     searchPh:
-      lang === 'ar' ? 'ابحث عن موكل أو رقم ملف...' : 'חיפוש לקוח או מספר תיק...',
-    recent: lang === 'ar' ? 'محادثات أخيرة' : 'שיחות אחרונות',
-    caseLabel: lang === 'ar' ? 'ملف' : 'תיק',
+      pick(lang, 'חיפוש לקוח או מספר תיק...', 'ابحث عن موكل أو رقم ملف...', 'Search for a client or case number...'),
+    recent: pick(lang, 'שיחות אחרונות', 'محادثات أخيرة', 'Recent conversations'),
+    caseLabel: pick(lang, 'תיק', 'ملف', 'case'),
   };
 
-  const backLabel = lang === 'ar' ? 'رجوع' : 'חזרה';
+  const backLabel = pick(lang, 'חזרה', 'رجوع', 'Back');
   // Search by name, phone, or case number / title.
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
@@ -878,13 +873,12 @@ function HubScreen({
   // same client list and the same open-chat actions (row / case chip), in the
   // dark navy + gold look of the office design.
   if (officeMarkup(appState.homeStyle)) {
-    const ar = lang === 'ar';
     const unreadLabel = (n: number) =>
       n <= 0
-        ? ar ? 'لا توجد رسائل جديدة' : 'אין הודעות חדשות'
+        ? pick(lang, 'אין הודעות חדשות', 'لا توجد رسائل جديدة', 'No new messages')
         : n === 1
-          ? ar ? 'رسالة جديدة واحدة' : 'הודעה חדשה אחת'
-          : ar ? `${n} رسائل جديدة` : `${n} הודעות חדשות`;
+          ? pick(lang, 'הודעה חדשה אחת', 'رسالة جديدة واحدة', 'One new message')
+          : pick(lang, `${n} הודעות חדשות`, `${n} رسائل جديدة`, `${n} new messages`);
     return (
       <div className="wh-root">
         <div className="wh-art" aria-hidden>
@@ -897,10 +891,10 @@ function HubScreen({
         <header className="wh-hero">
           <i className="fab fa-whatsapp wh-hero-fa" aria-hidden />
           <div className="wh-hero-text">
-            <h2 className="wh-h">{ar ? 'مركز محادثات الواتساب مع الموكلين' : 'מרכז שיחות הוואטסאפ עם הלקוחות'}</h2>
+            <h2 className="wh-h">{pick(lang, 'מרכז שיחות הוואטסאפ עם הלקוחות', 'مركز محادثات الواتساب مع الموكلين', 'WhatsApp conversations with clients')}</h2>
             <span className="wh-rule" aria-hidden />
             <p className="wh-sub">
-              {ar ? 'البحث واستعراض جميع محادثات الموكلين مع المكتب عبر الواتساب' : 'חיפוש וצפייה בכל שיחות הלקוחות עם המשרד בוואטסאפ'}
+              {pick(lang, 'חיפוש וצפייה בכל שיחות הלקוחות עם המשרד בוואטסאפ', 'البحث واستعراض جميع محادثات الموكلين مع المكتب عبر الواتساب', 'Search and view all client conversations with the office on WhatsApp')}
             </p>
           </div>
         </header>
@@ -909,17 +903,17 @@ function HubScreen({
           <input
             type="search"
             autoComplete="off"
-            placeholder={ar ? 'ابحث عن موكل، رقم هاتف أو رقم ملف...' : 'חיפוש לקוח, מספר טלפון או מספר תיק...'}
+            placeholder={pick(lang, 'חיפוש לקוח, מספר טלפון או מספר תיק...', 'ابحث عن موكل، رقم هاتف أو رقم ملف...', 'Search for a client, phone number or case number...')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         <div className="wh-cols wh-cols-3">
         <section className="wh-col">
-        <h3 className="wh-title">{ar ? 'محادثات الموكلين' : 'שיחות הלקוחות'}</h3>
+        <h3 className="wh-title">{pick(lang, 'שיחות הלקוחות', 'محادثات الموكلين', 'Client conversations')}</h3>
         <div className="wh-list">
-          {clients.length === 0 && <div className="wh-none">{ar ? 'لا يوجد موكلون بعد' : 'אין לקוחות עדיין'}</div>}
-          {q && shown.length === 0 && <div className="wh-none">{ar ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</div>}
+          {clients.length === 0 && <div className="wh-none">{pick(lang, 'אין לקוחות עדיין', 'لا يوجد موكلون بعد', 'No clients yet')}</div>}
+          {q && shown.length === 0 && <div className="wh-none">{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</div>}
           {shown.map((client) => (
             <div key={client.id} className={'wh-entry' + (client.unread > 0 ? ' wh-new' : '')}>
               <div className="wh-box">
@@ -945,7 +939,7 @@ function HubScreen({
                       </button>
                     ))
                   ) : (
-                    <span className="wh-cs wh-cs-none">{ar ? 'بدون قضية' : 'ללא תיק'}</span>
+                    <span className="wh-cs wh-cs-none">{pick(lang, 'ללא תיק', 'بدون قضية', 'No case')}</span>
                   )}
                 </div>
               </div>
@@ -1099,12 +1093,12 @@ function HubScreen({
             <div className="tw-flex tw-flex-col tw-gap-2">
               {clients.length === 0 && (
                 <div className="tw-rounded-3xl tw-border tw-border-slate-100 tw-bg-[#FDFBF5] tw-p-6 tw-text-center tw-text-sm tw-text-slate-400">
-                  {lang === 'ar' ? 'لا يوجد موكلون بعد' : 'אין לקוחות עדיין'}
+                  {pick(lang, 'אין לקוחות עדיין', 'لا يوجد موكلون بعد', 'No clients yet')}
                 </div>
               )}
               {q && shown.length === 0 && (
                 <div className="tw-rounded-3xl tw-border tw-border-slate-100 tw-bg-[#FDFBF5] tw-p-6 tw-text-center tw-text-sm tw-text-slate-400">
-                  {lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}
+                  {pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}
                 </div>
               )}
               {shown.map((client) => (
@@ -1112,8 +1106,8 @@ function HubScreen({
                   key={client.id}
                   client={client}
                   caseSingular={T.caseLabel}
-                  casePlural={lang === 'ar' ? 'ملفات' : 'תיקים'}
-                  emptyLabel={lang === 'ar' ? 'بدون قضية' : 'ללא תיק'}
+                  casePlural={pick(lang, 'תיקים', 'ملفات', 'cases')}
+                  emptyLabel={pick(lang, 'ללא תיק', 'بدون قضية', 'No case')}
                   onOpen={(caseId) => onOpenChat(client, caseId)}
                 />
               ))}
@@ -1142,7 +1136,7 @@ function ChooserScreen({
 }: {
   onPickWhatsApp: () => void;
   onPickBot: () => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const waEnabled = useWhatsAppEnabled();
   const chooserModals = useModalStack();
@@ -1153,9 +1147,7 @@ function ChooserScreen({
   const pickWhatsApp = waEnabled ? onPickWhatsApp : connect;
   const pickBot = waEnabled ? onPickBot : connect;
   const notConnected =
-    lang === 'ar'
-      ? 'لم يُربط رقم WhatsApp بالمكتب بعد — اضغط للربط'
-      : 'עדיין לא חובר מספר WhatsApp למשרד — לחיצה לחיבור';
+    pick(lang, 'עדיין לא חובר מספר WhatsApp למשרד — לחיצה לחיבור', 'لم يُربط رقم WhatsApp بالمكتب بعد — اضغط للربط', 'No WhatsApp number is connected to the office yet — click to connect');
   const { state: appState } = useAppState();
   // Phones: the gateway fills exactly one screen (shrunk if needed), no scroll.
   const cpRef = useRef<HTMLDivElement>(null);
@@ -1205,31 +1197,18 @@ function ChooserScreen({
   // "Modern Design": the same two choices in a light shell (.cp-modern).
   if (officeMarkup(appState.homeStyle)) {
     const modern = appState.homeStyle !== 'classic';
-    const ar = lang === 'ar';
     const C = {
-      title: ar ? 'بوابة التواصل مع الموكلين' : 'שער התקשורת עם הלקוחות',
+      title: pick(lang, 'שער התקשורת עם הלקוחות', 'بوابة التواصل مع الموكلين', 'Client communication portal'),
       sub: modern
-        ? ar
-          ? 'مركز التواصل الرقمي بين المكتب والموكلين'
-          : 'מרכז התקשורת הדיגיטלי בין המשרד ללקוחות'
-        : ar
-          ? 'قنوات تواصل مباشرة وآمنة مع الموكلين لتقديم الخدمات ومتابعة ملفاتهم'
-          : 'ערוצי תקשורת ישירים ומאובטחים עם הלקוחות למתן שירות ומעקב אחר התיקים שלהם',
+        ? pick(lang, 'מרכז התקשורת הדיגיטלי בין המשרד ללקוחות', 'مركز التواصل الرقمي بين المكتب والموكلين', 'The digital communication centre between the office and its clients')
+        : pick(lang, 'ערוצי תקשורת ישירים ומאובטחים עם הלקוחות למתן שירות ומעקב אחר התיקים שלהם', 'قنوات تواصل مباشرة وآمنة مع الموكلين لتقديم الخدمات ومتابعة ملفاتهم', 'Direct, secure channels with clients for service and for following their cases'),
       waSub: modern
-        ? ar
-          ? 'التواصل المباشر مع الموكلين عبر تطبيق واتساب'
-          : 'תקשורת ישירה עם הלקוחות באפליקציית וואטסאפ'
-        : ar
-          ? 'إدارة وإرسال الرسائل والتحديثات للموكلين عبر تطبيق WhatsApp'
-          : 'ניהול ושליחת הודעות ועדכונים ללקוחות באפליקציית WhatsApp',
-      bot: modern ? (ar ? 'بوت الموكلين' : 'בוט הלקוחות') : ar ? 'بوابة الموكلين' : 'שער הלקוחות',
+        ? pick(lang, 'תקשורת ישירה עם הלקוחות באפליקציית וואטסאפ', 'التواصل المباشر مع الموكلين عبر تطبيق واتساب', 'Direct communication with clients on WhatsApp')
+        : pick(lang, 'ניהול ושליחת הודעות ועדכונים ללקוחות באפליקציית WhatsApp', 'إدارة وإرسال الرسائل والتحديثات للموكلين عبر تطبيق WhatsApp', 'Manage and send messages and updates to clients on WhatsApp'),
+      bot: modern ? (pick(lang, 'בוט הלקוחות', 'بوت الموكلين', 'Client bot')) : pick(lang, 'שער הלקוחות', 'بوابة الموكلين', 'Client portal'),
       botSub: modern
-        ? ar
-          ? 'دردشة ذكية لخدمة الموكلين والإجابة على استفساراتهم'
-          : 'צ׳אט חכם לשירות הלקוחות ולמענה על שאלותיהם'
-        : ar
-          ? 'منصة إلكترونية مخصصة للموكلين لمتابعة ملفاتهم وطلباتهم'
-          : 'פלטפורמה מקוונת ייעודית ללקוחות למעקב אחר התיקים והבקשות שלהם',
+        ? pick(lang, 'צ׳אט חכם לשירות הלקוחות ולמענה על שאלותיהם', 'دردشة ذكية لخدمة الموكلين والإجابة على استفساراتهم', 'A smart chat that serves clients and answers their questions')
+        : pick(lang, 'פלטפורמה מקוונת ייעודית ללקוחות למעקב אחר התיקים והבקשות שלהם', 'منصة إلكترونية مخصصة للموكلين لمتابعة ملفاتهم وطلباتهم', 'A dedicated online platform where clients follow their cases and requests'),
     };
     return (
       <div ref={cpRef} className={'cp-root' + (modern ? ' cp-modern' : '')}>
@@ -1260,7 +1239,7 @@ function ChooserScreen({
             <b>{C.bot}</b>
             <span className="cp-choice-text">{waEnabled ? C.botSub : notConnected}</span>
             <span className="cp-go" aria-hidden>
-              <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
+              <i className={'fas ' + (modern ? (lang === 'en' ? 'fa-angles-right' : 'fa-angles-left') : 'fa-arrow-right')} />
             </span>
           </button>
           <button type="button" className="cp-choice cp-wa" onClick={pickWhatsApp}>
@@ -1273,7 +1252,7 @@ function ChooserScreen({
             )}
             <span className="cp-choice-text">{waEnabled ? C.waSub : notConnected}</span>
             <span className="cp-go" aria-hidden>
-              <i className={'fas ' + (modern ? 'fa-angles-left' : 'fa-arrow-right')} />
+              <i className={'fas ' + (modern ? (lang === 'en' ? 'fa-angles-right' : 'fa-angles-left') : 'fa-arrow-right')} />
             </span>
           </button>
         </div>
@@ -1282,21 +1261,15 @@ function ChooserScreen({
   }
 
   const T = {
-    title: lang === 'ar' ? 'مركز التواصل' : 'מרכז תקשורת',
+    title: pick(lang, 'מרכז תקשורת', 'مركز التواصل', 'Communication centre'),
     subtitle:
-      lang === 'ar'
-        ? 'اختر نظام التواصل للمتابعة'
-        : 'בחר את מערכת התקשורת להמשך',
+      pick(lang, 'בחר את מערכת התקשורת להמשך', 'اختر نظام التواصل للمتابعة', 'Choose a communication channel to continue'),
     whatsapp: lang === 'ar' ? 'WhatsApp' : 'WhatsApp',
     whatsappSub:
-      lang === 'ar'
-        ? 'محادثات مباشرة مع الموكلين'
-        : 'שיחות ישירות עם הלקוחות',
-    bot: lang === 'ar' ? 'بوت الموكلين' : 'בוט הלקוחות',
+      pick(lang, 'שיחות ישירות עם הלקוחות', 'محادثات مباشرة مع الموكلين', 'Direct conversations with clients'),
+    bot: pick(lang, 'בוט הלקוחות', 'بوت الموكلين', 'Client bot'),
     botSub:
-      lang === 'ar'
-        ? 'مساعد ذكي للموكلين وعرض المحادثات'
-        : 'עוזר חכם ללקוחות וצפייה בשיחות',
+      pick(lang, 'עוזר חכם ללקוחות וצפייה בשיחות', 'مساعد ذكي للموكلين وعرض المحادثات', 'A smart assistant for clients, and a view of the conversations'),
   };
   // Stacked layout (one card under the other) on every viewport. Icon +
   // padding sizes are clamped against the VIEWPORT HEIGHT so the two
@@ -1382,7 +1355,7 @@ function CasePickerModal({
   cases: Case[];
   documents: import('@/types').DocumentRecord[];
   currentCaseId: string | null;
-  lang: 'he' | 'ar';
+  lang: Lang;
   onPick: (caseId: string) => void;
 }) {
   const modalStack = useModalStack();
@@ -1393,8 +1366,8 @@ function CasePickerModal({
   const [pendingId, setPendingId] = useState<string | null>(
     currentCaseId ?? cases[0]?.id ?? null,
   );
-  const confirmLabel = lang === 'ar' ? 'اختيار' : 'בחר';
-  const cancelLabel = lang === 'ar' ? 'إلغاء' : 'בטל';
+  const confirmLabel = pick(lang, 'בחר', 'اختيار', 'Select');
+  const cancelLabel = pick(lang, 'בטל', 'إلغاء', 'Cancel');
   // Confirm the pick: close the picker, then hand the id to the parent. Used by
   // the bottom "בחר" button AND by a double-click on a row (both close + select).
   const confirmWith = (id: string | null) => {
@@ -1403,22 +1376,18 @@ function CasePickerModal({
     onPick(id);
   };
   const confirm = () => confirmWith(pendingId);
-  const heading = lang === 'ar' ? 'اختر القضية' : 'בחר תיק';
+  const heading = pick(lang, 'בחר תיק', 'اختر القضية', 'Select a case');
   const subtitle =
-    lang === 'ar'
-      ? 'كل قضايا الموكل — اختر واحدة لربط مستندات المحادثة بها'
-      : 'כל תיקי הלקוח — בחר אחד כדי לשייך אליו את מסמכי השיחה';
-  const docsLabel = lang === 'ar' ? 'مستندات' : 'מסמכים';
-  const noDocsLabel = lang === 'ar' ? 'لا توجد مستندات' : 'אין מסמכים';
-  const noCasesLabel = lang === 'ar' ? 'لا توجد قضايا' : 'אין תיקים';
-  const pendingTag = lang === 'ar' ? 'مختار' : 'נבחר';
+    pick(lang, 'כל תיקי הלקוח — בחר אחד כדי לשייך אליו את מסמכי השיחה', 'كل قضايا الموكل — اختر واحدة لربط مستندات المحادثة بها', "All of the client's cases — select one to link the conversation's documents to it");
+  const docsLabel = pick(lang, 'מסמכים', 'مستندات', 'documents');
+  const noDocsLabel = pick(lang, 'אין מסמכים', 'لا توجد مستندات', 'No documents');
+  const noCasesLabel = pick(lang, 'אין תיקים', 'لا توجد قضايا', 'No cases');
+  const pendingTag = pick(lang, 'נבחר', 'مختار', 'Selected');
   const countLabel =
-    lang === 'ar'
-      ? `${cases.length} ${cases.length === 1 ? 'قضية' : 'قضايا'}`
-      : `${cases.length} ${cases.length === 1 ? 'תיק' : 'תיקים'}`;
+    pick(lang, `${cases.length} ${cases.length === 1 ? 'תיק' : 'תיקים'}`, `${cases.length} ${cases.length === 1 ? 'قضية' : 'قضايا'}`, `${cases.length} ${cases.length === 1 ? 'case' : 'cases'}`);
   return (
     <Modal onClose={close} hideBackBtn>
-      <div className="modern-portal-root case-picker-modal-v2" dir={lang === 'ar' ? 'rtl' : 'rtl'}>
+      <div className="modern-portal-root case-picker-modal-v2" dir={langDir(lang)}>
         <div
           style={{
             display: 'flex',
@@ -1508,9 +1477,7 @@ function CasePickerModal({
                     onClick={() => setPendingId(c.id)}
                     onDoubleClick={() => confirmWith(c.id)}
                     title={
-                      lang === 'ar'
-                        ? 'اضغط للتحديد، انقر مرتين للاختيار'
-                        : 'קליק לסימון · דאבל-קליק לבחירה'
+                      pick(lang, 'קליק לסימון · דאבל-קליק לבחירה', 'اضغط للتحديد، انقر مرتين للاختيار', 'Click to mark · double-click to select')
                     }
                     style={{
                       display: 'flex',
@@ -1614,7 +1581,7 @@ function CasePickerModal({
                       </div>
                     </div>
                     <i
-                      className="fas fa-chevron-left"
+                      className={lang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'}
                       style={{ color: isCurrent ? '#10B981' : '#CBD5E1', fontSize: '0.75rem' }}
                     />
                   </button>
@@ -1704,7 +1671,7 @@ function ClientChatScreen({
   /** Called when the client clicks the "Open secure bot login" link
    *  inside an auto-injected bot-help bubble. */
   onOpenBotLogin: () => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const { state, dispatch } = useAppState();
   const modalStack = useModalStack();
@@ -1770,7 +1737,7 @@ function ClientChatScreen({
             id: m.id,
             side: m.direction === 'incoming' ? 'client' : 'office',
             type: 'voice',
-            text: lang === 'ar' ? 'رسالة صوتية' : 'הודעה קולית',
+            text: pick(lang, 'הודעה קולית', 'رسالة صوتية', 'Voice message'),
             transcript: raw.startsWith('🎤') ? raw.replace(/^🎤\s*/, '') : '',
             time: formatHM(new Date(m.timestamp)),
             ts: new Date(m.timestamp).getTime(),
@@ -1956,7 +1923,7 @@ function ClientChatScreen({
   // upfront and surface a friendlier message in that path.
   const createPaymentForSelectedCase = () => {
     if (!selectedCaseId) {
-      window.alert(lang === 'ar' ? 'اختر ملفاً أولاً' : 'יש לבחור תיק קודם');
+      window.alert(pick(lang, 'יש לבחור תיק קודם', 'اختر ملفاً أولاً', 'Select a case first'));
       return;
     }
     dispatch({ type: 'SET_FINANCE_CASE', caseId: selectedCaseId });
@@ -1972,7 +1939,7 @@ function ClientChatScreen({
   const openAddDocumentFromClientFile = (msg: ChatMessage) => {
     if (msg.side !== 'client' || msg.type !== 'file') return;
     if (!selectedCaseId) {
-      window.alert(lang === 'ar' ? 'اختر ملفاً أولاً' : 'יש לבחור תיק קודם');
+      window.alert(pick(lang, 'יש לבחור תיק קודם', 'اختر ملفاً أولاً', 'Select a case first'));
       return;
     }
     // Real File (from a future client-upload flow) takes priority;
@@ -1998,7 +1965,7 @@ function ClientChatScreen({
   // to the local `messages` state so the chat updates live.
   // ──────────────────────────────────────────────────────────
   const nowHHMM = () =>
-    new Date().toLocaleTimeString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'he-IL-u-nu-latn', {
+    new Date().toLocaleTimeString(localeFor(lang), {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -2026,14 +1993,14 @@ function ClientChatScreen({
     // Surface a delivery failure to the lawyer instead of silently pretending
     // the file arrived — a failed send used to leave the file bubble sitting
     // in the chat as if it had been delivered.
-    const warn = (he: string, ar: string) =>
+    const warn = (he: string, ar: string, en: string) =>
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           side: 'office',
           type: 'text',
-          text: '⚠️ ' + (lang === 'ar' ? ar : he),
+          text: '⚠️ ' + pick(lang, he, ar, en),
           time: nowHHMM(),
         },
       ]);
@@ -2044,6 +2011,7 @@ function ClientChatScreen({
       warn(
         'המסמך לא נשלח: אין מספר טלפון ללקוח.',
         'لم يُرسل المستند: لا يوجد رقم هاتف للموكل.',
+        'The document was not sent: the client has no phone number.',
       );
       return;
     }
@@ -2095,10 +2063,11 @@ function ClientChatScreen({
       // Meta returns { messages: [...] } on a successful send.
       if (!res.ok || !(data && data.messages)) {
         console.error('WhatsApp document send failed:', res.status, data);
-        if (data?.code === 'window_closed') warn(whatsappWindowClosedText('he'), whatsappWindowClosedText('ar'));
+        if (data?.code === 'window_closed') warn(whatsappWindowClosedText('he'), whatsappWindowClosedText('ar'), whatsappWindowClosedText('en'));
         else warn(
           'המסמך לא הגיע ללקוח. ודא/י שהמסמך שמור ב-Dropbox ונסה/י שוב.',
           'لم يصل المستند إلى الموكل. تأكد من حفظ المستند في دروبوكس وحاول مجددًا.',
+          'The document did not reach the client. Make sure the document is saved in Dropbox and try again.',
         );
       }
     } catch (e) {
@@ -2106,6 +2075,7 @@ function ClientChatScreen({
       warn(
         'שליחת המסמך נכשלה (שגיאת רשת).',
         'فشل إرسال المستند (خطأ في الشبكة).',
+        'The document could not be sent (network error).',
       );
     }
   };
@@ -2147,7 +2117,7 @@ function ClientChatScreen({
     }
     // A message that did not go out must not sit in the chat as if it had.
     if (failed) {
-      const why = failed === 'window' ? whatsappWindowClosedText(lang) : lang === 'ar' ? 'فشل إرسال الرسالة.' : 'שליחת ההודעה נכשלה.';
+      const why = failed === 'window' ? whatsappWindowClosedText(lang) : pick(lang, 'שליחת ההודעה נכשלה.', 'فشل إرسال الرسالة.', 'The message could not be sent.');
       setMessages((prev) => [
         ...prev.filter((m) => !(m.pending && m.side === 'office' && m.type === 'text' && m.text === text)),
         { id: Date.now() + 1, side: 'office', type: 'text', text: `⚠️ ${why}\n\n«${text}»`, time: nowHHMM() },
@@ -2281,9 +2251,9 @@ function ClientChatScreen({
   };
 
   const T = {
-    case: lang === 'ar' ? 'ملف' : 'תיק',
-    online: lang === 'ar' ? 'متصل' : 'מחובר',
-    today: lang === 'ar' ? 'اليوم' : 'היום',
+    case: pick(lang, 'תיק', 'ملف', 'Case'),
+    online: pick(lang, 'מחובר', 'متصل', 'Online'),
+    today: pick(lang, 'היום', 'اليوم', 'Today'),
   };
   return (
     <div className={'portal-wa-chat tw-flex tw-min-h-full tw-flex-col tw-bg-[#FDFBF5]' + (officeMarkup(state.homeStyle) ? ' wc-classic' : '')}>
@@ -2295,12 +2265,12 @@ function ClientChatScreen({
       <button
         type="button"
         className="main-screen-back-btn portal-wa-chat-back"
-        aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-        title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+        aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+        title={pick(lang, 'חזרה', 'رجوع', 'Back')}
         onClick={onBack}
       >
         <i className="fas fa-arrow-left" />
-        <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+        <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
       </button>
       {officeMarkup(state.homeStyle) && (
         // "Classic Design": the office design's heading + artwork.
@@ -2310,10 +2280,10 @@ function ClientChatScreen({
           </div>
           <i className="fab fa-whatsapp wc-hero-fa" aria-hidden />
           <div className="wc-hero-text">
-            <h2 className="wc-h">{lang === 'ar' ? 'محادثة الواتساب مع الموكل' : 'שיחת הוואטסאפ עם הלקוח'}</h2>
+            <h2 className="wc-h">{pick(lang, 'שיחת הוואטסאפ עם הלקוח', 'محادثة الواتساب مع الموكل', 'WhatsApp conversation with the client')}</h2>
             <span className="wc-rule" aria-hidden />
             <p className="wc-sub">
-              {lang === 'ar' ? 'مراجعة مراسلات الواتساب بين المكتب والموكل' : 'צפייה בהתכתבות הוואטסאפ בין המשרד ללקוח'}
+              {pick(lang, 'צפייה בהתכתבות הוואטסאפ בין המשרד ללקוח', 'مراجعة مراسلات الواتساب بين المكتب والموكل', 'View the WhatsApp correspondence between the office and the client')}
             </p>
           </div>
         </div>
@@ -2403,7 +2373,7 @@ function ClientChatScreen({
                   : 'tw-bg-emerald-500 tw-text-white hover:tw-bg-emerald-600')
               }
             >
-              <span>{lang === 'ar' ? 'إجراءات سريعة' : 'פעולות מהירות'}</span>
+              <span>{pick(lang, 'פעולות מהירות', 'إجراءات سريعة', 'Quick actions')}</span>
               <ChevronDown
                 className={
                   'tw-h-4 tw-w-4 tw-transition-transform ' +
@@ -2508,7 +2478,7 @@ function LawyerSearchScreen({
   clients: ClientRow[];
   onPick: (c: ClientRow) => void;
   onBack: () => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const { state: appState } = useAppState();
   // Every client's bot conversations, from the office's database.
@@ -2554,47 +2524,31 @@ function LawyerSearchScreen({
 
   const T = {
     title:
-      lang === 'ar'
-        ? 'بحث عن محادثات الموكلين مع البوت'
-        : 'חיפוש שיחות לקוחות עם הבוט',
+      pick(lang, 'חיפוש שיחות לקוחות עם הבוט', 'بحث عن محادثات الموكلين مع البوت', 'Search client conversations with the bot'),
     subtitle:
-      lang === 'ar'
-        ? 'اختر موكلاً لقراءة محادثته مع بوت الموكلين'
-        : 'בחר לקוח כדי לקרוא את השיחה שלו עם בוט הלקוחות',
+      pick(lang, 'בחר לקוח כדי לקרוא את השיחה שלו עם בוט הלקוחות', 'اختر موكلاً لقراءة محادثته مع بوت الموكلين', 'Select a client to read their conversation with the client bot'),
     placeholder:
-      lang === 'ar'
-        ? 'ابحث بالاسم، رقم الملف أو نوع القضية...'
-        : 'חיפוש לפי שם, מספר תיק או סוג תיק...',
+      pick(lang, 'חיפוש לפי שם, מספר תיק או סוג תיק...', 'ابحث بالاسم، رقم الملف أو نوع القضية...', 'Search by name, case number or case type...'),
     empty:
-      lang === 'ar' ? 'لا توجد نتائج مطابقة.' : 'לא נמצאו לקוחות תואמים.',
+      pick(lang, 'לא נמצאו לקוחות תואמים.', 'لا توجد نتائج مطابقة.', 'No matching clients found.'),
     count:
-      lang === 'ar'
-        ? `${matches.length} نتيجة`
-        : `${matches.length} תוצאות`,
-    caseLabel: lang === 'ar' ? 'ملف' : 'תיק',
+      pick(lang, `${matches.length} תוצאות`, `${matches.length} نتيجة`, `${matches.length} results`),
+    caseLabel: pick(lang, 'תיק', 'ملف', 'Case'),
     lastCaseLabel:
-      lang === 'ar'
-        ? 'آخر دعوى للموكل:'
-        : 'תביעה אחרונה של הלקוח:',
-    back: lang === 'ar' ? 'رجوع' : 'חזרה',
+      pick(lang, 'תביעה אחרונה של הלקוח:', 'آخر دعوى للموكل:', "Client's latest claim:"),
+    back: pick(lang, 'חזרה', 'رجوع', 'Back'),
     lawyerBanner:
-      lang === 'ar'
-        ? 'وضع العرض — محامي: قراءة محادثات الموكلين مع البوت'
-        : 'מצב צפייה — עורך דין: קריאת שיחות הלקוחות עם הבוט',
+      pick(lang, 'מצב צפייה — עורך דין: קריאת שיחות הלקוחות עם הבוט', 'وضع العرض — محامي: قراءة محادثات الموكلين مع البوت', "View mode — lawyer: reading clients' conversations with the bot"),
     allClientsTitle:
-      lang === 'ar' ? 'جميع الموكلون' : 'כל הלקוחות',
+      pick(lang, 'כל הלקוחות', 'جميع الموكلون', 'All clients'),
     recentTitle:
-      lang === 'ar'
-        ? 'موكلون تحدثوا مع البوت خلال الأسبوع الماضي'
-        : 'לקוחות ששוחחו עם הבוט בשבוע האחרון',
+      pick(lang, 'לקוחות ששוחחו עם הבוט בשבוע האחרון', 'موكلون تحدثوا مع البوت خلال الأسبوع الماضي', 'Clients who talked to the bot in the past week'),
     recentEmpty:
-      lang === 'ar'
-        ? 'لا يوجد موكلون تواصلوا مع البوت خلال الأسبوع الماضي.'
-        : 'אין לקוחות ששוחחו עם הבוט בשבוע האחרון.',
+      pick(lang, 'אין לקוחות ששוחחו עם הבוט בשבוע האחרון.', 'لا يوجد موكلون تواصلوا مع البوت خلال الأسبوع الماضي.', 'No clients talked to the bot in the past week.'),
     recentCount: (n: number) =>
-      lang === 'ar' ? `${n} موكلون` : `${n} לקוחות`,
+      pick(lang, `${n} לקוחות`, `${n} موكلون`, `${n} clients`),
     msgsLabel: (n: number) =>
-      lang === 'ar' ? `${n} رسائل` : `${n} הודעות`,
+      pick(lang, `${n} הודעות`, `${n} رسائل`, `${n} messages`),
   };
 
   // Format an absolute ms timestamp as a short, locale-aware "X days
@@ -2606,15 +2560,13 @@ function LawyerSearchScreen({
     const diff = Date.now() - ms;
     const hours = Math.floor(diff / (60 * 60 * 1000));
     if (hours < 1) {
-      return lang === 'ar' ? 'الآن' : 'עכשיו';
+      return pick(lang, 'עכשיו', 'الآن', 'Now');
     }
     if (hours < 24) {
-      return lang === 'ar'
-        ? `قبل ${hours} ساعة`
-        : `לפני ${hours} שעות`;
+      return pick(lang, `לפני ${hours} שעות`, `قبل ${hours} ساعة`, `${hours} hours ago`);
     }
     const days = Math.floor(hours / 24);
-    return lang === 'ar' ? `قبل ${days} يوم` : `לפני ${days} ימים`;
+    return pick(lang, `לפני ${days} ימים`, `قبل ${days} يوم`, `${days} days ago`);
   };
 
   // "Classic Design" (Settings → home style = classic): the same search,
@@ -2814,7 +2766,7 @@ function LawyerSearchScreen({
                     key={c.id}
                     type="button"
                     onClick={() => onPick(c)}
-                    className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-2xl tw-border tw-border-slate-200 tw-bg-[#FDFBF5] tw-p-4 tw-text-right tw-transition hover:tw-bg-[#F8F2E4]"
+                    className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-2xl tw-border tw-border-slate-200 tw-bg-[#FDFBF5] tw-p-4 tw-text-start tw-transition hover:tw-bg-[#F8F2E4]"
                   >
                     <Avatar label={c.avatar} />
                     <div className="tw-min-w-0 tw-flex-1">
@@ -2863,7 +2815,7 @@ function LawyerSearchScreen({
                     key={c.id}
                     type="button"
                     onClick={() => onPick(c)}
-                    className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-2xl tw-border tw-border-indigo-200 tw-bg-indigo-50/40 tw-p-4 tw-text-right tw-transition hover:tw-bg-indigo-100/60"
+                    className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-2xl tw-border tw-border-indigo-200 tw-bg-indigo-50/40 tw-p-4 tw-text-start tw-transition hover:tw-bg-indigo-100/60"
                   >
                     <Avatar label={c.avatar} />
                     <div className="tw-min-w-0 tw-flex-1">
@@ -2902,7 +2854,7 @@ function BotChatScreen({
   onOpenClientChat,
 }: {
   onBack: () => void;
-  lang: 'he' | 'ar';
+  lang: Lang;
   lawyerView?: boolean;
   client?: ClientRow | null;
   onOpenClientChat?: () => void;
@@ -2911,6 +2863,10 @@ function BotChatScreen({
   const { t } = useT();
   const modalStack = useModalStack();
   const goToTab = (tab: string) => dispatch({ type: 'SET_TAB', tab });
+  // The bot converses with clients in Hebrew or Arabic only.
+  const botLang = lang === 'ar' ? 'ar' : 'he';
+  // labels inside an answer follow the answer's language, not the screen's
+  const tBot = (key: string) => translate(key, botLang);
   // Conversations held on other devices (the client's phone) come from the
   // office's database.
   const botHistoryVersion = useBotHistoryVersion();
@@ -3048,7 +3004,7 @@ function BotChatScreen({
     // so we don't round-trip these question kinds through the LLM.
     if (isDocumentQuestion(text) || isCaseStatusQuestion(text)) {
       answer = portalBotAnswer(client.id, text, {
-        lang,
+        lang: botLang,
         clients: state.clients,
         cases: state.casesArr,
         events: state.eventsList,
@@ -3056,7 +3012,7 @@ function BotChatScreen({
         finances: state.finances,
         documents: state.documentsArr,
         tasks: state.tasksArr,
-        t,
+        t: tBot,
       });
     }
 
@@ -3082,7 +3038,7 @@ function BotChatScreen({
               time: h.time,
             })),
             scopedContext,
-            lang,
+            lang: botLang,
           }),
         });
         if (!resp.ok) throw new Error('api_unavailable');
@@ -3094,7 +3050,7 @@ function BotChatScreen({
       // Fallback to the local pattern-matched answer so the chat keeps
       // working when the API isn't reachable.
       answer = portalBotAnswer(client.id, text, {
-        lang,
+        lang: botLang,
         clients: state.clients,
         cases: state.casesArr,
         events: state.eventsList,
@@ -3102,10 +3058,10 @@ function BotChatScreen({
         finances: state.finances,
         documents: state.documentsArr,
         tasks: state.tasksArr,
-        t,
+        t: tBot,
       });
     } finally {
-      addPortalBotHistory(client.id, text, answer, state.clients, lang);
+      addPortalBotHistory(client.id, text, answer, state.clients, botLang);
       setHistory(portalHistoryForClient(client.id));
       setPending(false);
     }
@@ -3159,10 +3115,10 @@ function BotChatScreen({
    */
   const askContactOffice = () => {
     if (!client) return;
-    const question = lang === 'ar'
+    const question = botLang === 'ar'
       ? 'كيف يمكنني التواصل مع المحامي؟'
       : 'איך אפשר ליצור קשר עם המשרד?';
-    const lines = lang === 'ar'
+    const lines = botLang === 'ar'
       ? [
           'للتواصل مع المكتب:',
           '',
@@ -3180,7 +3136,7 @@ function BotChatScreen({
           "• כתובת: רח' הסורג 2, קומה ד', ירושלים",
         ];
     const answer = lines.join('\n');
-    addPortalBotHistory(client.id, question, answer, state.clients, lang);
+    addPortalBotHistory(client.id, question, answer, state.clients, botLang);
     setHistory(portalHistoryForClient(client.id));
   };
 
@@ -3189,94 +3145,102 @@ function BotChatScreen({
       ? client
         ? `محادثة الموكل — ${client.name}`
         : 'محادثات الموكلين'
-      : client
-        ? `שיחת הלקוח — ${client.name}`
-        : 'שיחות לקוחות עם הבוט';
+      : lang === 'en'
+        ? client
+          ? `Client conversation — ${client.name}`
+          : 'Client conversations with the bot'
+        : client
+          ? `שיחת הלקוח — ${client.name}`
+          : 'שיחות לקוחות עם הבוט';
   const T = {
-    title: lawyerView ? lawyerTitle : lang === 'ar' ? 'بوت الموكلين' : 'בוט הלקוחות',
-    online: lang === 'ar' ? 'متصل' : 'מחובר',
+    title: lawyerView ? lawyerTitle : pick(lang, 'בוט הלקוחות', 'بوت الموكلين', 'Client bot'),
+    online: pick(lang, 'מחובר', 'متصل', 'Online'),
     lawyerBanner:
       lang === 'ar'
         ? client
           ? `وضع العرض — محامي: قراءة محادثة ${client.name} مع البوت`
           : 'وضع العرض — محامي: قراءة المحادثة فقط، بدون إرسال رسائل'
-        : client
-          ? `מצב צפייה — עורך דין: קריאת השיחה של ${client.name} עם הבוט`
-          : 'מצב צפייה — עורך דין: קריאת השיחה בלבד, ללא שליחת הודעות',
+        : lang === 'en'
+          ? client
+            ? `View mode — lawyer: reading ${client.name}'s conversation with the bot`
+            : 'View mode — lawyer: reading the conversation only, without sending messages'
+          : client
+            ? `מצב צפייה — עורך דין: קריאת השיחה של ${client.name} עם הבוט`
+            : 'מצב צפייה — עורך דין: קריאת השיחה בלבד, ללא שליחת הודעות',
     suggestions: scopedClient
       ? ([
-          [lang === 'ar' ? 'ما حالة ملفي؟' : 'מה מצב התיק שלי?', openClientCase],
-          [lang === 'ar' ? 'متى الجلسة القادمة؟' : 'מתי הדיון הבא?', openClientCase],
-          [lang === 'ar' ? 'تنزيل آخر مستند في الملف' : 'הורדת מסמך אחרון בתיק', openClientDetail],
-          [lang === 'ar' ? 'تواصل مع المحامي' : 'צור קשר עם המשרד', openClientChat],
+          [pick(lang, 'מה מצב התיק שלי?', 'ما حالة ملفي؟', 'What is the status of my case?'), openClientCase],
+          [pick(lang, 'מתי הדיון הבא?', 'متى الجلسة القادمة؟', 'When is the next hearing?'), openClientCase],
+          [pick(lang, 'הורדת מסמך אחרון בתיק', 'تنزيل آخر مستند في الملف', 'Download the latest document in the case'), openClientDetail],
+          [pick(lang, 'צור קשר עם המשרד', 'تواصل مع المحامي', 'Contact the office'), openClientChat],
         ] as const)
       : isBotInteractive
         ? ([
             [
-              lang === 'ar' ? 'ما حالة ملفي؟' : 'מה מצב התיק שלי?',
-              () => runQuery(portalBotQuickQuestion('summary', lang)),
+              pick(lang, 'מה מצב התיק שלי?', 'ما حالة ملفي؟', 'What is the status of my case?'),
+              () => runQuery(portalBotQuickQuestion('summary', botLang)),
             ],
             [
-              lang === 'ar' ? 'متى الجلسة القادمة؟' : 'מתי הדיון הבא?',
-              () => runQuery(portalBotQuickQuestion('hearings', lang)),
+              pick(lang, 'מתי הדיון הבא?', 'متى الجلسة القادمة؟', 'When is the next hearing?'),
+              () => runQuery(portalBotQuickQuestion('hearings', botLang)),
             ],
             [
-              lang === 'ar' ? 'تنزيل آخر مستند في الملف' : 'הורדת מסמך אחרון בתיק',
-              () => runQuery(portalBotQuickQuestion('documents', lang)),
+              pick(lang, 'הורדת מסמך אחרון בתיק', 'تنزيل آخر مستند في الملف', 'Download the latest document in the case'),
+              () => runQuery(portalBotQuickQuestion('documents', botLang)),
             ],
             [
-              lang === 'ar' ? 'تواصل مع المحامي' : 'צור קשר עם המשרד',
+              pick(lang, 'צור קשר עם המשרד', 'تواصل مع المحامي', 'Contact the office'),
               askContactOffice,
             ],
           ] as const)
         : ([
-            [lang === 'ar' ? 'ما حالة ملفي؟' : 'מה מצב התיק שלי?', () => goToTab('cases')],
-            [lang === 'ar' ? 'متى الجلسة القادمة؟' : 'מתי הדיון הבא?', () => goToTab('calendar')],
-            [lang === 'ar' ? 'تنزيل آخر مستند في الملف' : 'הורדת מסמך אחרון בתיק', () => goToTab('documents')],
-            [lang === 'ar' ? 'تواصل مع المحامي' : 'צור קשר עם המשרד', onBack],
+            [pick(lang, 'מה מצב התיק שלי?', 'ما حالة ملفي؟', 'What is the status of my case?'), () => goToTab('cases')],
+            [pick(lang, 'מתי הדיון הבא?', 'متى الجلسة القادمة؟', 'When is the next hearing?'), () => goToTab('calendar')],
+            [pick(lang, 'הורדת מסמך אחרון בתיק', 'تنزيل آخر مستند في الملف', 'Download the latest document in the case'), () => goToTab('documents')],
+            [pick(lang, 'צור קשר עם המשרד', 'تواصل مع المحامي', 'Contact the office'), onBack],
           ] as const),
     actions: scopedClient
       ? ([
-          [User, lang === 'ar' ? 'حالة الملف' : 'מצב התיק', openClientCase],
-          [CalendarDays, lang === 'ar' ? 'المواعيد القادمة' : 'מועדים קרובים', openClientCase],
-          [FileText, lang === 'ar' ? 'مستندات' : 'מסמכים', openClientDetail],
-          [WalletCards, lang === 'ar' ? 'مدفوعات' : 'תשלומים', openClientFinance],
-          [MessageCircle, lang === 'ar' ? 'فتح محادثة' : 'פתיחת שיחה', openClientChat],
+          [User, pick(lang, 'מצב התיק', 'حالة الملف', 'Case status'), openClientCase],
+          [CalendarDays, pick(lang, 'מועדים קרובים', 'المواعيد القادمة', 'Upcoming dates'), openClientCase],
+          [FileText, pick(lang, 'מסמכים', 'مستندات', 'Documents'), openClientDetail],
+          [WalletCards, pick(lang, 'תשלומים', 'مدفوعات', 'Payments'), openClientFinance],
+          [MessageCircle, pick(lang, 'פתיחת שיחה', 'فتح محادثة', 'Open a conversation'), openClientChat],
         ] as const)
       : isBotInteractive
         ? ([
             [
               User,
-              lang === 'ar' ? 'حالة الملف' : 'מצב התיק',
-              () => runQuery(portalBotQuickQuestion('summary', lang)),
+              pick(lang, 'מצב התיק', 'حالة الملف', 'Case status'),
+              () => runQuery(portalBotQuickQuestion('summary', botLang)),
             ],
             [
               CalendarDays,
-              lang === 'ar' ? 'المواعيد القادمة' : 'מועדים קרובים',
-              () => runQuery(portalBotQuickQuestion('hearings', lang)),
+              pick(lang, 'מועדים קרובים', 'المواعيد القادمة', 'Upcoming dates'),
+              () => runQuery(portalBotQuickQuestion('hearings', botLang)),
             ],
             [
               FileText,
-              lang === 'ar' ? 'مستندات' : 'מסמכים',
-              () => runQuery(portalBotQuickQuestion('documents', lang)),
+              pick(lang, 'מסמכים', 'مستندات', 'Documents'),
+              () => runQuery(portalBotQuickQuestion('documents', botLang)),
             ],
             [
               WalletCards,
-              lang === 'ar' ? 'مدفوعات' : 'תשלומים',
-              () => runQuery(portalBotQuickQuestion('fees', lang)),
+              pick(lang, 'תשלומים', 'مدفوعات', 'Payments'),
+              () => runQuery(portalBotQuickQuestion('fees', botLang)),
             ],
             [
               MessageCircle,
-              lang === 'ar' ? 'فتح محادثة' : 'פתיחת שיחה',
+              pick(lang, 'פתיחת שיחה', 'فتح محادثة', 'Open a conversation'),
               askContactOffice,
             ],
           ] as const)
         : ([
-            [User, lang === 'ar' ? 'حالة الملف' : 'מצב התיק', () => goToTab('cases')],
-            [CalendarDays, lang === 'ar' ? 'المواعيد القادمة' : 'מועדים קרובים', () => goToTab('calendar')],
-            [FileText, lang === 'ar' ? 'مستندات' : 'מסמכים', () => goToTab('documents')],
-            [WalletCards, lang === 'ar' ? 'مدفوعات' : 'תשלומים', () => goToTab('finance')],
-            [MessageCircle, lang === 'ar' ? 'فتح محادثة' : 'פתיחת שיחה', onBack],
+            [User, pick(lang, 'מצב התיק', 'حالة الملف', 'Case status'), () => goToTab('cases')],
+            [CalendarDays, pick(lang, 'מועדים קרובים', 'المواعيد القادمة', 'Upcoming dates'), () => goToTab('calendar')],
+            [FileText, pick(lang, 'מסמכים', 'مستندات', 'Documents'), () => goToTab('documents')],
+            [WalletCards, pick(lang, 'תשלומים', 'مدفوعات', 'Payments'), () => goToTab('finance')],
+            [MessageCircle, pick(lang, 'פתיחת שיחה', 'فتح محادثة', 'Open a conversation'), onBack],
           ] as const),
   };
   // Hard gate: if somehow we landed on this screen in client mode
@@ -3290,27 +3254,23 @@ function BotChatScreen({
       <div className="tw-mx-auto tw-flex tw-min-h-full tw-w-full tw-max-w-md tw-flex-col tw-items-center tw-justify-center tw-gap-4 tw-bg-[#FDFBF5] tw-p-6 tw-text-center">
         <ShieldCheck className="tw-h-10 tw-w-10 tw-text-amber-600" />
         <div className="tw-text-base tw-font-semibold tw-text-slate-800">
-          {lang === 'ar'
-            ? 'الجلسة غير مصادق عليها.'
-            : 'הסשן לא מאומת.'}
+          {pick(lang, 'הסשן לא מאומת.', 'الجلسة غير مصادق عليها.', 'The session is not verified.')}
         </div>
         <div className="tw-text-sm tw-text-slate-500">
-          {lang === 'ar'
-            ? 'يرجى تسجيل الدخول برقم الهوية ورقم الهاتف للاطلاع على ملفك.'
-            : 'נא להתחבר באמצעות תעודת זהות ומספר טלפון כדי לצפות בתיק שלך.'}
+          {pick(lang, 'נא להתחבר באמצעות תעודת זהות ומספר טלפון כדי לצפות בתיק שלך.', 'يرجى تسجيل الدخول برقم الهوية ورقم الهاتف للاطلاع على ملفك.', 'Please sign in with your ID number and phone number to view your case.')}
         </div>
         <button
           type="button"
           onClick={onBack}
           className="tw-mt-2 tw-rounded-2xl tw-bg-slate-950 tw-px-5 tw-py-3 tw-text-sm tw-font-semibold tw-text-white"
         >
-          {lang === 'ar' ? 'رجوع لتسجيل الدخول' : 'חזרה לכניסה'}
+          {pick(lang, 'חזרה לכניסה', 'رجوع لتسجيل الدخول', 'Back to sign-in')}
         </button>
       </div>
     );
   }
 
-  const greet = portalBotText('initial', lang);
+  const greet = portalBotText('initial', botLang);
   // Render history oldest-first (addPortalBotHistory unshifts newest, so
   // we reverse the working copy for chat-style display).
   const orderedHistory = [...history].reverse();
@@ -3333,7 +3293,7 @@ function BotChatScreen({
     return (
       <div className="tw-flex tw-w-full tw-justify-center">
         <div className="tw-w-fit tw-rounded-full tw-bg-slate-100 tw-px-4 tw-py-1 tw-text-xs tw-font-medium tw-text-slate-500">
-          {(lang === 'ar' ? 'بداية المحادثة' : 'תחילת השיחה') + ' · ' + day}
+          {(pick(lang, 'תחילת השיחה', 'بداية المحادثة', 'Conversation started')) + ' · ' + day}
         </div>
       </div>
     );
@@ -3348,17 +3308,13 @@ function BotChatScreen({
     const doc = state.documentsArr.find((d) => String(d.id) === String(docId));
     if (!doc) {
       window.alert(
-        lang === 'ar'
-          ? 'لم يعد هذا المستند متاحاً.'
-          : 'מסמך זה אינו זמין יותר.',
+        pick(lang, 'מסמך זה אינו זמין יותר.', 'لم يعد هذا المستند متاحاً.', 'This document is no longer available.'),
       );
       return;
     }
     if (!doc.relativePath) {
       window.alert(
-        lang === 'ar'
-          ? 'لم يتم حفظ ملف لهذا المستند.'
-          : 'לא נשמר קובץ עבור מסמך זה.',
+        pick(lang, 'לא נשמר קובץ עבור מסמך זה.', 'لم يتم حفظ ملف لهذا المستند.', 'No file was saved for this document.'),
       );
       return;
     }
@@ -3379,9 +3335,7 @@ function BotChatScreen({
           recordAccess();
         } else {
           window.alert(
-            lang === 'ar'
-              ? 'تعذّر تنزيل المستند. حاول مرة أخرى.'
-              : 'הורדת המסמך נכשלה. נסה שוב.',
+            pick(lang, 'הורדת המסמך נכשלה. נסה שוב.', 'تعذّر تنزيل المستند. حاول مرة أخرى.', 'The document could not be downloaded. Try again.'),
           );
         }
       });
@@ -3403,22 +3357,22 @@ function BotChatScreen({
     if (!client) return;
     const c = state.casesArr.find((x) => String(x.id) === String(caseId));
     if (!c) return;
-    const niceName = (caseName(c, lang) || '-') + ' (' + (c.caseNumber || '-') + ')';
+    const niceName = (caseName(c, botLang) || '-') + ' (' + (c.caseNumber || '-') + ')';
     const question =
-      lang === 'ar'
+      botLang === 'ar'
         ? `حالة القضية ${niceName}`
         : `מצב התיק ${niceName}`;
     const answer = caseStatusSummary(caseId, {
-      lang,
+      lang: botLang,
       cases: state.casesArr,
       events: state.eventsList,
       finances: state.finances,
       documents: state.documentsArr,
       tasks: state.tasksArr,
       timeline: state.timelineItems,
-      t,
+      t: tBot,
     });
-    addPortalBotHistory(client.id, question, answer, state.clients, lang);
+    addPortalBotHistory(client.id, question, answer, state.clients, botLang);
     setHistory(portalHistoryForClient(client.id));
   };
 
@@ -3474,7 +3428,7 @@ function BotChatScreen({
             type="button"
             onDoubleClick={() => openDocById(arg)}
             title={
-              lang === 'ar' ? 'انقر مرتين للتنزيل' : 'לחץ פעמיים להורדה'
+              pick(lang, 'לחץ פעמיים להורדה', 'انقر مرتين للتنزيل', 'Double-click to download')
             }
             className={linkClass}
           >
@@ -3494,7 +3448,7 @@ function BotChatScreen({
               className="tw-mx-1 tw-text-xs tw-font-bold tw-text-red-600"
             >
               <i className="fas fa-download" aria-hidden />{' '}
-              {lang === 'ar' ? 'تم تنزيل الملف' : 'הקובץ הורד'}
+              {pick(lang, 'הקובץ הורד', 'تم تنزيل الملف', 'File downloaded')}
             </span>,
           );
         }
@@ -3505,9 +3459,7 @@ function BotChatScreen({
             type="button"
             onClick={() => showCaseStatus(arg)}
             title={
-              lang === 'ar'
-                ? 'انقر لعرض ملخص هذه القضية'
-                : 'לחץ להצגת סיכום התיק'
+              pick(lang, 'לחץ להצגת סיכום התיק', 'انقر لعرض ملخص هذه القضية', 'Click to show the case summary')
             }
             className={linkClass}
           >
@@ -3521,9 +3473,7 @@ function BotChatScreen({
             type="button"
             onClick={() => openWhatsAppFor(arg)}
             title={
-              lang === 'ar'
-                ? 'فتح محادثة واتساب'
-                : 'פתיחת שיחת ווצאפ'
+              pick(lang, 'פתיחת שיחת ווצאפ', 'فتح محادثة واتساب', 'Open a WhatsApp conversation')
             }
             className={linkClass}
           >
@@ -3565,7 +3515,6 @@ function BotChatScreen({
   // view of a client's bot conversation: the same transcript, links and back
   // action in the dark navy + gold look of the office design.
   if (officeMarkup(state.homeStyle) && lawyerView) {
-    const ar = lang === 'ar';
     return (
       <div className="bc-root">
         <div className="bc-art" aria-hidden>
@@ -3574,10 +3523,10 @@ function BotChatScreen({
         <header className="bc-hero">
           <i className="far fa-comment-dots bc-hero-fa" aria-hidden />
           <div className="bc-hero-text">
-            <h2 className="bc-h">{ar ? 'محادثة الموكل مع البوت' : 'שיחת הלקוח עם הבוט'}</h2>
+            <h2 className="bc-h">{pick(lang, 'שיחת הלקוח עם הבוט', 'محادثة الموكل مع البوت', "The client's conversation with the bot")}</h2>
             <span className="bc-rule" aria-hidden />
             <p className="bc-sub">
-              {ar ? 'مراجعة واستعراض محادثة الموكل مع المساعد الذكي' : 'עיון וצפייה בשיחת הלקוח עם העוזר החכם'}
+              {pick(lang, 'עיון וצפייה בשיחת הלקוח עם העוזר החכם', 'مراجعة واستعراض محادثة الموكل مع المساعد الذكي', "Review the client's conversation with the smart assistant")}
             </p>
           </div>
         </header>
@@ -3593,9 +3542,9 @@ function BotChatScreen({
                 {T.online}
               </small>
             </span>
-            <button type="button" className="bc-back" onClick={onBack} aria-label={ar ? 'رجوع' : 'חזרה'} title={ar ? 'رجوع' : 'חזרה'}>
+            <button type="button" className="bc-back" onClick={onBack} aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')} title={pick(lang, 'חזרה', 'رجوع', 'Back')}>
               <i className="fas fa-arrow-left" aria-hidden />
-              <span>{ar ? 'رجوع' : 'חזרה'}</span>
+              <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
             </button>
           </div>
           <div className="bc-note">
@@ -3629,7 +3578,7 @@ function BotChatScreen({
           </div>
           <div className="bc-foot">
             <i className="fas fa-circle-info" aria-hidden />
-            <span>{ar ? 'وضع القراءة فقط — لا يمكن إرسال رسائل جديدة' : 'מצב קריאה בלבד — לא ניתן לשלוח הודעות חדשות'}</span>
+            <span>{pick(lang, 'מצב קריאה בלבד — לא ניתן לשלוח הודעות חדשות', 'وضع القراءة فقط — لا يمكن إرسال رسائل جديدة', 'Read-only mode — new messages cannot be sent')}</span>
           </div>
         </div>
       </div>
@@ -3656,12 +3605,12 @@ function BotChatScreen({
           <button
             type="button"
             onClick={onBack}
-            aria-label={lang === 'ar' ? 'رجوع' : 'חזרה'}
-            title={lang === 'ar' ? 'رجوع' : 'חזרה'}
+            aria-label={pick(lang, 'חזרה', 'رجوع', 'Back')}
+            title={pick(lang, 'חזרה', 'رجوع', 'Back')}
             className="main-screen-back-btn portal-bot-chat-back-mobile"
           >
             <i className="fas fa-arrow-left" />
-            <span>{lang === 'ar' ? 'رجوع' : 'חזרה'}</span>
+            <span>{pick(lang, 'חזרה', 'رجوع', 'Back')}</span>
           </button>
         </div>
       </header>
@@ -3684,49 +3633,39 @@ function BotChatScreen({
           <div className="tw-mx-auto tw-max-w-3xl">
             <div className="tw-mb-2 tw-flex tw-items-center tw-gap-2 tw-text-base tw-font-bold tw-text-indigo-900">
               <Bot className="tw-h-5 tw-w-5" />
-              {lang === 'ar'
-                ? `مرحباً ${client.name}، أهلاً بك في بوت الموكلين`
-                : `שלום ${client.name}, ברוך הבא לבוט הלקוחות`}
+              {pick(lang, `שלום ${client.name}, ברוך הבא לבוט הלקוחות`, `مرحباً ${client.name}، أهلاً بك في بوت الموكلين`, `Hello ${client.name}, welcome to the client bot`)}
             </div>
             <div className="tw-mb-3 tw-text-sm tw-leading-6 tw-text-slate-700">
-              {lang === 'ar'
-                ? 'أنا مساعدك الآلي للوصول السريع إلى معلومات ملفك. يمكنك سؤالي عن:'
-                : 'אני העוזר האוטומטי שלך לגישה מהירה למידע על התיק שלך. אפשר לשאול אותי על:'}
+              {pick(lang, 'אני העוזר האוטומטי שלך לגישה מהירה למידע על התיק שלך. אפשר לשאול אותי על:', 'أنا مساعدك الآلي للوصول السريع إلى معلومات ملفك. يمكنك سؤالي عن:', 'I am your automated assistant for quick access to information about your case. You can ask me about:')}
             </div>
             <ul className="tw-grid tw-grid-cols-1 tw-gap-x-6 tw-gap-y-1 tw-text-sm tw-text-slate-600 sm:tw-grid-cols-2">
               <li className="tw-flex tw-items-center tw-gap-2">
                 <User className="tw-h-4 tw-w-4 tw-text-indigo-600" />
-                {lang === 'ar' ? 'حالة ملفك وتفاصيله' : 'מצב התיק שלך ופרטיו'}
+                {pick(lang, 'מצב התיק שלך ופרטיו', 'حالة ملفك وتفاصيله', 'The status and details of your case')}
               </li>
               <li className="tw-flex tw-items-center tw-gap-2">
                 <CalendarDays className="tw-h-4 tw-w-4 tw-text-indigo-600" />
-                {lang === 'ar' ? 'الجلسات والمواعيد القادمة' : 'דיונים ומועדים קרובים'}
+                {pick(lang, 'דיונים ומועדים קרובים', 'الجلسات والمواعيد القادمة', 'Hearings and upcoming dates')}
               </li>
               <li className="tw-flex tw-items-center tw-gap-2">
                 <WalletCards className="tw-h-4 tw-w-4 tw-text-indigo-600" />
-                {lang === 'ar' ? 'الأتعاب، المدفوعات ورصيد الدين' : 'שכר טרחה, תשלומים ויתרת חוב'}
+                {pick(lang, 'שכר טרחה, תשלומים ויתרת חוב', 'الأتعاب، المدفوعات ورصيد الدين', 'Fees, payments and the outstanding balance')}
               </li>
               <li className="tw-flex tw-items-center tw-gap-2">
                 <FileText className="tw-h-4 tw-w-4 tw-text-indigo-600" />
-                {lang === 'ar' ? 'المستندات المحفوظة في ملفك' : 'המסמכים השמורים בתיק שלך'}
+                {pick(lang, 'המסמכים השמורים בתיק שלך', 'المستندات المحفوظة في ملفك', 'The documents saved in your case')}
               </li>
               <li className="tw-flex tw-items-center tw-gap-2">
                 <MessageCircle className="tw-h-4 tw-w-4 tw-text-indigo-600" />
-                {lang === 'ar'
-                  ? 'كيفية التواصل مع المكتب'
-                  : 'איך ליצור קשר עם המשרד'}
+                {pick(lang, 'איך ליצור קשר עם המשרד', 'كيفية التواصل مع المكتب', 'How to contact the office')}
               </li>
               <li className="tw-flex tw-items-center tw-gap-2">
                 <Lock className="tw-h-4 tw-w-4 tw-text-emerald-600" />
-                {lang === 'ar'
-                  ? 'جميع المعلومات مقتصرة على ملفك الشخصي'
-                  : 'כל המידע מוגבל לתיק האישי שלך בלבד'}
+                {pick(lang, 'כל המידע מוגבל לתיק האישי שלך בלבד', 'جميع المعلومات مقتصرة على ملفك الشخصي', 'All information is limited to your own case only')}
               </li>
             </ul>
             <div className="tw-mt-3 tw-text-xs tw-leading-5 tw-text-slate-500">
-              {lang === 'ar'
-                ? 'البوت لا يقدم استشارة قانونية. للأسئلة القانونية، يرجى التواصل مع المحامي مباشرة.'
-                : 'הבוט אינו מספק ייעוץ משפטי. לשאלות משפטיות, נא ליצור קשר ישיר עם עורך הדין.'}
+              {pick(lang, 'הבוט אינו מספק ייעוץ משפטי. לשאלות משפטיות, נא ליצור קשר ישיר עם עורך הדין.', 'البوت لا يقدم استشارة قانونية. للأسئلة القانونية، يرجى التواصل مع المحامي مباشرة.', 'The bot does not give legal advice. For legal questions, please contact the lawyer directly.')}
             </div>
           </div>
         </div>
@@ -3908,7 +3847,7 @@ function ClientChatCard({
         <button
           type="button"
           onClick={() => onOpen(client.cases[0]?.id)}
-          className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-right"
+          className="tw-flex tw-min-w-0 tw-flex-1 tw-items-center tw-gap-3 tw-text-start"
           aria-label={client.name}
         >
           <Avatar label={client.avatar} />
@@ -3966,23 +3905,23 @@ function CaseDetails({
   lang,
   onOpenCase,
 }: {
-  lang: 'he' | 'ar';
+  lang: Lang;
   onOpenCase?: () => void;
 }) {
   const T = {
-    title: lang === 'ar' ? 'تفاصيل الملف' : 'פרטי תיק',
-    status: lang === 'ar' ? 'الحالة' : 'סטטוס',
-    active: lang === 'ar' ? 'نشط' : 'פעיל',
-    lawyer: lang === 'ar' ? 'المحامي المسؤول' : 'עוה״ד אחראי',
-    nextHearing: lang === 'ar' ? 'الجلسة القادمة' : 'מועד הדיון הבא',
-    opened: lang === 'ar' ? 'تاريخ الفتح' : 'תאריך פתיחת התיק',
-    open: lang === 'ar' ? 'فتح الملف' : 'צפה בתיק',
+    title: pick(lang, 'פרטי תיק', 'تفاصيل الملف', 'Case details'),
+    status: pick(lang, 'סטטוס', 'الحالة', 'Status'),
+    active: pick(lang, 'פעיל', 'نشط', 'Active'),
+    lawyer: pick(lang, 'עוה״ד אחראי', 'المحامي المسؤول', 'Lawyer in charge'),
+    nextHearing: pick(lang, 'מועד הדיון הבא', 'الجلسة القادمة', 'Next hearing date'),
+    opened: pick(lang, 'תאריך פתיחת התיק', 'تاريخ الفتح', 'Case opening date'),
+    open: pick(lang, 'צפה בתיק', 'فتح الملف', 'View case'),
   };
   return (
     <Panel className="tw-mb-4 tw-rounded-3xl tw-p-4">
       <h3 className="tw-mb-4 tw-font-bold">{T.title}</h3>
       <InfoRow label={T.status} value={T.active} badge />
-      <InfoRow label={T.lawyer} value={lang === 'ar' ? 'أ. أشرف شريف' : 'עו״ד אשרף שריף'} />
+      <InfoRow label={T.lawyer} value={pick(lang, 'עו״ד אשרף שריף', 'أ. أشرف شريف', 'Adv. Ashraf Sharif')} />
       <InfoRow label={T.nextHearing} value="18.06.2026" />
       <InfoRow label={T.opened} value="12.05.2026" />
       <button
@@ -4006,7 +3945,7 @@ function QuickActions({
   onCreateTask,
   onCreatePayment,
 }: {
-  lang: 'he' | 'ar';
+  lang: Lang;
   onSelectCase?: () => void;
   selectedCaseLabel?: string;
   onNewDocument?: () => void;
@@ -4015,14 +3954,14 @@ function QuickActions({
   onCreatePayment?: () => void;
 }) {
   const T = {
-    title: lang === 'ar' ? 'إجراءات سريعة' : 'פעולות מהירות',
-    selectedCase: lang === 'ar' ? 'الملف المختار' : 'תיק נבחר',
+    title: pick(lang, 'פעולות מהירות', 'إجراءات سريعة', 'Quick actions'),
+    selectedCase: pick(lang, 'תיק נבחר', 'الملف المختار', 'Selected case'),
     items: [
-      lang === 'ar' ? 'اختيار ملف' : 'בחירת תיק',
-      lang === 'ar' ? 'رفع مستند للملف' : 'העלאת מסמך בתיק',
-      lang === 'ar' ? 'إنشاء مهمة' : 'צור משימה',
-      lang === 'ar' ? 'إنشاء موعد' : 'צור פגישה',
-      lang === 'ar' ? 'إنشاء دفعة' : 'צור תשלום',
+      pick(lang, 'בחירת תיק', 'اختيار ملف', 'Select a case'),
+      pick(lang, 'העלאת מסמך בתיק', 'رفع مستند للملف', 'Upload a document to the case'),
+      pick(lang, 'צור משימה', 'إنشاء مهمة', 'Create a task'),
+      pick(lang, 'צור פגישה', 'إنشاء موعد', 'Create a meeting'),
+      pick(lang, 'צור תשלום', 'إنشاء دفعة', 'Create a payment'),
     ],
   };
   const handlers: Array<(() => void) | undefined> = [
@@ -4051,7 +3990,7 @@ function QuickActions({
           className="tw-flex tw-w-full tw-items-center tw-justify-between tw-border-b tw-border-slate-100 tw-px-1 tw-py-3 tw-text-sm last:tw-border-b-0 hover:tw-text-indigo-700"
         >
           {item}
-          <ChevronLeft className="tw-h-4 tw-w-4" />
+          {lang === 'en' ? <ChevronRight className="tw-h-4 tw-w-4" /> : <ChevronLeft className="tw-h-4 tw-w-4" />}
         </button>
       ))}
     </Panel>
@@ -4144,18 +4083,18 @@ function ImageBubble({
   lang,
 }: {
   message: ChatMessage;
-  lang?: 'he' | 'ar';
+  lang?: Lang;
 }) {
   const [failed, setFailed] = useState(false);
   const url = message.imageUrl;
   const caption = (message.text || '').trim();
-  const downloadName = caption || (lang === 'ar' ? 'صورة.jpg' : 'תמונה.jpg');
+  const downloadName = caption || (lang === 'ar' ? 'صورة.jpg' : lang === 'en' ? 'image.jpg' : 'תמונה.jpg');
 
   if (!url || failed) {
     return (
       <div className="tw-flex tw-items-center tw-gap-2 tw-rounded-2xl tw-border tw-border-slate-200/80 tw-bg-white/80 tw-p-3 tw-text-xs tw-font-medium tw-text-slate-500">
         <FileText className="tw-h-4 tw-w-4" />
-        {lang === 'ar' ? 'الصورة غير متاحة' : 'התמונה אינה זמינה'}
+        {lang === 'ar' ? 'الصورة غير متاحة' : lang === 'en' ? 'The image is unavailable' : 'התמונה אינה זמינה'}
       </div>
     );
   }
@@ -4182,7 +4121,7 @@ function ImageBubble({
         download={downloadName}
         className="tw-inline-flex tw-w-fit tw-items-center tw-gap-1 tw-rounded-xl tw-bg-emerald-600 tw-px-3 tw-py-2 tw-text-xs tw-font-semibold tw-text-white hover:tw-bg-emerald-700"
       >
-        {lang === 'ar' ? 'تنزيل الصورة' : 'הורדת תמונה'}
+        {lang === 'ar' ? 'تنزيل الصورة' : lang === 'en' ? 'Download image' : 'הורדת תמונה'}
       </a>
     </div>
   );
@@ -4199,7 +4138,7 @@ function MessageBubble({
   /** Click handler for the link inside a `bot-help` bubble — takes
    *  the client to the secure bot login screen. */
   onOpenBotLogin?: () => void;
-  lang?: 'he' | 'ar';
+  lang?: Lang;
 }) {
   const office = message.side === 'office';
   const isClientFile = !office && message.type === 'file';
@@ -4208,13 +4147,11 @@ function MessageBubble({
   // width — visually distinct from the back-and-forth client/office
   // bubbles. The "כניסה לבוט מאובטח" link launches BotLoginScreen.
   if (message.type === 'bot-help') {
-    const title = lang === 'ar' ? 'بحاجة لمساعدة سريعة؟' : 'צריך עזרה מהירה?';
+    const title = lang === 'ar' ? 'بحاجة لمساعدة سريعة؟' : lang === 'en' ? 'Need quick help?' : 'צריך עזרה מהירה?';
     const sub =
-      lang === 'ar'
-        ? 'بوت الموكلين يجيب على الأسئلة الشائعة 24/7. اضغط لدخول آمن.'
-        : 'בוט הלקוחות עונה על שאלות נפוצות 24/7. לחץ לכניסה מאובטחת.';
+      lang === 'ar' ? 'بوت الموكلين يجيب على الأسئلة الشائعة 24/7. اضغط لدخول آمن.' : lang === 'en' ? 'The client bot answers common questions 24/7. Click for secure access.' : 'בוט הלקוחות עונה על שאלות נפוצות 24/7. לחץ לכניסה מאובטחת.';
     const cta =
-      lang === 'ar' ? 'دخول إلى البوت المؤمَّن →' : 'כניסה לבוט המאובטח ←';
+      lang === 'ar' ? 'دخول إلى البوت المؤمَّن →' : lang === 'en' ? 'Open the secure bot →' : 'כניסה לבוט המאובטח ←';
     return (
       <div className="tw-flex tw-justify-center">
         <div className="tw-w-full tw-max-w-md tw-rounded-3xl tw-border tw-border-indigo-200 tw-bg-indigo-50/60 tw-p-4 tw-shadow-sm">
@@ -4242,7 +4179,7 @@ function MessageBubble({
               </button>
             </div>
           </div>
-          <div className="tw-mt-2 tw-text-left tw-text-[10px] tw-text-slate-400">
+          <div className="tw-mt-2 tw-text-end tw-text-[10px] tw-text-slate-400">
             {message.time}
           </div>
         </div>
@@ -4293,9 +4230,7 @@ function MessageBubble({
             }
             title={
               isClientFile && onClientFileDoubleClick
-                ? lang === 'ar'
-                  ? 'انقر نقرة مزدوجة لإضافة المستند إلى ملف الموكل'
-                  : 'לחיצה כפולה להוספת המסמך לתיק הלקוח'
+                ? lang === 'ar' ? 'انقر نقرة مزدوجة لإضافة المستند إلى ملف الموكل' : lang === 'en' ? "Double-click to add the document to the client's case" : 'לחיצה כפולה להוספת המסמך לתיק הלקוח'
                 : undefined
             }
           >
@@ -4305,7 +4240,7 @@ function MessageBubble({
             <div className="tw-min-w-0 tw-flex-1">
               <div className="tw-font-semibold tw-truncate">{message.text}</div>
               <div className="tw-mt-1 tw-text-xs tw-font-medium tw-text-slate-500">
-                {lang === 'ar' ? 'ملف مرفق' : 'קובץ מצורף'}
+                {lang === 'ar' ? 'ملف مرفق' : lang === 'en' ? 'Attached file' : 'קובץ מצורף'}
               </div>
             </div>
             <button
@@ -4326,13 +4261,13 @@ function MessageBubble({
                 }
               }}
             >
-              {lang === 'ar' ? 'فتح' : 'פתח'}
+              {lang === 'ar' ? 'فتح' : lang === 'en' ? 'Open' : 'פתח'}
             </button>
           </div>
         )}
         {message.type === 'image' && <ImageBubble message={message} lang={lang} />}
         {message.type === 'voice' && <VoiceBubble message={message} />}
-        <div className="tw-mt-2 tw-text-left tw-text-xs tw-text-slate-400">{message.time}</div>
+        <div className="tw-mt-2 tw-text-end tw-text-xs tw-text-slate-400">{message.time}</div>
       </div>
     </div>
   );
@@ -4347,15 +4282,13 @@ function BotHelpBanner({
   lang,
   onOpenBotLogin,
 }: {
-  lang: 'he' | 'ar';
+  lang: Lang;
   onOpenBotLogin?: () => void;
 }) {
-  const title = lang === 'ar' ? 'بحاجة لمساعدة سريعة؟' : 'צריך עזרה מהירה?';
+  const title = pick(lang, 'צריך עזרה מהירה?', 'بحاجة لمساعدة سريعة؟', 'Need quick help?');
   const sub =
-    lang === 'ar'
-      ? 'بوت الموكلين يجيب على الأسئلة الشائعة 24/7. اضغط لدخول آمن.'
-      : 'בוט הלקוחות עונה על שאלות נפוצות 24/7. לחץ לכניסה מאובטחת.';
-  const cta = lang === 'ar' ? 'دخول إلى البوت ←' : 'כניסה לבוט ←';
+    pick(lang, 'בוט הלקוחות עונה על שאלות נפוצות 24/7. לחץ לכניסה מאובטחת.', 'بوت الموكلين يجيب على الأسئلة الشائعة 24/7. اضغط لدخول آمن.', 'The client bot answers common questions 24/7. Click for secure access.');
+  const cta = pick(lang, 'כניסה לבוט ←', 'دخول إلى البوت ←', 'Open the bot →');
   return (
     <div className="tw-mx-auto tw-w-full tw-max-w-4xl tw-px-4 tw-pt-2">
       <div className="tw-flex tw-items-center tw-gap-3 tw-rounded-2xl tw-border tw-border-indigo-200 tw-bg-indigo-50/70 tw-px-4 tw-py-2.5 tw-shadow-sm">
@@ -4391,7 +4324,7 @@ function ChatComposer({
   onRecord,
 }: {
   bot?: boolean;
-  lang: 'he' | 'ar';
+  lang: Lang;
   readOnly?: boolean;
   onSubmit?: (text: string) => void;
   /** Lawyer attached a file via the paperclip button. */
@@ -4432,22 +4365,16 @@ function ChatComposer({
   }, []);
 
   const readOnlyPlaceholder =
-    lang === 'ar'
-      ? 'وضع القراءة فقط — لا يمكن إرسال رسائل'
-      : 'מצב קריאה בלבד — לא ניתן לשלוח הודעות';
+    pick(lang, 'מצב קריאה בלבד — לא ניתן לשלוח הודעות', 'وضع القراءة فقط — لا يمكن إرسال رسائل', 'Read-only mode — messages cannot be sent');
   const recordingPlaceholder =
-    lang === 'ar' ? '... جاري التسجيل' : '... מקליט';
+    pick(lang, '... מקליט', '... جاري التسجيل', 'Recording...');
   const placeholder = readOnly
     ? readOnlyPlaceholder
     : isRecording
       ? recordingPlaceholder
       : bot
-        ? lang === 'ar'
-          ? 'اكتب سؤال...'
-          : 'הקלד שאלה...'
-        : lang === 'ar'
-          ? 'اكتب رسالة...'
-          : 'הקלד הודעה...';
+        ? pick(lang, 'הקלד שאלה...', 'اكتب سؤال...', 'Type a question...')
+        : pick(lang, 'הקלד הודעה...', 'اكتب رسالة...', 'Type a message...');
 
   const submit = () => {
     if (readOnly || !onSubmit) return;
@@ -4482,9 +4409,7 @@ function ChatComposer({
       typeof window.MediaRecorder === 'undefined'
     ) {
       window.alert(
-        lang === 'ar'
-          ? 'تسجيل الصوت غير مدعوم في هذا المتصفح'
-          : 'הקלטת קול לא נתמכת בדפדפן זה',
+        pick(lang, 'הקלטת קול לא נתמכת בדפדפן זה', 'تسجيل الصوت غير مدعوم في هذا المتصفح', 'Voice recording is not supported in this browser'),
       );
       return;
     }
@@ -4512,9 +4437,7 @@ function ChatComposer({
       setIsRecording(true);
     } catch {
       window.alert(
-        lang === 'ar'
-          ? 'لا يمكن الوصول إلى الميكروفون'
-          : 'אין גישה למיקרופון',
+        pick(lang, 'אין גישה למיקרופון', 'لا يمكن الوصول إلى الميكروفون', 'No access to the microphone'),
       );
       setIsRecording(false);
     }
@@ -4538,12 +4461,8 @@ function ChatComposer({
             onClick={onMicClick}
             title={
               isRecording
-                ? lang === 'ar'
-                  ? 'إيقاف التسجيل'
-                  : 'עצור הקלטה'
-                : lang === 'ar'
-                  ? 'تسجيل صوت'
-                  : 'הקלט קול'
+                ? pick(lang, 'עצור הקלטה', 'إيقاف التسجيل', 'Stop recording')
+                : pick(lang, 'הקלט קול', 'تسجيل صوت', 'Record voice')
             }
             className={
               'tw-grid tw-h-11 tw-w-11 tw-place-items-center tw-rounded-full tw-text-white ' +
@@ -4559,7 +4478,7 @@ function ChatComposer({
           <button
             type="button"
             onClick={onPaperclipClick}
-            title={lang === 'ar' ? 'إرفاق ملف' : 'צרף קובץ'}
+            title={pick(lang, 'צרף קובץ', 'إرفاق ملف', 'Attach a file')}
             className="tw-grid tw-h-11 tw-w-11 tw-place-items-center tw-rounded-full hover:tw-bg-slate-100"
           >
             <Paperclip className="tw-h-5 tw-w-5" />
@@ -4602,28 +4521,26 @@ function ActionPanel({
   lang,
   selectedCaseId,
 }: {
-  lang: 'he' | 'ar';
+  lang: Lang;
   selectedCaseId: string | null;
 }) {
   const { state, dispatch } = useAppState();
   const modalStack = useModalStack();
   const goToDocuments = () => dispatch({ type: 'SET_TAB', tab: 'documents' });
   const T = {
-    finance: lang === 'ar' ? 'الوضع المالي' : 'מצב כספי',
-    agreedFee: lang === 'ar' ? 'الأتعاب المتفق عليها' : 'שכר טרחה',
-    balance: lang === 'ar' ? 'الرصيد المتبقي' : 'יתרת חוב',
+    finance: pick(lang, 'מצב כספי', 'الوضع المالي', 'Financial status'),
+    agreedFee: pick(lang, 'שכר טרחה', 'الأتعاب المتفق عليها', 'Fee'),
+    balance: pick(lang, 'יתרת חוב', 'الرصيد المتبقي', 'Outstanding balance'),
     recentPayments:
-      lang === 'ar' ? 'آخر المدفوعات' : 'תשלומים אחרונים',
-    paid: lang === 'ar' ? 'مسدد' : 'שולם במלואו',
+      pick(lang, 'תשלומים אחרונים', 'آخر المدفوعات', 'Recent payments'),
+    paid: pick(lang, 'שולם במלואו', 'مسدد', 'Paid in full'),
     noPayments:
-      lang === 'ar' ? 'لم يتم تسجيل مدفوعات بعد' : 'טרם נרשמו תשלומים',
-    sharedFiles: lang === 'ar' ? 'أحدث مستندات الملف' : 'מסמכים אחרונים בתיק',
+      pick(lang, 'טרם נרשמו תשלומים', 'لم يتم تسجيل مدفوعات بعد', 'No payments recorded yet'),
+    sharedFiles: pick(lang, 'מסמכים אחרונים בתיק', 'أحدث مستندات الملف', 'Latest documents in the case'),
     noCaseSelected:
-      lang === 'ar'
-        ? 'اختر ملفًا لعرض مستنداته'
-        : 'בחר תיק כדי להציג את מסמכיו',
+      pick(lang, 'בחר תיק כדי להציג את מסמכיו', 'اختر ملفًا لعرض مستنداته', 'Select a case to show its documents'),
     noDocs:
-      lang === 'ar' ? 'لا توجد مستندات في الملف' : 'אין מסמכים בתיק',
+      pick(lang, 'אין מסמכים בתיק', 'لا توجد مستندات في الملف', 'No documents in the case'),
   };
 
   // Finance summary for the currently-picked case. Falls back to "no
@@ -4640,7 +4557,7 @@ function ActionPanel({
 
   const fmtMoney = (n: number) => {
     try {
-      return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'he-IL-u-nu-latn', {
+      return new Intl.NumberFormat(localeFor(lang), {
         style: 'currency',
         currency: 'ILS',
         maximumFractionDigits: 0,
@@ -4774,7 +4691,7 @@ function ActionPanel({
         ) : (
           recentDocs.map((doc) => {
             const fileName =
-              doc.fileName || doc.title || (lang === 'ar' ? 'مستند' : 'מסמך');
+              doc.fileName || doc.title || (pick(lang, 'מסמך', 'مستند', 'Document'));
             return (
               <button
                 key={doc.id}
@@ -4784,7 +4701,7 @@ function ActionPanel({
                     ? modalStack.open(<DocumentPreviewModal doc={doc} />)
                     : goToDocuments()
                 }
-                className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-border-b tw-border-slate-100 tw-py-3 tw-text-right last:tw-border-b-0 hover:tw-text-indigo-700"
+                className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-border-b tw-border-slate-100 tw-py-3 tw-text-start last:tw-border-b-0 hover:tw-text-indigo-700"
                 title={fileName}
               >
                 <div className="tw-grid tw-h-9 tw-w-9 tw-place-items-center tw-rounded-xl tw-bg-red-50 tw-text-red-600">

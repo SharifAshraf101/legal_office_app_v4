@@ -9,15 +9,15 @@ export function isFeePaymentType(type: string | undefined): boolean {
 
 /** Source line 3789. */
 export function paymentTypeLabel(type: string | undefined, lang: Lang): string {
-  const labels: Record<string, { he: string; ar: string }> = {
-    fee: { he: 'שכר טרחה', ar: 'أتعاب' },
-    legal_fee: { he: 'שכר טרחה', ar: 'أتعاب' },
-    court_fee: { he: 'אגרה', ar: 'رسوم' },
-    deposit: { he: 'פיקדון', ar: 'وديعة' },
-    misc: { he: 'שונות', ar: 'متفرقات' },
+  const labels: Record<string, { he: string; ar: string; en: string }> = {
+    fee: { he: 'שכר טרחה', ar: 'أتعاب', en: 'Fee' },
+    legal_fee: { he: 'שכר טרחה', ar: 'أتعاب', en: 'Fee' },
+    court_fee: { he: 'אגרה', ar: 'رسوم', en: 'Court fee' },
+    deposit: { he: 'פיקדון', ar: 'وديعة', en: 'Deposit' },
+    misc: { he: 'שונות', ar: 'متفرقات', en: 'Miscellaneous' },
   };
   const item = labels[type ?? 'fee'] || labels.fee;
-  return lang === 'ar' ? item.ar : item.he;
+  return lang === 'ar' ? item.ar : lang === 'en' ? item.en : item.he;
 }
 
 /** Source line 3790.
@@ -108,6 +108,13 @@ export function defaultPaymentDescription(
     deposit: 'وديعة',
     misc: 'متفرقات',
   };
+  const labelsEn: Record<string, string> = {
+    fee: 'Fee',
+    court_fee: 'Court fee',
+    deposit: 'Deposit',
+    misc: 'Miscellaneous',
+  };
   if (lang === 'ar') return labelsAr[type] || labelsAr.fee;
+  if (lang === 'en') return labelsEn[type] || labelsEn.fee;
   return labelsHe[type] || labelsHe.fee;
 }

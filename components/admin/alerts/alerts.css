@@ -1,0 +1,8 @@
+/* Alerts — module-only rules (see the conventions at the top of app/admin/admin.css). */
+@layer sa {
+  .sa-root .sa-al-detail { display: flex !important; flex-direction: column !important; gap: 6px !important; font-size: 12.5px !important; }
+  .sa-root .sa-al-state { display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: 2px !important; }
+  .sa-root .sa-al-state > .sa-muted { font-size: 12px !important; }
+  .sa-root .sa-al-desc { max-inline-size: 46rem !important; }
+  .sa-root .sa-al-acts { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; justify-content: flex-end !important; }
+}

@@ -4,6 +4,7 @@ import { officeMarkup } from '@/lib/contentClass';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import {
   agendaTimeKey,
   calendarLocale,
@@ -80,9 +81,12 @@ export function UpcomingAgendaModal() {
   /** Delete every copy: the task record, its timeline entry and its reminder. */
   const deleteRow = async (entry: CalendarItem) => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'حذف المهمة؟ ستُحذف من قائمة المهام ومن الملف ومن التقويم.'
-        : 'למחוק את המשימה? היא תימחק מרשימת המשימות, מהתיק ומהיומן.',
+      pick(
+        lang,
+        'למחוק את המשימה? היא תימחק מרשימת המשימות, מהתיק ומהיומן.',
+        'حذف المهمة؟ ستُحذف من قائمة المهام ومن الملف ومن التقويم.',
+        'Delete the task? It will be deleted from the task list, the case and the calendar.',
+      ),
     );
     if (!ok) return;
     const ref = refOf(entry);
@@ -118,9 +122,9 @@ export function UpcomingAgendaModal() {
     const weekday = localizedWeekday(d, calendarLocale(lang), 'long');
     const rel =
       key === todayKey
-        ? lang === 'ar' ? 'اليوم' : 'היום'
+        ? pick(lang, 'היום', 'اليوم', 'Today')
         : key === tomorrowKey
-          ? lang === 'ar' ? 'غداً' : 'מחר'
+          ? pick(lang, 'מחר', 'غداً', 'Tomorrow')
           : '';
     return rel ? `${rel}, ${weekday}` : weekday;
   };
@@ -142,9 +146,12 @@ export function UpcomingAgendaModal() {
     }).format(d);
 
   const actionLabels =
-    lang === 'ar'
-      ? { done: 'تم التنفيذ', edit: 'تعديل', remove: 'حذف' }
-      : { done: 'בוצע', edit: 'עריכה', remove: 'מחיקה' };
+    pick(
+      lang,
+      { done: 'בוצע', edit: 'עריכה', remove: 'מחיקה' },
+      { done: 'تم التنفيذ', edit: 'تعديل', remove: 'حذف' },
+      { done: 'Done', edit: 'Edit', remove: 'Delete' },
+    );
 
   const items = upcomingAgendaItems(
     state.eventsList,
@@ -163,20 +170,26 @@ export function UpcomingAgendaModal() {
     (clientsAtTime[k] ||= new Set()).add(clientId ? String(clientId) : `unknown-${i}`);
   });
 
-  const title = lang === 'ar' ? 'مواعيد ومهام قريبة' : 'מועדים ומשימות קרובים';
+  const title = pick(lang, 'מועדים ומשימות קרובים', 'مواعيد ومهام قريبة', 'Upcoming appointments and tasks');
   const subtitle =
-    lang === 'ar'
-      ? 'عند وجود موعدَين في نفس الوقت ستظهر الصفوف وامضة'
-      : 'כאשר שני מועדים חופפים, השורות יסומנו בהבהוב';
+    pick(
+      lang,
+      'כאשר שני מועדים חופפים, השורות יסומנו בהבהוב',
+      'عند وجود موعدَين في نفس الوقت ستظهر الصفوف وامضة',
+      'When two appointments overlap, their rows blink',
+    );
   const empty =
-    lang === 'ar'
-      ? 'لا توجد مواعيد أو مهام قريبة للعرض'
-      : 'אין מועדים או משימות קרובים להצגה';
+    pick(
+      lang,
+      'אין מועדים או משימות קרובים להצגה',
+      'لا توجد مواعيد أو مهام قريبة للعرض',
+      'No upcoming appointments or tasks to show',
+    );
 
-  const backLabel = lang === 'ar' ? 'رجوع' : 'חזרה';
+  const backLabel = pick(lang, 'חזרה', 'رجوع', 'Back');
   // "Task to do" — shown as the type label for task rows instead of a
   // hearing/appointment label.
-  const taskDoLabel = lang === 'ar' ? 'مهمة للتنفيذ' : 'משימה לביצוע';
+  const taskDoLabel = pick(lang, 'משימה לביצוע', 'مهمة للتنفيذ', 'Task to do');
 
   // "Classic Design" (Settings → home style = classic): the same items, day
   // grouping, overlap marking and task actions (done / edit / delete), in the
@@ -242,7 +255,7 @@ export function UpcomingAgendaModal() {
                         {conflict && (
                           <span className="ug-warn">
                             <i className="fas fa-triangle-exclamation" aria-hidden />
-                            {ar ? 'تعارض' : 'חפיפה'}
+                            {pick(lang, 'חפיפה', 'تعارض', 'Overlap')}
                           </span>
                         )}
                       </div>
@@ -383,7 +396,7 @@ export function UpcomingAgendaModal() {
                     {conflict && (
                       <span className="agenda-conflict-badge">
                         <i className="fas fa-triangle-exclamation" />
-                        {lang === 'ar' ? 'تعارض' : 'חפיפה'}
+                        {pick(lang, 'חפיפה', 'تعارض', 'Overlap')}
                       </span>
                     )}
                   </div>

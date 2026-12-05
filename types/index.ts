@@ -3,7 +3,7 @@
 // the original code never enforces a strict shape, and we want imports of older
 // localStorage payloads or backup JSON to still load.
 
-export type Lang = 'he' | 'ar';
+export type Lang = 'he' | 'ar' | 'en';
 export type Theme = 'light' | 'dark' | 'professional';
 export type FontSize = 'small' | 'normal' | 'large';
 export type ShowUpcoming = '0' | '1';
@@ -153,6 +153,7 @@ export interface OfficeSettings {
   fontSize?: FontSize;
   fontFamilyHe?: string;
   fontFamilyAr?: string;
+  fontFamilyEn?: string;
   showUpcoming?: ShowUpcoming;
   officeName?: string;
   officeAddress?: string;

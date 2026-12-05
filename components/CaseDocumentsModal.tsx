@@ -6,6 +6,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useAnnexPick } from '@/hooks/useAnnexPick';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName, clientName } from '@/lib/cases';
 import { caseDocumentsForCase } from '@/lib/documents';
 import { filingFileName } from '@/lib/filing';
@@ -258,7 +259,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
   const docs = caseDocumentsForCase(caseId, state.documentsArr, state.tasksArr);
   const close = () => modalStack.close(modalStack.topId() ?? 0);
 
-  const title = lang === 'ar' ? 'مستندات القضية' : 'מסמכי התיק';
+  const title = pick(lang, 'מסמכי התיק', 'مستندات القضية', 'Case documents');
   const sub = [caseName(c, lang), c.caseNumber, clientName(c.clientId, state.clients, lang)]
     .filter(Boolean)
     .join(' · ');
@@ -279,7 +280,9 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
       window.alert(
         lang === 'ar'
           ? 'لم يتم حفظ ملف لهذا المستند.'
-          : 'לא נשמר קובץ עבור מסמך זה.',
+          : lang === 'en'
+            ? 'No file was saved for this document.'
+            : 'לא נשמר קובץ עבור מסמך זה.',
       );
       return;
     }
@@ -299,10 +302,12 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
   const pickBanner =
     lang === 'ar'
       ? 'وضع الإرفاق بالمحادثة — اختر مستندًا ثم اضغط "اختيار" لإرساله إلى المحادثة'
-      : 'מצב צירוף לשיחה — בחר מסמך ולחץ "בחר" כדי לצרפו לשיחה עם הלקוח';
-  const confirmLabel = lang === 'ar' ? 'اختيار' : 'בחר';
-  const cancelLabel = lang === 'ar' ? 'إلغاء' : 'בטל';
-  const uploadLabel = lang === 'ar' ? 'رفع المستند' : 'העלאת מסמך';
+      : lang === 'en'
+        ? 'Attach-to-chat mode — choose a document and press "Choose" to attach it to the chat with the client'
+        : 'מצב צירוף לשיחה — בחר מסמך ולחץ "בחר" כדי לצרפו לשיחה עם הלקוח';
+  const confirmLabel = pick(lang, 'בחר', 'اختيار', 'Choose');
+  const cancelLabel = pick(lang, 'בטל', 'إلغاء', 'Cancel');
+  const uploadLabel = pick(lang, 'העלאת מסמך', 'رفع المستند', 'Upload document');
   const selectedDoc = pendingDocId
     ? docs.find((d) => String(d.id) === String(pendingDocId)) ?? null
     : null;
@@ -328,8 +333,8 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
           <img src="/classic/docs-art-2.jpg" alt="" className="cdm-banner-art" aria-hidden />
           <i className="far fa-file-lines cdm-banner-fa" aria-hidden />
           <div className="cdm-banner-text">
-            <b className="cdm-h">{lang === 'ar' ? 'مستندات الملف' : 'מסמכי התיק'}</b>
-            <span className="cdm-sub">{lang === 'ar' ? 'إدارة جميع مستندات وملفات الملف' : 'ניהול כל המסמכים והקבצים של התיק'}</span>
+            <b className="cdm-h">{pick(lang, 'מסמכי התיק', 'مستندات الملف', 'Case documents')}</b>
+            <span className="cdm-sub">{pick(lang, 'ניהול כל המסמכים והקבצים של התיק', 'إدارة جميع مستندات وملفات الملف', 'Manage all the documents and files of the case')}</span>
           </div>
         </div>
       )}
@@ -348,7 +353,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
             <div className="case-docs-modal-sub">
               {sub}
               <br />
-              {lang === 'ar' ? `عدد المستندات: ${docs.length}` : `מספר מסמכים: ${docs.length}`}
+              {pick(lang, `מספר מסמכים: ${docs.length}`, `عدد المستندات: ${docs.length}`, `Number of documents: ${docs.length}`)}
             </div>
           </div>
           {!pickMode && (
@@ -358,7 +363,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
               onClick={openUpload}
             >
               <i className="fas fa-cloud-arrow-up" />
-              <span>{lang === 'ar' ? 'رفع مستند للملف' : 'העלאת מסמך בתיק'}</span>
+              <span>{pick(lang, 'העלאת מסמך בתיק', 'رفع مستند للملف', 'Upload a document to the case')}</span>
             </button>
           )}
         </div>
@@ -411,7 +416,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
               {selectedDoc.title || selectedDoc.fileName || uploadLabel}
             </div>
             <div style={{ fontSize: 12, color: '#065F46', marginTop: 2 }}>
-              {lang === 'ar' ? 'اضغط للإرسال إلى المحادثة' : 'לחץ כדי לשלוח לשיחה'}
+              {pick(lang, 'לחץ כדי לשלוח לשיחה', 'اضغط للإرسال إلى المحادثة', 'Press to send to the chat')}
             </div>
           </div>
           <button
@@ -439,7 +444,9 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
         <div className="case-docs-modal-empty">
           {lang === 'ar'
             ? 'لا توجد مستندات محفوظة لهذه القضية.'
-            : 'אין מסמכים שמורים לתיק זה.'}
+            : lang === 'en'
+              ? 'No documents are saved for this case.'
+              : 'אין מסמכים שמורים לתיק זה.'}
         </div>
       ) : (
         <div className="case-docs-modal-list">
@@ -467,9 +474,9 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
                 ? base.slice(dot + 1).toUpperCase()
                 : '';
             })();
-            const openTitle = lang === 'ar' ? 'افتح المستند' : 'פתח מסמך';
+            const openTitle = pick(lang, 'פתח מסמך', 'افتح المستند', 'Open document');
             const pickTitle =
-              lang === 'ar' ? 'تحديد المستند' : 'סימון מסמך';
+              pick(lang, 'סימון מסמך', 'تحديد المستند', 'Select document');
             // In pick mode a single click highlights the row as the
             // pending pick. The actual attach happens on the bottom
             // "בחר" button. Outside pick mode the legacy double-click
@@ -520,7 +527,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
                         className="case-docs-type-badge"
                         data-ext={fileExt.toLowerCase()}
                         title={
-                          (lang === 'ar' ? 'نوع الملف: ' : 'סוג הקובץ: ') + fileExt
+                          pick(lang, 'סוג הקובץ: ', 'نوع الملف: ', 'File type: ') + fileExt
                         }
                       >
                         {fileExt}
@@ -599,7 +606,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
                       }}
                     >
                       <i className="fas fa-pen" />
-                      {lang === 'ar' ? 'إرسال للتوقيع' : 'שלח לחתימה'}
+                      {pick(lang, 'שלח לחתימה', 'إرسال للتوقيع', 'Send for signature')}
                     </button>
                   </div>
                 )}
@@ -614,7 +621,7 @@ export function CaseDocumentsModal({ caseId, onPickDocument, onSendToChat }: Cas
                       }}
                     >
                       <i className="fas fa-paper-plane" />
-                      {lang === 'ar' ? 'إرسال للمحادثة' : 'שלח לשיחה'}
+                      {pick(lang, 'שלח לשיחה', 'إرسال للمحادثة', 'Send to chat')}
                     </button>
                   </div>
                 )}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { FORM_FILES, FORM_TEMPLATES, type FormCat, type FormTemplate } from '@/lib/formTemplates';
 import {
   OFFICE_FORM_ACCEPT,
@@ -36,13 +37,13 @@ const CATALOG: CatalogItem[] = [
   ...FORM_TEMPLATES.map((tpl) => ({ id: tpl.id, cat: tpl.cat, title: tpl.title, desc: tpl.desc, tpl })),
 ];
 
-const CATS: Array<{ key: 'all' | FormCat; he: string; ar: string }> = [
-  { key: 'all', he: 'הכל', ar: 'الكل' },
-  { key: 'family', he: 'משפחה ושרעי', ar: 'العائلة والشرعي' },
-  { key: 'execution', he: 'הוצאה לפועל', ar: 'دائرة الإجراء' },
-  { key: 'civil', he: 'בית משפט אזרחי', ar: 'المحكمة المدنية' },
-  { key: 'notary', he: 'אישורים נוטריונים', ar: 'تصديقات كاتب العدل' },
-  { key: 'general', he: 'כללי', ar: 'عام' },
+const CATS: Array<{ key: 'all' | FormCat; he: string; ar: string; en: string }> = [
+  { key: 'all', he: 'הכל', ar: 'الكل', en: 'All' },
+  { key: 'family', he: 'משפחה ושרעי', ar: 'العائلة والشرعي', en: 'Family and Sharia' },
+  { key: 'execution', he: 'הוצאה לפועל', ar: 'دائرة الإجراء', en: 'Execution Office' },
+  { key: 'civil', he: 'בית משפט אזרחי', ar: 'المحكمة المدنية', en: 'Civil court' },
+  { key: 'notary', he: 'אישורים נוטריונים', ar: 'تصديقات كاتب العدل', en: 'Notarial certifications' },
+  { key: 'general', he: 'כללי', ar: 'عام', en: 'General' },
 ];
 
 /** "Useful forms" — opened from the home page (every design): a searchable,
@@ -50,7 +51,6 @@ const CATS: Array<{ key: 'all' | FormCat; he: string; ar: string }> = [
 export function UsefulFormsModal() {
   const modalStack = useModalStack();
   const { lang } = useT();
-  const ar = lang === 'ar';
   const [query, setQuery] = useState('');
   const [cat, setCat] = useState<'all' | FormCat>('all');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -76,11 +76,11 @@ export function UsefulFormsModal() {
     if (!file) return;
     setOwnMsg('');
     if (file.size > OFFICE_FORM_MAX_BYTES) {
-      setOwnMsg(ar ? 'الملف أكبر من 15 ميغابايت.' : 'הקובץ גדול מ-15 מ"ב.');
+      setOwnMsg(pick(lang, 'הקובץ גדול מ-15 מ"ב.', 'الملف أكبر من 15 ميغابايت.', 'The file is larger than 15 MB.'));
       return;
     }
     const base = file.name.replace(/\.[^.]+$/, '');
-    const title = (window.prompt(ar ? 'اسم النموذج:' : 'שם הטופס:', base) || '').trim();
+    const title = (window.prompt(pick(lang, 'שם הטופס:', 'اسم النموذج:', 'Form name:'), base) || '').trim();
     if (!title) return;
     setOwnBusy(true);
     const r = await uploadOfficeForm(file, title);
@@ -89,20 +89,20 @@ export function UsefulFormsModal() {
       setOwn((list) => [r.form as OfficeForm, ...list]);
       return;
     }
-    const why: Record<string, [string, string]> = {
-      unsupported_type: ['אפשר להעלות קובץ PDF או Word בלבד.', 'يمكن رفع ملف PDF أو Word فقط.'],
-      file_too_large: ['הקובץ גדול מ-15 מ"ב.', 'الملف أكبر من 15 ميغابايت.'],
-      too_many_forms: ['הגעת למספר הטפסים המרבי (100).', 'بلغت الحد الأقصى لعدد النماذج (100).'],
-      subscription_required: ['המנוי אינו פעיל – אי אפשר להוסיף טפסים.', 'الاشتراك غير فعّال – لا يمكن إضافة نماذج.'],
+    const why: Record<string, [string, string, string]> = {
+      unsupported_type: ['אפשר להעלות קובץ PDF או Word בלבד.', 'يمكن رفع ملف PDF أو Word فقط.', 'Only a PDF or Word file can be uploaded.'],
+      file_too_large: ['הקובץ גדול מ-15 מ"ב.', 'الملف أكبر من 15 ميغابايت.', 'The file is larger than 15 MB.'],
+      too_many_forms: ['הגעת למספר הטפסים המרבי (100).', 'بلغت الحد الأقصى لعدد النماذج (100).', 'You have reached the maximum number of forms (100).'],
+      subscription_required: ['המנוי אינו פעיל – אי אפשר להוסיף טפסים.', 'الاشتراك غير فعّال – لا يمكن إضافة نماذج.', 'The subscription is not active – forms cannot be added.'],
     };
-    const m = why[r.error || ''] || ['העלאת הטופס נכשלה. נסה שוב.', 'فشل رفع النموذج. حاول مرة أخرى.'];
-    setOwnMsg(ar ? m[1] : m[0]);
+    const m = why[r.error || ''] || ['העלאת הטופס נכשלה. נסה שוב.', 'فشل رفع النموذج. حاول مرة أخرى.', 'Uploading the form failed. Try again.'];
+    setOwnMsg(pick(lang, m[0], m[1], m[2]));
   };
 
   const removeOwn = async (f: OfficeForm) => {
-    if (!window.confirm((ar ? 'حذف النموذج "' : 'למחוק את הטופס "') + f.title + '"?')) return;
+    if (!window.confirm((pick(lang, 'למחוק את הטופס "', 'حذف النموذج "', 'Delete the form "')) + f.title + '"?')) return;
     if (await deleteOfficeForm(f.id)) setOwn((list) => list.filter((x) => x.id !== f.id));
-    else setOwnMsg(ar ? 'فشل حذف النموذج.' : 'מחיקת הטופס נכשלה.');
+    else setOwnMsg(pick(lang, 'מחיקת הטופס נכשלה.', 'فشل حذف النموذج.', 'Deleting the form failed.'));
   };
 
   const ownShown = useMemo(() => {
@@ -121,8 +121,8 @@ export function UsefulFormsModal() {
     );
   }, [query, cat]);
 
-  const soon = ar ? 'النموذج سيُضاف قريباً' : 'הטופס יתווסף בקרוב';
-  const backLabel = ar ? 'رجوع' : 'חזרה';
+  const soon = pick(lang, 'הטופס יתווסף בקרוב', 'النموذج سيُضاف قريباً', 'The form will be added soon');
+  const backLabel = pick(lang, 'חזרה', 'رجوع', 'Back');
 
   return (
     <Modal onClose={close} className="uf-modal" hideCloseX hideBackBtn fillWorkArea>
@@ -140,22 +140,25 @@ export function UsefulFormsModal() {
           </button>
           <span className="uf-tag">
             <i className="far fa-file-lines" aria-hidden />
-            <span>{ar ? 'نماذج مفيدة' : 'טפסים שימושיים'}</span>
+            <span>{pick(lang, 'טפסים שימושיים', 'نماذج مفيدة', 'Useful forms')}</span>
           </span>
-          <h2 className="uf-h">{ar ? 'نماذج قانونية مفيدة' : 'טפסים משפטיים שימושיים'}</h2>
+          <h2 className="uf-h">{pick(lang, 'טפסים משפטיים שימושיים', 'نماذج قانونية مفيدة', 'Useful legal forms')}</h2>
           <span className="uf-rule" aria-hidden />
           <p className="uf-sub">
-            {ar
-              ? 'نماذج المكتب حسب الموضوع – للتنزيل، وللتعبئة التلقائية من بيانات الموكل والملف.'
-              : 'טפסי המשרד לפי נושא – להורדה, ולמילוי אוטומטי מפרטי הלקוח והתיק.'}
+            {pick(
+              lang,
+              'טפסי המשרד לפי נושא – להורדה, ולמילוי אוטומטי מפרטי הלקוח והתיק.',
+              'نماذج المكتب حسب الموضوع – للتنزيل، وللتعبئة التلقائية من بيانات الموكل والملف.',
+              'The office\'s forms by subject – to download, and to fill in automatically from the client and case details.',
+            )}
           </p>
           <label className="uf-search">
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={ar ? 'ابحث عن نماذج...' : 'חפש טפסים...'}
-              aria-label={ar ? 'بحث' : 'חיפוש'}
+              placeholder={pick(lang, 'חפש טפסים...', 'ابحث عن نماذج...', 'Search forms...')}
+              aria-label={pick(lang, 'חיפוש', 'بحث', 'Search')}
             />
             <span className="uf-search-ico" aria-hidden>
               <i className="fas fa-magnifying-glass" />
@@ -170,7 +173,7 @@ export function UsefulFormsModal() {
                 aria-pressed={cat === c.key}
                 onClick={() => setCat(c.key)}
               >
-                {ar ? c.ar : c.he}
+                {pick(lang, c.he, c.ar, c.en)}
               </button>
             ))}
           </div>
@@ -179,9 +182,12 @@ export function UsefulFormsModal() {
         <p className="uf-note">
           <i className="fas fa-circle-info" aria-hidden />
           <span>
-            {ar
-              ? 'النماذج مقدَّمة كخدمة ولا تُعدّ استشارة قانونية. استخدامها على مسؤولية المستخدم وحده.'
-              : 'הטפסים מוצעים כשירות ואינם מהווים ייעוץ משפטי. השימוש בהם הוא על אחריות המשתמש בלבד.'}
+            {pick(
+              lang,
+              'הטפסים מוצעים כשירות ואינם מהווים ייעוץ משפטי. השימוש בהם הוא על אחריות המשתמש בלבד.',
+              'النماذج مقدَّمة كخدمة ولا تُعدّ استشارة قانونية. استخدامها على مسؤولية المستخدم وحده.',
+              'The forms are offered as a service and do not constitute legal advice. Using them is at the user\'s sole responsibility.',
+            )}
           </span>
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, width: 'min(1080px, calc(100% - 64px))', margin: '14px auto 4px' }}>
@@ -198,14 +204,14 @@ export function UsefulFormsModal() {
           />
           <button type="button" className="uf-dl" aria-disabled={ownBusy} onClick={() => !ownBusy && fileRef.current?.click()}>
             <i className={'fas ' + (ownBusy ? 'fa-spinner fa-spin' : 'fa-upload')} aria-hidden />
-            <span>{ownBusy ? (ar ? 'جارٍ الرفع...' : 'מעלה...') : ar ? 'إضافة نموذج خاص بالمكتب' : 'הוספת טופס של המשרד'}</span>
+            <span>{ownBusy ? (pick(lang, 'מעלה...', 'جارٍ الرفع...', 'Uploading...')) : pick(lang, 'הוספת טופס של המשרד', 'إضافة نموذج خاص بالمكتب', 'Add an office form')}</span>
           </button>
           <span style={{ fontSize: 14, color: '#5b6b85' }}>
-            {ownMsg || (ar ? 'ملف PDF أو Word – يظهر لمكتبك فقط.' : 'קובץ PDF או Word – מוצג למשרד שלך בלבד.')}
+            {ownMsg || (pick(lang, 'קובץ PDF או Word – מוצג למשרד שלך בלבד.', 'ملف PDF أو Word – يظهر لمكتبك فقط.', 'PDF or Word file – shown to your office only.'))}
           </span>
         </div>
         {shown.length === 0 && ownShown.length === 0 ? (
-          <div className="uf-none">{ar ? 'لا توجد نماذج مطابقة.' : 'לא נמצאו טפסים מתאימים.'}</div>
+          <div className="uf-none">{pick(lang, 'לא נמצאו טפסים מתאימים.', 'لا توجد نماذج مطابقة.', 'No matching forms found.')}</div>
         ) : (
           <div className="uf-grid">
             {ownShown.map((f) => (
@@ -214,21 +220,21 @@ export function UsefulFormsModal() {
                   <i className="fas fa-building-columns" />
                 </span>
                 <h3 className="uf-title">{f.title}</h3>
-                <p className="uf-desc">{ar ? 'نموذج خاص بالمكتب' : 'טופס של המשרד'}</p>
+                <p className="uf-desc">{pick(lang, 'טופס של המשרד', 'نموذج خاص بالمكتب', 'Office form')}</p>
                 <div className="uf-foot">
                   <button type="button" className="uf-more" onClick={() => void removeOwn(f)}>
                     <i className="far fa-trash-can" aria-hidden />
-                    <span>{ar ? 'حذف' : 'מחיקה'}</span>
+                    <span>{pick(lang, 'מחיקה', 'حذف', 'Delete')}</span>
                   </button>
                   <button
                     type="button"
                     className="uf-dl"
                     onClick={async () => {
-                      if (!(await downloadOfficeForm(f))) setOwnMsg(ar ? 'فشل تنزيل النموذج.' : 'הורדת הטופס נכשלה.');
+                      if (!(await downloadOfficeForm(f))) setOwnMsg(pick(lang, 'הורדת הטופס נכשלה.', 'فشل تنزيل النموذج.', 'Downloading the form failed.'));
                     }}
                   >
                     <i className="fas fa-download" aria-hidden />
-                    <span>{(ar ? 'تنزيل' : 'הורדה') + (f.ext === 'pdf' ? ' · PDF' : ' · Word')}</span>
+                    <span>{(pick(lang, 'הורדה', 'تنزيل', 'Download')) + (f.ext === 'pdf' ? ' · PDF' : ' · Word')}</span>
                   </button>
                 </div>
               </article>
@@ -242,23 +248,23 @@ export function UsefulFormsModal() {
                 <p className={'uf-desc' + (openId === f.id ? ' open' : '')}>{f.desc}</p>
                 <div className="uf-foot">
                   <button type="button" className="uf-more" onClick={() => setOpenId(openId === f.id ? null : f.id)}>
-                    <span>{ar ? 'تفاصيل إضافية' : 'פרטים נוספים'}</span>
-                    <i className={'fas ' + (openId === f.id ? 'fa-arrow-up' : 'fa-arrow-left')} aria-hidden />
+                    <span>{pick(lang, 'פרטים נוספים', 'تفاصيل إضافية', 'More details')}</span>
+                    <i className={'fas ' + (openId === f.id ? 'fa-arrow-up' : lang === 'en' ? 'fa-arrow-right' : 'fa-arrow-left')} aria-hidden />
                   </button>
                   {f.tpl ? (
                     <button type="button" className="uf-dl" onClick={() => setActive(f.tpl ?? null)}>
                       <i className="fas fa-pen-to-square" aria-hidden />
-                      <span>{ar ? 'تعبئة وإصدار' : 'מילוי והפקה'}</span>
+                      <span>{pick(lang, 'מילוי והפקה', 'تعبئة وإصدار', 'Fill in and produce')}</span>
                     </button>
                   ) : f.file ? (
                     <a className="uf-dl" href={f.file} download={f.saveAs}>
                       <i className="fas fa-download" aria-hidden />
-                      <span>{(ar ? 'تنزيل' : 'הורדה') + (f.file.endsWith('.pdf') ? ' · PDF' : ' · Word')}</span>
+                      <span>{(pick(lang, 'הורדה', 'تنزيل', 'Download')) + (f.file.endsWith('.pdf') ? ' · PDF' : ' · Word')}</span>
                     </a>
                   ) : (
                     <button type="button" className="uf-dl" aria-disabled="true" title={soon} onClick={(e) => e.preventDefault()}>
                       <i className="fas fa-clock" aria-hidden />
-                      <span>{ar ? 'قريباً' : 'בקרוב'}</span>
+                      <span>{pick(lang, 'בקרוב', 'قريباً', 'Coming soon')}</span>
                     </button>
                   )}
                 </div>
@@ -273,5 +279,5 @@ export function UsefulFormsModal() {
 }
 
 export function usefulFormsLabel(lang: string): string {
-  return lang === 'ar' ? 'نماذج مفيدة' : 'טפסים שימושיים';
+  return lang === 'ar' ? 'نماذج مفيدة' : lang === 'en' ? 'Useful forms' : 'טפסים שימושיים';
 }

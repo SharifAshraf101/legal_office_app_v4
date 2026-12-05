@@ -71,7 +71,7 @@ export function ProspectBotModal() {
       setConnected(data.whatsapp_connected !== false);
       setLoaded(true);
     } catch {
-      setMsg({ ok: false, text: settingsText('טעינת ההגדרות נכשלה.', 'فشل تحميل الإعدادات.') });
+      setMsg({ ok: false, text: settingsText('טעינת ההגדרות נכשלה.', 'فشل تحميل الإعدادات.', 'Loading the settings failed.') });
     }
   }, [settingsText]);
 
@@ -97,10 +97,10 @@ export function ProspectBotModal() {
           ok: false,
           text:
             data.code === 'missing_details'
-              ? settingsText('כדי להפעיל יש למלא את שם המשרד ואת הטלפון.', 'للتفعيل يجب تعبئة اسم المكتب والهاتف.')
+              ? settingsText('כדי להפעיל יש למלא את שם המשרד ואת הטלפון.', 'للتفعيل يجب تعبئة اسم المكتب والهاتف.', 'To switch it on, fill in the office name and the phone.')
               : res.status === 402
-                ? settingsText('המנוי אינו פעיל — אי אפשר לשמור שינויים.', 'الاشتراك غير فعّال — لا يمكن حفظ التغييرات.')
-                : settingsText('השמירה נכשלה.', 'فشل الحفظ.'),
+                ? settingsText('המנוי אינו פעיל — אי אפשר לשמור שינויים.', 'الاشتراك غير فعّال — لا يمكن حفظ التغييرات.', 'The subscription is not active — changes cannot be saved.')
+                : settingsText('השמירה נכשלה.', 'فشل الحفظ.', 'Saving failed.'),
         });
         return;
       }
@@ -108,11 +108,11 @@ export function ProspectBotModal() {
       setMsg({
         ok: true,
         text: data.enabled
-          ? settingsText('נשמר. השיחה האוטומטית פעילה.', 'تم الحفظ. المحادثة الآلية فعّالة.')
-          : settingsText('נשמר. השיחה האוטומטית כבויה.', 'تم الحفظ. المحادثة الآلية متوقفة.'),
+          ? settingsText('נשמר. השיחה האוטומטית פעילה.', 'تم الحفظ. المحادثة الآلية فعّالة.', 'Saved. The automatic conversation is on.')
+          : settingsText('נשמר. השיחה האוטומטית כבויה.', 'تم الحفظ. المحادثة الآلية متوقفة.', 'Saved. The automatic conversation is off.'),
       });
     } catch {
-      setMsg({ ok: false, text: settingsText('שגיאת רשת.', 'خطأ في الشبكة.') });
+      setMsg({ ok: false, text: settingsText('שגיאת רשת.', 'خطأ في الشبكة.', 'Network error.') });
     } finally {
       setBusy(false);
     }
@@ -131,10 +131,10 @@ export function ProspectBotModal() {
   };
   const label: React.CSSProperties = { display: 'block', fontWeight: 800, fontSize: 13, margin: '12px 0 6px' };
 
-  const input = (k: keyof Settings, he: string, ar: string, opts: { ltr?: boolean; area?: boolean; hint?: string } = {}) => (
+  const input = (k: keyof Settings, he: string, ar: string, en: string, opts: { ltr?: boolean; area?: boolean; hint?: string } = {}) => (
     <>
       <label style={label} htmlFor={'pb-' + k}>
-        {settingsText(he, ar)}
+        {settingsText(he, ar, en)}
       </label>
       {opts.area ? (
         <textarea
@@ -161,12 +161,13 @@ export function ProspectBotModal() {
   return (
     <Modal onClose={close} boxClassName="edit-screen-box">
       <h2 style={{ marginTop: 0 }}>
-        {settingsText('שיחה אוטומטית עם פונים שאינם לקוחות', 'محادثة آلية مع متوجّهين ليسوا موكّلين')}
+        {settingsText('שיחה אוטומטית עם פונים שאינם לקוחות', 'محادثة آلية مع متوجّهين ليسوا موكّلين', 'Automatic conversation with enquirers who are not clients')}
       </h2>
       <p style={{ color: 'var(--muted)', fontSize: 13.5, lineHeight: 1.7 }}>
         {settingsText(
           'מי שכותב למספר ה-WhatsApp של המשרד ואינו לקוח יקבל מענה אוטומטי: מידע משפטי כללי ופרטי המשרד שתמלא כאן. בשאלה על עניינו האישי הוא יופנה לייעוץ טלפוני עם עורך הדין. הודעה שאינה טקסט אינה נענית.',
           'من يكتب إلى رقم WhatsApp الخاص بالمكتب وليس موكّلاً يتلقى رداً آلياً: معلومات قانونية عامة وبيانات المكتب التي تعبّئها هنا. عند سؤاله عن شأنه الشخصي يُحال إلى استشارة هاتفية مع المحامي. الرسالة غير النصية لا يُرد عليها.',
+          'Anyone who writes to the office\'s WhatsApp number and is not a client receives an automatic reply: general legal information and the office details you fill in here. On a question about their personal matter they are referred to a phone consultation with the lawyer. A message that is not text is not answered.',
         )}
       </p>
 
@@ -185,6 +186,7 @@ export function ProspectBotModal() {
           {settingsText(
             'עדיין לא חובר מספר WhatsApp למשרד. אפשר לשמור את ההגדרות, והשיחה תפעל אחרי החיבור.',
             'لم يُربط بعد رقم WhatsApp بالمكتب. يمكن حفظ الإعدادات، وستعمل المحادثة بعد الربط.',
+            'No WhatsApp number has been connected to the office yet. You can save the settings, and the conversation will work once it is connected.',
           )}
         </div>
       )}
@@ -196,20 +198,20 @@ export function ProspectBotModal() {
           onChange={(e) => set('enabled', e.target.checked)}
           style={{ width: 18, height: 18 }}
         />
-        {settingsText('השיחה האוטומטית פעילה', 'المحادثة الآلية فعّالة')}
+        {settingsText('השיחה האוטומטית פעילה', 'المحادثة الآلية فعّالة', 'The automatic conversation is on')}
       </label>
 
-      {input('office_name', 'שם המשרד (חובה)', 'اسم المكتب (إلزامي)')}
-      {input('lawyer_name', 'שם עורך הדין', 'اسم المحامي')}
-      {input('phone', 'טלפון לפניות ולתיאום ייעוץ (חובה)', 'هاتف للتواصل وتحديد استشارة (إلزامي)', { ltr: true })}
-      {input('address', 'כתובת המשרד', 'عنوان المكتب')}
-      {input('hours', 'שעות פעילות', 'ساعات العمل')}
-      {input('practice_areas', 'תחומי עיסוק', 'مجالات العمل')}
-      {input('consultation_fee', 'שכר פגישת ייעוץ', 'أتعاب جلسة الاستشارة')}
-      {input('extra', 'מידע נוסף שהעוזר רשאי למסור (חניה, הגעה, מה להביא לפגישה…)', 'معلومات إضافية يجوز للمساعد تقديمها (موقف، الوصول، ما يُحضَر للجلسة…)', { area: true })}
+      {input('office_name', 'שם המשרד (חובה)', 'اسم المكتب (إلزامي)', 'Office name (required)')}
+      {input('lawyer_name', 'שם עורך הדין', 'اسم المحامي', 'Lawyer\'s name')}
+      {input('phone', 'טלפון לפניות ולתיאום ייעוץ (חובה)', 'هاتف للتواصل وتحديد استشارة (إلزامي)', 'Phone for enquiries and booking a consultation (required)', { ltr: true })}
+      {input('address', 'כתובת המשרד', 'عنوان المكتب', 'Office address')}
+      {input('hours', 'שעות פעילות', 'ساعات العمل', 'Opening hours')}
+      {input('practice_areas', 'תחומי עיסוק', 'مجالات العمل', 'Practice areas')}
+      {input('consultation_fee', 'שכר פגישת ייעוץ', 'أتعاب جلسة الاستشارة', 'Consultation fee')}
+      {input('extra', 'מידע נוסף שהעוזר רשאי למסור (חניה, הגעה, מה להביא לפגישה…)', 'معلومات إضافية يجوز للمساعد تقديمها (موقف، الوصول، ما يُحضَر للجلسة…)', 'Additional information the assistant may give (parking, directions, what to bring to the meeting…)', { area: true })}
 
       <label style={label} htmlFor="pb-max">
-        {settingsText('מספר התשובות המרבי בשיחה אחת', 'الحد الأقصى للردود في محادثة واحدة')}
+        {settingsText('מספר התשובות המרבי בשיחה אחת', 'الحد الأقصى للردود في محادثة واحدة', 'Maximum number of replies in one conversation')}
       </label>
       <input
         id="pb-max"
@@ -224,17 +226,18 @@ export function ProspectBotModal() {
         {settingsText(
           'בתשובה האחרונה העוזר ממליץ לפנות לעורך הדין בטלפון, ולאחריה ההודעות נשמרות ואינן נענות. אחרי הפסקה של חצי שעה הספירה מתחילה מחדש.',
           'في الرد الأخير يوصي المساعد بالتوجه إلى المحامي هاتفياً، وبعده تُحفظ الرسائل دون رد. بعد توقف نصف ساعة يبدأ العدّ من جديد.',
+          'In the last reply the assistant recommends contacting the lawyer by phone, and after it messages are saved and not answered. After a pause of half an hour the count starts again.',
         )}
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
         <button type="button" className="btn btn-primary" disabled={busy || !loaded || missing} onClick={() => void save()}>
-          {busy ? '…' : settingsText('שמירה', 'حفظ')}
+          {busy ? '…' : settingsText('שמירה', 'حفظ', 'Save')}
         </button>
       </div>
       {missing && (
         <div style={{ color: '#be123c', fontSize: 12.5, marginTop: 8, fontWeight: 700 }}>
-          {settingsText('כדי להפעיל יש למלא את שם המשרד ואת הטלפון.', 'للتفعيل يجب تعبئة اسم المكتب والهاتف.')}
+          {settingsText('כדי להפעיל יש למלא את שם המשרד ואת הטלפון.', 'للتفعيل يجب تعبئة اسم المكتب والهاتف.', 'To switch it on, fill in the office name and the phone.')}
         </div>
       )}
 

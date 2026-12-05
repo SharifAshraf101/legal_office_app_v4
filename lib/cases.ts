@@ -2,6 +2,7 @@
 
 import type { Case, CalendarEvent, Client, Lang, Task } from '@/types';
 import { formatDMYTime, localizedWeekday } from './dates';
+import { localeFor } from './translations';
 
 /** Source line 3776. */
 export function caseName(c: Case, lang: Lang): string {
@@ -126,7 +127,7 @@ export function formatCaseDateTime(raw: string | Date, lang: Lang): string {
       ? raw
       : new Date(String(raw).includes('T') ? raw : String(raw) + 'T09:00:00');
   if (isNaN(d.getTime())) return String(raw);
-  const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'he-IL-u-nu-latn';
+  const locale = localeFor(lang);
   // Arabic weekday name, then the numeric date/time formatted the same as
   // Hebrew (05.10.2026, 14:30) instead of the locale's slashed, RTL-marked form.
   return `${localizedWeekday(d, locale, 'long')}, ${formatDMYTime(d)}`;

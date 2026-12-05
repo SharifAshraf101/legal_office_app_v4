@@ -5,6 +5,7 @@ import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { CalendarEventDetail } from './CalendarEventDetail';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseHearingCandidates, formatCaseDateTime, getCaseHearingForStatus } from '@/lib/cases';
 
 /**
@@ -31,7 +32,9 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
         ? 'جلسة/اجتماع'
         : type
       : type === 'hearingMeeting'
-        ? 'דיון'
+        ? lang === 'en'
+          ? 'Hearing'
+          : 'דיון'
         : type;
 
   const h = getCaseHearingForStatus(caseId, state.casesArr, state.eventsList, lang, eventTypeLabel);
@@ -49,9 +52,13 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
       ? upcoming
         ? 'الموعد القادم المرتبط بالقضية'
         : 'آخر موعد مرتبط بالقضية'
-      : upcoming
-        ? 'מועד הדיון הבא הקשור לתיק'
-        : 'מועד הדיון האחרון הקשור לתיק';
+      : lang === 'en'
+        ? upcoming
+          ? 'Next hearing date for this case'
+          : 'Last hearing date for this case'
+        : upcoming
+          ? 'מועד הדיון הבא הקשור לתיק'
+          : 'מועד הדיון האחרון הקשור לתיק';
 
   // Double click / double tap opens this hearing in the calendar: its own
   // "פרטי יומן" screen on top of the case (חזרה returns here). A date that
@@ -102,14 +109,14 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
         setListOpen((v) => !v);
       }}
     >
-      <i className="fas fa-list-ul" /> {lang === 'ar' ? 'جميع مواعيد الجلسات' : 'כל מועדי הדיונים'}
+      <i className="fas fa-list-ul" /> {pick(lang, 'כל מועדי הדיונים', 'جميع مواعيد الجلسات', 'All hearing dates')}
     </button>
   );
   const allList = listOpen && (
     <div className="lh-all-list" onClick={(e) => e.stopPropagation()}>
       {pastHearings.length === 0 ? (
         <div className="lh-all-empty">
-          {lang === 'ar' ? 'لا توجد جلسات سابقة مسجلة' : 'לא נרשמו דיונים עד היום'}
+          {pick(lang, 'לא נרשמו דיונים עד היום', 'لا توجد جلسات سابقة مسجلة', 'No hearings recorded so far')}
         </div>
       ) : (
         pastHearings.map((x, i) => (
@@ -128,7 +135,7 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
               {x.title}
             </span>
             {x.postponed && (
-              <span className="lh-all-tag">{lang === 'ar' ? 'تأجّلت' : 'נדחה'}</span>
+              <span className="lh-all-tag">{pick(lang, 'נדחה', 'تأجّلت', 'Postponed')}</span>
             )}
           </div>
         ))
@@ -146,7 +153,7 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
           <div>
             <div className="lh-label">{label}</div>
             <div className="lh-title">
-              {lang === 'ar' ? 'لا يوجد موعد مسجل' : 'לא קיים מועד רשום'}
+              {pick(lang, 'לא קיים מועד רשום', 'لا يوجد موعد مسجل', 'No date recorded')}
             </div>
           </div>
         </div>
@@ -162,7 +169,7 @@ export function CaseLastHearingCard({ caseId }: { caseId: string }) {
     <div
       className={'case-last-hearing-card' + (upcoming ? ' lh-next-hearing-red' : '')}
       onClick={onTap}
-      title={lang === 'ar' ? 'نقر مزدوج لفتح الموعد في التقويم' : 'לחיצה כפולה לפתיחת המועד ביומן'}
+      title={pick(lang, 'לחיצה כפולה לפתיחת המועד ביומן', 'نقر مزدوج لفتح الموعد في التقويم', 'Double-click to open the date in the calendar')}
       style={{ cursor: 'pointer', userSelect: 'none' }}
     >
       <div className="lh-left">

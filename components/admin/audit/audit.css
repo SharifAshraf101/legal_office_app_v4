@@ -1,0 +1,6 @@
+/* Audit Log — module-only rules (see the conventions at the top of app/admin/admin.css). */
+@layer sa {
+  /* the two date fields stay side by side and wrap together */
+  .sa-root .sa-auditlog-dates { display: flex !important; align-items: flex-end !important; gap: 10px !important; }
+  .sa-root .sa-auditlog-dates .sa-filter-select { min-inline-size: 140px !important; }
+}

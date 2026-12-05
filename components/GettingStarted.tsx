@@ -7,6 +7,8 @@ import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useModalStack } from '@/hooks/useModalStack';
 import { getCalendarFeed } from '@/lib/calendarFeed';
 import { OFFICE_IS_OPERATOR_KEY, OFFICE_ROLE_EVENT } from '@/lib/officeToken';
+import { langDir, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 import { GoogleCalendarModal } from './GoogleCalendarModal';
 import { NewClientModal } from './NewClientModal';
 import { SettingsDrawer } from './SettingsDrawer';
@@ -36,36 +38,42 @@ const FLOAT_CSS =
   '.getting-started-step:hover{background:#f8fafc !important}';
 
 /** How the system is worked with, in a few lines — the welcome message. */
-const GUIDE: Array<{ icon: string; he: [string, string]; ar: [string, string] }> = [
+const GUIDE: Array<{ icon: string; he: [string, string]; ar: [string, string]; en: [string, string] }> = [
   {
     icon: 'fa-user-group',
     he: ['לקוחות ותיקים', 'פותחים לקוח, ולכל לקוח פותחים תיק. כל מה שקשור לתיק (מסמכים, דיונים, משימות ותשלומים) נרשם בתוכו.'],
     ar: ['الموكّلون والملفات', 'تفتح موكّلًا، ولكل موكّل تفتح ملفًا. كل ما يخص الملف (مستندات، جلسات، مهام ودفعات) يُسجَّل داخله.'],
+    en: ['Clients and cases', 'You open a client, and for each client you open a case. Everything related to the case (documents, hearings, tasks and payments) is recorded inside it.'],
   },
   {
     icon: 'fa-file-lines',
     he: ['מסמכים', 'מעלים מסמך לתיק, והמערכת מסכמת אותו ומכינה טיוטת תגובה לעיונך.'],
     ar: ['المستندات', 'ترفع مستندًا إلى الملف، فيلخّصه النظام ويُعدّ مسودة ردّ لمراجعتك.'],
+    en: ['Documents', 'You upload a document to the case, and the system summarises it and prepares a draft response for your review.'],
   },
   {
     icon: 'fa-calendar',
     he: ['יומן ומשימות', 'דיונים ומועדים מופיעים ביומן המשרד, ולכל משימה אפשר לקבוע תאריך יעד.'],
     ar: ['التقويم والمهام', 'الجلسات والمواعيد تظهر في تقويم المكتب، ولكل مهمة يمكن تحديد تاريخ إنجاز.'],
+    en: ['Calendar and tasks', 'Hearings and dates appear in the office calendar, and a due date can be set for every task.'],
   },
   {
     icon: 'fa-comment-dots',
     he: ['שער תקשורת עם לקוחות', 'הודעות WhatsApp מהמספר של המשרד, ובוט שעונה ללקוח על התיק שלו.'],
     ar: ['بوابة التواصل مع الموكّلين', 'رسائل WhatsApp من رقم المكتب، وبوت يجيب الموكّل عن ملفه.'],
+    en: ['Client communication portal', 'WhatsApp messages from the office\'s number, and a bot that answers the client about their case.'],
   },
   {
     icon: 'fa-rotate',
     he: ['סנכרון נט', 'מסמכים ודיונים מנט המשפט ומנט בתי הדין, וקבצים שמגיעים בדואר אלקטרוני, מתויקים בתיק הלקוח.'],
     ar: ['تزامن النت', 'مستندات وجلسات من نت همشباط وموقع المحاكم الشرعية، وملفات تصل بالبريد الإلكتروني، تُحفظ في ملف الموكّل.'],
+    en: ['Net sync', 'Documents and hearings from Net HaMishpat and the Sharia courts\' site, and files that arrive by e-mail, are filed in the client\'s case.'],
   },
   {
     icon: 'fa-gear',
     he: ['הגדרות', 'פרטי המשרד, השפה והעיצוב נמצאים בגלגל השיניים שבראש המסך הראשי.'],
     ar: ['الإعدادات', 'بيانات المكتب واللغة والتصميم موجودة في أيقونة الإعدادات أعلى الشاشة الرئيسية.'],
+    en: ['Settings', 'The office details, the language and the design are under the gear icon at the top of the home screen.'],
   },
 ];
 
@@ -86,11 +94,10 @@ const GUIDE: Array<{ icon: string; he: [string, string]; ar: [string, string] }>
  * arrives with the first load — until then nothing is shown), and until the
  * office closes it or everything on it is done.
  */
-export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
+export function GettingStarted({ lang }: { lang: Lang }) {
   const { state } = useAppState();
   const modalStack = useModalStack();
   const waEnabled = useWhatsAppEnabled();
-  const ar = lang === 'ar';
 
   const [isTenant, setIsTenant] = useState(false);
   const [dismissed, setDismissed] = useState(true);
@@ -146,7 +153,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
 
   const welcomeBox = welcome ? (
     <div
-      dir="rtl"
+      dir={langDir(lang)}
       role="dialog"
       aria-modal="true"
       style={{
@@ -173,25 +180,28 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
         }}
       >
         <b style={{ display: 'block', fontSize: 20, lineHeight: '28px', color: SLATE_900 }}>
-          {ar ? 'أهلًا بكم في نظام إدارة المكتب' : 'ברוכים הבאים למערכת ניהול המשרד'}
+          {pick(lang, 'ברוכים הבאים למערכת ניהול המשרד', 'أهلًا بكم في نظام إدارة المكتب', 'Welcome to the office management system')}
         </b>
         <p style={{ margin: '4px 0 16px', fontSize: 14, lineHeight: '24px', color: SLATE_600 }}>
-          {ar ? 'هكذا يُعمل مع النظام، في بضعة أسطر:' : 'כך עובדים עם המערכת, בכמה שורות:'}
+          {pick(lang, 'כך עובדים עם המערכת, בכמה שורות:', 'هكذا يُعمل مع النظام، في بضعة أسطر:', 'This is how you work with the system, in a few lines:')}
         </p>
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 12 }}>
           {GUIDE.map((g) => (
             <li key={g.icon} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <i className={'fas ' + g.icon} style={{ color: '#b07d2a', fontSize: 18, flex: 'none', marginTop: 3, width: 22 }} aria-hidden />
               <span style={{ fontSize: 14, lineHeight: '24px', color: SLATE_700 }}>
-                <b style={{ color: SLATE_900 }}>{(ar ? g.ar : g.he)[0]}.</b> {(ar ? g.ar : g.he)[1]}
+                <b style={{ color: SLATE_900 }}>{pick(lang, g.he, g.ar, g.en)[0]}.</b> {pick(lang, g.he, g.ar, g.en)[1]}
               </span>
             </li>
           ))}
         </ul>
         <p style={{ margin: '16px 0 0', fontSize: 14, lineHeight: '24px', color: SLATE_600 }}>
-          {ar
-            ? 'للبدء أعددنا قائمة قصيرة من "الخطوات الأولى". تجدها دائمًا في الزر أسفل الشاشة الرئيسية.'
-            : 'כדי להתחיל הכנו רשימה קצרה של "צעדים ראשונים". היא נמצאת תמיד בכפתור שבתחתית המסך הראשי.'}
+          {pick(
+            lang,
+            'כדי להתחיל הכנו רשימה קצרה של "צעדים ראשונים". היא נמצאת תמיד בכפתור שבתחתית המסך הראשי.',
+            'للبدء أعددنا قائمة قصيرة من "الخطوات الأولى". تجدها دائمًا في الزر أسفل الشاشة الرئيسية.',
+            'To get started we prepared a short list of "First steps". It is always in the button at the bottom of the home screen.',
+          )}
         </p>
         <div style={{ marginTop: 20, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
           <button
@@ -199,14 +209,14 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
             style={{ ...PLAIN, borderRadius: 999, padding: '8px 20px', fontSize: 14, fontWeight: 600, color: '#fff', background: '#12305a' }}
             onClick={() => closeWelcome(true)}
           >
-            {ar ? 'إلى الخطوات الأولى' : 'לצעדים הראשונים'}
+            {pick(lang, 'לצעדים הראשונים', 'إلى الخطوات الأولى', 'To the first steps')}
           </button>
           <button
             type="button"
             style={{ ...PLAIN, borderRadius: 999, border: '1px solid #cbd5e1', padding: '8px 20px', fontSize: 14, color: SLATE_700, background: '#fff' }}
             onClick={() => closeWelcome(false)}
           >
-            {ar ? 'إغلاق' : 'סגירה'}
+            {pick(lang, 'סגירה', 'إغلاق', 'Close')}
           </button>
         </div>
       </div>
@@ -215,12 +225,13 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
 
   if (dismissed) return welcomeBox;
 
-  const steps: Array<{ key: string; done: boolean; he: string; ar: string; act: () => void }> = [
+  const steps: Array<{ key: string; done: boolean; he: string; ar: string; en: string; act: () => void }> = [
     {
       key: 'office',
       done: !!(state.officeName && state.officeAddress),
       he: 'שם וכתובת המשרד',
       ar: 'اسم المكتب وعنوانه',
+      en: 'Office name and address',
       act: () => modalStack.open(<SettingsDrawer />),
     },
     {
@@ -228,6 +239,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
       done: state.clients.length > 0,
       he: 'הוספת לקוח ראשון',
       ar: 'إضافة أول موكّل',
+      en: 'Add a first client',
       act: () => modalStack.open(<NewClientModal />),
     },
     {
@@ -235,6 +247,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
       done: waEnabled,
       he: 'חיבור מספר WhatsApp של המשרד',
       ar: 'ربط رقم WhatsApp الخاص بالمكتب',
+      en: 'Connect the office\'s WhatsApp number',
       act: () => modalStack.open(<WhatsAppConnectModal />),
     },
     {
@@ -242,6 +255,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
       done: calendarRead,
       he: 'הצגת יומן המשרד ב-Google Calendar',
       ar: 'عرض تقويم المكتب في Google Calendar',
+      en: 'Show the office calendar in Google Calendar',
       act: () => modalStack.open(<GoogleCalendarModal />),
     },
     {
@@ -249,6 +263,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
       done: false,
       he: 'העלאת טפסי המשרד (הסכם שכר טרחה, ייפוי כוח)',
       ar: 'رفع نماذج المكتب (اتفاقية أتعاب، وكالة)',
+      en: 'Upload the office forms (fee agreement, power of attorney)',
       act: () => modalStack.open(<UsefulFormsModal />),
     },
   ];
@@ -266,13 +281,13 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
     setDismissed(true);
   };
 
-  const title = ar ? 'الخطوات الأولى' : 'צעדים ראשונים';
+  const title = pick(lang, 'צעדים ראשונים', 'الخطوات الأولى', 'First steps');
 
   return (
     <>
     {welcomeBox}
     <style>{FLOAT_CSS}</style>
-    <div dir="rtl" className="getting-started-float">
+    <div dir={langDir(lang)} className="getting-started-float">
       {open ? (
         <div style={{ width: 320, maxWidth: '100%', borderRadius: 16, border: '1px solid #e2e8f0', background: '#fff', padding: 16, boxShadow: SHADOW }}>
           <div style={{ marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -281,15 +296,18 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
               type="button"
               style={{ ...PLAIN, fontSize: 14, color: SLATE_500, padding: 4 }}
               onClick={() => setOpen(false)}
-              aria-label={ar ? 'إغلاق' : 'סגירה'}
+              aria-label={pick(lang, 'סגירה', 'إغلاق', 'Close')}
             >
               <i className="fas fa-xmark" aria-hidden />
             </button>
           </div>
           <p style={{ margin: '0 0 12px', fontSize: 12, lineHeight: '20px', color: SLATE_500 }}>
-            {ar
-              ? 'بضع خطوات لمرة واحدة لتجهيز المكتب. اضغط على السطر لفتح الشاشة المناسبة.'
-              : 'כמה צעדים חד-פעמיים להכנת המשרד. לחיצה על שורה פותחת את המסך המתאים.'}
+            {pick(
+              lang,
+              'כמה צעדים חד-פעמיים להכנת המשרד. לחיצה על שורה פותחת את המסך המתאים.',
+              'بضع خطوات لمرة واحدة لتجهيز المكتب. اضغط على السطر لفتح الشاشة المناسبة.',
+              'A few one-time steps to set up the office. Clicking a line opens the relevant screen.',
+            )}
           </p>
           <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
             {steps.map((s) => (
@@ -306,7 +324,7 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
                     aria-hidden
                   />
                   <span style={s.done ? { textDecoration: 'line-through', color: '#94a3b8' } : undefined}>
-                    {ar ? s.ar : s.he}
+                    {pick(lang, s.he, s.ar, s.en)}
                   </span>
                 </button>
               </li>
@@ -314,10 +332,10 @@ export function GettingStarted({ lang }: { lang: 'he' | 'ar' }) {
           </ul>
           <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 16 }}>
             <button type="button" style={LINK} onClick={() => setWelcome(true)}>
-              {ar ? 'كيف يُعمل مع النظام' : 'איך עובדים עם המערכת'}
+              {pick(lang, 'איך עובדים עם המערכת', 'كيف يُعمل مع النظام', 'How to work with the system')}
             </button>
             <button type="button" style={LINK} onClick={dismiss}>
-              {ar ? 'عدم الإظهار مرة أخرى' : 'אל תציג שוב'}
+              {pick(lang, 'אל תציג שוב', 'عدم الإظهار مرة أخرى', 'Do not show again')}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
@@ -37,7 +38,7 @@ export function AddPaymentModal() {
   if (!c) {
     // Source alerts here; we close immediately and surface the alert too.
     if (typeof window !== 'undefined') {
-      window.alert(lang === 'ar' ? 'اختر ملفاً أولاً' : 'יש לבחור תיק קודם');
+      window.alert(pick(lang, 'יש לבחור תיק קודם', 'اختر ملفاً أولاً', 'Select a case first'));
     }
     setTimeout(close, 0);
     return null;
@@ -49,7 +50,7 @@ export function AddPaymentModal() {
     e.preventDefault();
     const amt = Number(amount);
     if (!amt || amt <= 0) {
-      window.alert(lang === 'ar' ? 'أدخل مبلغاً صحيحاً' : 'יש להזין סכום תקין');
+      window.alert(pick(lang, 'יש להזין סכום תקין', 'أدخل مبلغاً صحيحاً', 'Enter a valid amount'));
       return;
     }
     const desc = description.trim();
@@ -105,7 +106,7 @@ export function AddPaymentModal() {
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -134,15 +135,15 @@ export function AddPaymentModal() {
             <img src="/classic/event-art.jpg" alt="" className="ne-banner-art" aria-hidden />
             <i className="fas fa-coins ne-banner-fa" aria-hidden />
             <div className="ne-banner-text">
-              <h2 className="ne-h">{lang === 'ar' ? 'إضافة دفعة' : 'הוספת תשלום'}</h2>
+              <h2 className="ne-h">{pick(lang, 'הוספת תשלום', 'إضافة دفعة', 'Add payment')}</h2>
               <span className="ne-sub">
-                {lang === 'ar' ? 'إضافة دفعة جديدة إلى ملف الموكل' : 'הוספת תשלום חדש לתיק הלקוח'}
+                {pick(lang, 'הוספת תשלום חדש לתיק הלקוח', 'إضافة دفعة جديدة إلى ملف الموكل', 'Add a new payment to the client\'s case')}
               </span>
             </div>
           </div>
         ) : (
           <h2 style={{ margin: 0, textAlign: 'center', padding: '0 48px' }}>
-            {lang === 'ar' ? 'إضافة دفعة' : 'הוספת תשלום'}
+            {pick(lang, 'הוספת תשלום', 'إضافة دفعة', 'Add payment')}
           </h2>
         )}
       <form id="addPaymentForm" className="form-grid finance-add-form" onSubmit={onSubmit}>
@@ -155,17 +156,17 @@ export function AddPaymentModal() {
           <input id="paymentCaseInput" value={caseName(c, lang)} readOnly />
         </div>
         <div className="form-field">
-          <label>{lang === 'ar' ? 'نوع الدفعة' : 'סוג התשלום'}</label>
+          <label>{pick(lang, 'סוג התשלום', 'نوع الدفعة', 'Payment type')}</label>
           <select
             id="paymentTypeInput"
             required
             value={paymentType}
             onChange={(e) => setPaymentType(e.target.value)}
           >
-            <option value="fee">{lang === 'ar' ? 'أتعاب' : 'שכר טרחה'}</option>
-            <option value="court_fee">{lang === 'ar' ? 'رسوم' : 'אגרה'}</option>
-            <option value="deposit">{lang === 'ar' ? 'وديعة' : 'פיקדון'}</option>
-            <option value="misc">{lang === 'ar' ? 'متفرقات' : 'שונות'}</option>
+            <option value="fee">{pick(lang, 'שכר טרחה', 'أتعاب', 'Fee')}</option>
+            <option value="court_fee">{pick(lang, 'אגרה', 'رسوم', 'Court fee')}</option>
+            <option value="deposit">{pick(lang, 'פיקדון', 'وديعة', 'Deposit')}</option>
+            <option value="misc">{pick(lang, 'שונות', 'متفرقات', 'Miscellaneous')}</option>
           </select>
         </div>
         <div className="form-field">
@@ -185,7 +186,7 @@ export function AddPaymentModal() {
           <label>{t('description')}</label>
           <textarea
             id="paymentDescInput"
-            placeholder={lang === 'ar' ? 'وصف الدفعة' : 'תיאור התשלום'}
+            placeholder={pick(lang, 'תיאור התשלום', 'وصف الدفعة', 'Payment description')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />

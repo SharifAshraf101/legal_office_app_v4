@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { clientDisplayName } from '@/lib/clients';
 import { nextCaseId } from '@/lib/cases';
@@ -70,14 +71,14 @@ export function NewCaseModal() {
     e.preventDefault();
     const clientId = selectedClientId;
     if (!clientId) {
-      alert(lang === 'ar' ? 'يجب اختيار موكل من القائمة' : 'יש לבחור לקוח מהרשימה');
+      alert(pick(lang, 'יש לבחור לקוח מהרשימה', 'يجب اختيار موكل من القائمة', 'Choose a client from the list'));
       return;
     }
     const tTitle = title.trim();
     const tCourt = court.trim();
     const tNumber = caseNumber.trim();
     if (!tTitle || !tCourt || !tNumber) {
-      alert(lang === 'ar' ? 'أكمل الحقول المطلوبة' : 'יש להשלים את השדות הנדרשים');
+      alert(pick(lang, 'יש להשלים את השדות הנדרשים', 'أكمل الحقول المطلوبة', 'Fill in the required fields'));
       return;
     }
     const tDesc = desc.trim();
@@ -151,7 +152,7 @@ export function NewCaseModal() {
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -179,25 +180,27 @@ export function NewCaseModal() {
             <img src="/classic/case-art.jpg" alt="" className="ne-banner-art" aria-hidden />
             <i className="fas fa-folder-plus ne-banner-fa" aria-hidden />
             <div className="ne-banner-text">
-              <h2 className="ne-h">{lang === 'ar' ? 'ملف جديد' : 'תיק חדש'}</h2>
-              <span className="ne-sub">{lang === 'ar' ? 'إنشاء ملف/قضية جديدة في النظام' : 'פתיחת תיק חדש במערכת'}</span>
+              <h2 className="ne-h">{pick(lang, 'תיק חדש', 'ملف جديد', 'New case')}</h2>
+              <span className="ne-sub">{pick(lang, 'פתיחת תיק חדש במערכת', 'إنشاء ملف/قضية جديدة في النظام', 'Open a new case in the system')}</span>
             </div>
           </div>
         ) : (
           <h2 style={{ margin: 0, textAlign: 'center', padding: '0 48px' }}>
-            {lang === 'ar' ? 'ملف جديد' : 'תיק חדש'}
+            {pick(lang, 'תיק חדש', 'ملف جديد', 'New case')}
           </h2>
         )}
       <form id="newCaseForm" className="form-grid new-case-form" onSubmit={onSubmit}>
         <div className="form-field search-box">
-          <label>{lang === 'ar' ? 'بحث عن موكل' : 'חיפוש לקוח'}</label>
+          <label>{pick(lang, 'חיפוש לקוח', 'بحث عن موكل', 'Search for a client')}</label>
           <input
             id="newCaseClientSearchInput"
             autoComplete="off"
             placeholder={
               lang === 'ar'
                 ? 'بحث بحسب الاسم، الهوية أو الهاتف'
-                : 'חיפוש לפי שם, תעודת זהות או מספר טלפון'
+                : lang === 'en'
+                  ? 'Search by name, ID number or phone number'
+                  : 'חיפוש לפי שם, תעודת זהות או מספר טלפון'
             }
             value={clientQuery}
             onChange={(e) => {
@@ -213,7 +216,7 @@ export function NewCaseModal() {
           >
             {clientResults.length === 0 ? (
               <div className="case-result">
-                <strong>{lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</strong>
+                <strong>{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</strong>
               </div>
             ) : (
               clientResults.map((c) => (
@@ -243,7 +246,7 @@ export function NewCaseModal() {
             id="newCaseTypeInput"
             required
             placeholder={
-              lang === 'ar' ? 'مثال: حضانة، نفقة، أضرار' : 'לדוגמה: משמורת, מזונות, נזיקין'
+              pick(lang, 'לדוגמה: משמורת, מזונות, נזיקין', 'مثال: حضانة، نفقة، أضرار', 'For example: custody, maintenance, torts')
             }
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -258,7 +261,9 @@ export function NewCaseModal() {
             placeholder={
               lang === 'ar'
                 ? 'اكتب نوع المحكمة أو المدينة (شرعي، صلح، عائلة، حيفا…)'
-                : 'הקלד ערכאה או עיר (שלום, שרעי, משפחה, מחוזי, חיפה…)'
+                : lang === 'en'
+                  ? 'Type a court type or city, in Hebrew (שלום, שרעי, משפחה, מחוזי, חיפה…)'
+                  : 'הקלד ערכאה או עיר (שלום, שרעי, משפחה, מחוזי, חיפה…)'
             }
             value={court}
             onChange={(e) => {
@@ -274,7 +279,7 @@ export function NewCaseModal() {
           >
             {courtResults.length === 0 ? (
               <div className="case-result">
-                <strong>{lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</strong>
+                <strong>{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</strong>
               </div>
             ) : (
               courtResults.map((c) => {
@@ -318,7 +323,7 @@ export function NewCaseModal() {
           <input
             id="newCaseNumberInput"
             required
-            placeholder={lang === 'ar' ? 'رقم الدعوى' : 'מספר התביעה'}
+            placeholder={pick(lang, 'מספר התביעה', 'رقم الدعوى', 'Claim number')}
             value={caseNumber}
             onChange={(e) => setCaseNumber(e.target.value)}
           />
@@ -340,7 +345,7 @@ export function NewCaseModal() {
           <label>{t('description')}</label>
           <textarea
             id="newCaseDescInput"
-            placeholder={lang === 'ar' ? 'شرح موجز عن الملف' : 'הסבר קצר על התיק'}
+            placeholder={pick(lang, 'הסבר קצר על התיק', 'شرح موجز عن الملف', 'A short explanation of the case')}
             value={desc}
             onChange={(e) => setDesc(e.target.value)}
           />

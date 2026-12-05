@@ -7,6 +7,8 @@ import { DocumentPreviewModal } from './DocumentPreviewModal';
 import { TaskModal } from './TaskModal';
 import { useT } from '@/hooks/useT';
 import { officeAuthHeader } from '@/lib/officeToken';
+import { localeFor, pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 
 /**
  * Daily briefing — one page, no scroll (desktop). The day's hearings (each
@@ -107,6 +109,44 @@ const L = {
     disclaimer: 'الاقتراح مُعدّ آلياً من مواد الملف — يجب مراجعته قبل الجلسة',
     openDoc: 'انقر مرتين لفتح المستند',
   },
+  en: {
+    title: 'Daily briefing',
+    back: 'Back',
+    today: 'Today',
+    pickDate: 'Choose a date',
+    prev: 'Previous day',
+    next: 'Next day',
+    loading: 'Preparing the briefing…',
+    error: 'The briefing cannot be loaded right now.',
+    retry: 'Try again',
+    hearings: 'Hearings',
+    events: 'Calendar events',
+    tasks: 'Tasks for today',
+    overdue: 'Overdue tasks',
+    hearingsBox: 'Court hearings',
+    noHearings: 'No hearings on this day',
+    eventsBox: 'Calendar',
+    noEvents: 'No calendar events on this day',
+    tasksBox: 'Tasks',
+    noTasks: 'No tasks due today',
+    overdueNote: (n: number) => `${n} open tasks past their due date`,
+    lastActs: 'Latest actions in the case',
+    noActs: 'No recorded actions in the case',
+    argue: 'The legal position in the case',
+    reading: 'Reading the case documents…',
+    argError: 'A suggestion cannot be prepared right now.',
+    regenerate: 'Prepare again',
+    fromDrafts: (n: number) => (n ? `Based on the case documents and ${n} drafts from the case brain screen` : 'Based on the case documents from the case brain screen'),
+    client: 'Client',
+    court: 'Court',
+    caseNo: 'Case',
+    reminder: 'Office reminder',
+    hearing: 'Hearing',
+    prio: { high: 'Urgent', urgent: 'Urgent', medium: 'Normal', normal: 'Normal', low: 'Low' } as Record<string, string>,
+    allDay: 'All day',
+    disclaimer: 'The suggestion was written automatically from the case materials — check it before the hearing',
+    openDoc: 'Double-click to open the document',
+  },
 };
 
 /** Today in Israel, "YYYY-MM-DD". */
@@ -121,17 +161,17 @@ function shiftDay(day: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-function dayLabel(day: string, lang: 'he' | 'ar'): { weekday: string; date: string } {
+function dayLabel(day: string, lang: Lang): { weekday: string; date: string } {
   const d = new Date(day + 'T12:00:00Z');
-  const loc = lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL';
+  const loc = localeFor(lang);
   return {
     weekday: new Intl.DateTimeFormat(loc, { weekday: 'long', timeZone: 'UTC' }).format(d),
     date: new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d),
   };
 }
-const shortDate = (iso: string, lang: 'he' | 'ar') =>
+const shortDate = (iso: string, lang: Lang) =>
   iso
-    ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL', { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC' }).format(
+    ? new Intl.DateTimeFormat(localeFor(lang), { day: '2-digit', month: '2-digit', year: '2-digit', timeZone: 'UTC' }).format(
         new Date(iso.slice(0, 10) + 'T12:00:00Z'),
       )
     : '';
@@ -141,7 +181,7 @@ export function BriefingScreen() {
   const modalStack = useModalStack();
   const { lang: rawLang } = useT();
   const lang: 'he' | 'ar' = rawLang === 'ar' ? 'ar' : 'he';
-  const T = L[lang];
+  const T = L[rawLang] ?? L.he;
   const today = useMemo(() => israelToday(), []);
   const [day, setDay] = useState(today);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -154,7 +194,7 @@ export function BriefingScreen() {
   const openDoc = (docId: string) => {
     const doc = state.documentsArr.find((d) => String(d.id).toUpperCase() === String(docId).toUpperCase());
     if (!doc?.relativePath) {
-      window.alert(lang === 'ar' ? 'لم يتم حفظ ملف لهذا المستند.' : 'לא נשמר קובץ עבור מסמך זה.');
+      window.alert(pick(rawLang, 'לא נשמר קובץ עבור מסמך זה.', 'لم يتم حفظ ملف لهذا المستند.', 'No file was saved for this document.'));
       return;
     }
     modalStack.open(<DocumentPreviewModal doc={doc} />);
@@ -203,7 +243,7 @@ export function BriefingScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, lang]);
 
-  const label = dayLabel(day, lang);
+  const label = dayLabel(day, rawLang);
   // "Classic Design" (Settings → home style = classic): the same briefing in
   // the navy + gold look, with the office's banner on top (CSS: .bf-classic).
   const classic = state.homeStyle === 'classic';
@@ -216,7 +256,7 @@ export function BriefingScreen() {
           <i className="far fa-calendar" aria-hidden /> {T.title}
         </b>
         <span className="bf-banner-sub">
-          {lang === 'ar' ? 'ملخص شامل لأهم أحداث ومهام اليوم' : 'סיכום מקיף של אירועי היום והמשימות'}
+          {pick(rawLang, 'סיכום מקיף של אירועי היום והמשימות', 'ملخص شامل لأهم أحداث ومهام اليوم', "A full summary of the day's events and tasks")}
         </span>
       </div>
     </div>
@@ -224,7 +264,7 @@ export function BriefingScreen() {
   const header = (
     <div className="bftop">
       <button type="button" className="bf-back" onClick={() => dispatch({ type: 'SET_TAB', tab: 'home' })}>
-        <i className="fas fa-arrow-right" aria-hidden /> {T.back}
+        <i className={rawLang === 'en' ? 'fas fa-arrow-left' : 'fas fa-arrow-right'} aria-hidden /> {T.back}
       </button>
       <h2 className="bf-h2">
         <img src="/briefing-icon.png" alt="" className="bf-logo" />
@@ -232,7 +272,7 @@ export function BriefingScreen() {
       </h2>
       <div className="bf-daynav">
         <button type="button" aria-label={T.prev} onClick={() => setDay(shiftDay(day, -1))}>
-          <i className="fas fa-chevron-right" aria-hidden />
+          <i className={rawLang === 'en' ? 'fas fa-chevron-left' : 'fas fa-chevron-right'} aria-hidden />
         </button>
         {/* Click the day to pick any date from a calendar. */}
         <button
@@ -268,7 +308,7 @@ export function BriefingScreen() {
           />
         </button>
         <button type="button" aria-label={T.next} onClick={() => setDay(shiftDay(day, 1))}>
-          <i className="fas fa-chevron-left" aria-hidden />
+          <i className={rawLang === 'en' ? 'fas fa-chevron-right' : 'fas fa-chevron-left'} aria-hidden />
         </button>
         {/* Always there; marked when the briefing already shows today. */}
         <button
@@ -519,7 +559,7 @@ export function BriefingScreen() {
                   <ul>
                     {data.overdue.items.slice(0, 3).map((t) => (
                       <li key={t.id} {...taskRow(t.id)}>
-                        <span>{shortDate(t.dueDate, lang)}</span> {t.title}
+                        <span>{shortDate(t.dueDate, rawLang)}</span> {t.title}
                         {caseLine(t) && (
                           <em style={{ display: 'block', fontStyle: 'normal', fontSize: '0.92em', opacity: 0.8 }}>
                             {caseLine(t)}

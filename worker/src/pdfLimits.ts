@@ -16,7 +16,7 @@
 // parsing (no copy is ever made) and to stop making the copies we don't need.
 
 /** Anthropic's maximum total request size for the Messages API. */
-import { meterAnthropic } from './usage';
+import { aiRefusal, meterAnthropic } from './usage';
 
 export const ANTHROPIC_MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
@@ -109,6 +109,12 @@ export async function callAnthropicWithRetry(
   // the isolate open indefinitely.
   const timeoutMs = opts.timeoutMs ?? 120_000;
   let lastNetworkError = '';
+
+  // The office's AI allowance (worker/src/admin/quota.ts). A refusal is handed
+  // back as the answer, before any attempt: it is not a failure of the model,
+  // so there is nothing to try again.
+  const refused = await aiRefusal();
+  if (refused) return { response: refused, attempts: 0 };
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {

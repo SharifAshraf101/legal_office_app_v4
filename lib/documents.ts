@@ -48,7 +48,7 @@ export function nextDocumentNumber(documents: DocumentRecord[]): string {
 /** Source line 3635. */
 export function formatDocumentSize(bytes: number | undefined, lang: Lang): string {
   const n = Number(bytes || 0);
-  if (!n) return lang === 'ar' ? 'غير محدد' : 'לא צוין';
+  if (!n) return lang === 'ar' ? 'غير محدد' : lang === 'en' ? 'Not specified' : 'לא צוין';
   if (n < 1024) return n + ' B';
   if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
   return (n / (1024 * 1024)).toFixed(1) + ' MB';
@@ -66,14 +66,14 @@ export function documentTypeLabel(
   if (type.includes('pdf') || name.endsWith('.pdf')) return 'PDF';
   if (type.includes('word') || name.endsWith('.doc') || name.endsWith('.docx')) return 'Word';
   if (type.includes('image') || /\.(png|jpg|jpeg|webp|gif)$/i.test(name))
-    return lang === 'ar' ? 'صورة' : 'תמונה';
+    return lang === 'ar' ? 'صورة' : lang === 'en' ? 'Image' : 'תמונה';
   if (name.endsWith('.xlsx') || name.endsWith('.xls')) return 'Excel';
-  return lang === 'ar' ? 'ملف' : 'קובץ';
+  return lang === 'ar' ? 'ملف' : lang === 'en' ? 'File' : 'קובץ';
 }
 
 /** Source line 3651. */
 export function formatDocumentDate(raw: string | undefined, lang: Lang): string {
-  if (!raw) return lang === 'ar' ? 'غير محدد' : 'לא צוין';
+  if (!raw) return lang === 'ar' ? 'غير محدد' : lang === 'en' ? 'Not specified' : 'לא צוין';
   const d = new Date(raw);
   if (isNaN(d.getTime())) return String(raw);
   return formatDMYTime(d);

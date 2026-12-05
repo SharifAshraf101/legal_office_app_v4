@@ -155,6 +155,61 @@ const L = {
     mark: 'تمت المراجعة',
     unmark: 'أعد إلى الجديدة',
   },
+  en: {
+    intro:
+      'Documents that reach the office by e-mail are filed here in the client\'s case. When the case is certain (a case number, or a client and a subject that match one case) the document is filed by itself; otherwise it waits here until you choose the case.',
+    lastMail: 'Last mail received',
+    never: 'No mail has been received yet',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
+    loading: 'Loading data…',
+    error: 'The data cannot be loaded right now.',
+    retry: 'Try again',
+    notYet: 'Receiving mail for offices has not been switched on in the system yet. When it is, the office\'s filing address will appear here.',
+    addrTitle: 'The office\'s filing address',
+    addrHelp: 'Every document sent or forwarded to this address is taken into the system. The address belongs to your office only; do not give it to others.',
+    copy: 'Copy',
+    copied: 'Copied',
+    on: 'Receiving mail is on',
+    off: 'Receiving mail is off',
+    turnOff: 'Turn off',
+    turnOn: 'Turn on',
+    howTitle: 'How to connect the office\'s mailbox',
+    gmail: 'Gmail',
+    g1: 'In Gmail on a computer: Settings → "See all settings" → the "Forwarding and POP/IMAP" tab → "Add a forwarding address", and paste the filing address.',
+    g2: 'Gmail sends a confirmation message to the address. It will appear here within a minute: click "Confirm forwarding", or copy the code into Gmail.',
+    g3: 'Go back to Gmail, to the same tab, choose "Forward a copy of incoming mail to" with the filing address, and save. The mail stays in your mailbox as well.',
+    g4: 'To forward only mail with files: instead of step 3, create a filter (search "has:attachment" → "Create filter" → "Forward it to" the filing address).',
+    outlook: 'Outlook / Microsoft 365',
+    o1: 'In Outlook on the web: Settings → Mail → Rules → "Add new rule": condition "Has attachment", action "Forward to" the filing address, and save.',
+    other: 'Another mailbox, or a single document',
+    x1: 'In any mailbox you can set automatic forwarding to the filing address, or simply forward an e-mail with the file to it.',
+    confirmTitle: 'Gmail asks to confirm the forwarding',
+    confirmFor: 'For the mailbox',
+    confirmCode: 'Confirmation code',
+    confirmOpen: 'Confirm forwarding',
+    confirmDone: 'Confirmed, hide',
+    colDate: 'Received',
+    colDoc: 'Document',
+    colCase: 'Case number',
+    colName: 'Client',
+    colFiling: 'Filing in the case',
+    untitled: 'Untitled document',
+    openFile: 'Open the document',
+    fileError: 'The document cannot be opened right now.',
+    empty: 'No files have been received by e-mail yet.',
+    pickCase: 'Choose a case to file in…',
+    fileNow: 'File in the case',
+    fileAnyway: 'File anyway',
+    filing: 'Filing…',
+    stNoMatch: 'No case was identified from the e-mail',
+    stAmbiguous: 'It is unclear which case the e-mail belongs to',
+    stNoCase: 'There is no case with this case number in the system',
+    stDuplicate: 'It seems to be filed in the case already',
+    stError: 'Filing failed',
+    mark: 'Checked',
+    unmark: 'Move back to new',
+  },
 };
 
 function when(iso: string | null | undefined): string {
@@ -166,7 +221,7 @@ function when(iso: string | null | undefined): string {
 export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang } = useT();
   const { state } = useAppState();
-  const t = L[lang === 'ar' ? 'ar' : 'he'];
+  const t = L[lang];
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -251,7 +306,7 @@ export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {
       const title = lang === 'ar' ? c.titleAr || c.title : c.title || c.titleAr;
       return { id: c.id, label: [name, title, c.caseNumber].filter(Boolean).join(' · ') || c.id };
     })
-    .sort((a, b) => a.label.localeCompare(b.label, lang === 'ar' ? 'ar' : 'he'));
+    .sort((a, b) => a.label.localeCompare(b.label, lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'he'));
 
   const filingCell = (d: Doc) => {
     if (d.filed_doc_id) {

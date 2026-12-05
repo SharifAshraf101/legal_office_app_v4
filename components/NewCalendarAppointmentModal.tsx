@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName } from '@/lib/cases';
 import { findConflictingEvent } from '@/lib/calendar';
@@ -110,27 +111,30 @@ export function NewCalendarAppointmentModal() {
     if (!allowFreeClient) {
       if (!selectedClientId) {
         window.alert(
-          lang === 'ar' ? 'يجب اختيار موكل من القائمة' : 'יש לבחור לקוח מהרשימה',
+          pick(lang, 'יש לבחור לקוח מהרשימה', 'يجب اختيار موكل من القائمة', 'Choose a client from the list'),
         );
         return;
       }
       if (!selectedCaseId) {
         window.alert(
-          lang === 'ar'
-            ? 'يجب اختيار نوع الدعوى المرتبطة'
-            : 'יש לבחור את סוג התביעה הקשורה ללקוח',
+          pick(
+            lang,
+            'יש לבחור את סוג התביעה הקשורה ללקוח',
+            'يجب اختيار نوع الدعوى المرتبطة',
+            'Choose the type of claim related to the client',
+          ),
         );
         return;
       }
     } else if (!selectedClientId && !typedName) {
       // Reminder / meeting still needs SOMEONE — but a free-typed name is fine.
-      window.alert(lang === 'ar' ? 'أدخل اسم الموكل' : 'יש להזין שם לקוח');
+      window.alert(pick(lang, 'יש להזין שם לקוח', 'أدخل اسم الموكل', 'Enter a client name'));
       return;
     }
     const dtStr = composeDateTime(dateStr, hour, minute);
     if (!dtStr) {
       window.alert(
-        lang === 'ar' ? 'أدخل تاريخ ووقت الجلسة' : 'יש להזין תאריך ושעת דיון',
+        pick(lang, 'יש להזין תאריך ושעת דיון', 'أدخل تاريخ ووقت الجلسة', 'Enter a hearing date and time'),
       );
       return;
     }
@@ -181,22 +185,28 @@ export function NewCalendarAppointmentModal() {
     close();
   };
 
-  const dateLabel = lang === 'ar' ? 'تاريخ ووقت الجلسة' : 'תאריך ושעת דיון';
-  const hourLabel = lang === 'ar' ? 'الساعة' : 'שעה';
-  const minuteLabel = lang === 'ar' ? 'الدقائق' : 'דקות';
+  const dateLabel = pick(lang, 'תאריך ושעת דיון', 'تاريخ ووقت الجلسة', 'Hearing date and time');
+  const hourLabel = pick(lang, 'שעה', 'الساعة', 'Hour');
+  const minuteLabel = pick(lang, 'דקות', 'الدقائق', 'Minutes');
   const natureLabel =
-    lang === 'ar' ? 'ماهية الموعد الجديد' : 'מהות המועד החדש';
+    pick(lang, 'מהות המועד החדש', 'ماهية الموعد الجديد', 'Type of the new appointment');
   const clientSearchLabel =
-    lang === 'ar' ? 'بحث عن الموكل' : 'חיפוש שם הלקוח';
+    pick(lang, 'חיפוש שם הלקוח', 'بحث عن الموكل', 'Search for the client');
   const caseTypeLabel =
-    lang === 'ar'
-      ? 'نوع الدعوى المرتبطة بالموكل'
-      : 'סוג התביעה הקשורה לאותו לקוח';
-  const formTitle = lang === 'ar' ? 'إضافة موعد جديد' : 'הוספת מועד חדש';
+    pick(
+      lang,
+      'סוג התביעה הקשורה לאותו לקוח',
+      'نوع الدعوى المرتبطة بالموكل',
+      'Type of claim related to this client',
+    );
+  const formTitle = pick(lang, 'הוספת מועד חדש', 'إضافة موعد جديد', 'Add a new appointment');
   const clientPlaceholder =
-    lang === 'ar'
-      ? 'اكتب اسم الموكل، رقم الهوية أو الهاتف'
-      : 'הקלד שם לקוח, תעודת זהות או טלפון';
+    pick(
+      lang,
+      'הקלד שם לקוח, תעודת זהות או טלפון',
+      'اكتب اسم الموكل، رقم الهوية أو الهاتف',
+      'Type a client name, ID number or phone',
+    );
 
   // Hour options dangerously SetInnerHTML-style → we expand for React clarity.
   const hourOptionsHtml = limitedHourOptions(selectedHourInitial, 7, 20);
@@ -237,7 +247,7 @@ export function NewCalendarAppointmentModal() {
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -267,7 +277,7 @@ export function NewCalendarAppointmentModal() {
             <i className="far fa-calendar-plus ne-banner-fa" aria-hidden />
             <div className="ne-banner-text">
               <h2 className="ne-h">{formTitle}</h2>
-              <span className="ne-sub">{lang === 'ar' ? 'إضافة موعد جديد إلى جدول المواعيد' : 'הוספת פגישה חדשה ליומן'}</span>
+              <span className="ne-sub">{pick(lang, 'הוספת פגישה חדשה ליומן', 'إضافة موعد جديد إلى جدول المواعيد', 'Add a new meeting to the calendar')}</span>
             </div>
           </div>
         ) : (
@@ -326,7 +336,7 @@ export function NewCalendarAppointmentModal() {
             <option value="דיון הוכחות">דיון הוכחות</option>
             <option value="סיכומים בעל פה">סיכומים בעל פה</option>
             <option value="פגישה עם הלקוח">פגישה עם הלקוח</option>
-            <option value="תזכורת">{lang === 'ar' ? 'تذكير' : 'תזכורת'}</option>
+            <option value="תזכורת">{pick(lang, 'תזכורת', 'تذكير', 'Reminder')}</option>
           </select>
         </div>
 
@@ -353,7 +363,7 @@ export function NewCalendarAppointmentModal() {
           >
             {clientResults.length === 0 ? (
               <div className="case-result">
-                <strong>{lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</strong>
+                <strong>{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</strong>
               </div>
             ) : (
               clientResults.map((c) => (
@@ -387,11 +397,11 @@ export function NewCalendarAppointmentModal() {
           >
             {!selectedClientId ? (
               <option value="">
-                {lang === 'ar' ? 'اختر موكلاً أولاً' : 'בחר לקוח תחילה'}
+                {pick(lang, 'בחר לקוח תחילה', 'اختر موكلاً أولاً', 'Choose a client first')}
               </option>
             ) : clientCases.length === 0 ? (
               <option value="">
-                {lang === 'ar' ? 'لا توجد قضايا لهذا الموكل' : 'אין תיקים ללקוח זה'}
+                {pick(lang, 'אין תיקים ללקוח זה', 'لا توجد قضايا لهذا الموكل', 'This client has no cases')}
               </option>
             ) : (
               clientCases.map((c) => (

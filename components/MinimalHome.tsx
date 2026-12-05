@@ -2,6 +2,8 @@
 
 import { useMemo, useRef } from 'react';
 import { useAppState } from '@/hooks/useAppState';
+import { localeFor } from '@/lib/translations';
+import type { Lang } from '@/types';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useFitToScreen } from '@/hooks/useFitToScreen';
 import { UpcomingAgendaModal } from './UpcomingAgendaModal';
@@ -52,6 +54,21 @@ const TXT = {
       tasks: 'المهام المفتوحة ومواعيدها',
     } as Record<string, string>,
   },
+  en: {
+    kicker: 'Law office · Home',
+    active: 'Active cases',
+    clients: 'Clients',
+    briefing: 'Daily briefing',
+    upcoming: 'Upcoming events',
+    analytics: 'Financial analysis',
+    desc: {
+      contacts: 'Client details, contacts and their cases',
+      cases: 'Cases, hearings, decisions and documents',
+      calendar: 'Dates, hearings and reminders',
+      portal: 'Secure communication with clients',
+      tasks: 'Open tasks and their due dates',
+    } as Record<string, string>,
+  },
 };
 
 /** Design order: clients · cases / calendar · client gateway (or tasks). */
@@ -73,11 +90,11 @@ export function MinimalHome({
   cards: HomeCard[];
   greeting: string;
   unseenWa: number;
-  lang: 'he' | 'ar';
+  lang: Lang;
 }) {
   const { state, dispatch } = useAppState();
   const modalStack = useModalStack();
-  const T = TXT[lang === 'ar' ? 'ar' : 'he'];
+  const T = TXT[lang] ?? TXT.he;
   const go = (tab: string) => dispatch({ type: 'SET_TAB', tab });
 
   const figures = useMemo(() => {
@@ -88,7 +105,7 @@ export function MinimalHome({
     };
   }, [state.casesArr, state.clients]);
 
-  const loc = lang === 'ar' ? 'ar-u-nu-latn' : 'he-IL';
+  const loc = localeFor(lang);
   const now = new Date();
   const fmt = (o: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(loc, { ...o, timeZone: 'Asia/Jerusalem' }).format(now);
@@ -130,24 +147,24 @@ export function MinimalHome({
         <button type="button" className="mn-link" onClick={() => go('briefing')}>
           <i className="far fa-newspaper" aria-hidden />
           <span>{T.briefing}</span>
-          <i className="fas fa-arrow-left mn-arrow" aria-hidden />
+          <i className={(lang === 'en' ? 'fas fa-arrow-right' : 'fas fa-arrow-left') + ' mn-arrow'} aria-hidden />
         </button>
         {state.showUpcomingHome && (
           <button type="button" className="mn-link" onClick={() => modalStack.open(<UpcomingAgendaModal />)}>
             <i className="far fa-clock" aria-hidden />
             <span>{T.upcoming}</span>
-            <i className="fas fa-arrow-left mn-arrow" aria-hidden />
+            <i className={(lang === 'en' ? 'fas fa-arrow-right' : 'fas fa-arrow-left') + ' mn-arrow'} aria-hidden />
           </button>
         )}
         <button type="button" className="mn-link" onClick={() => modalStack.open(<UsefulFormsModal />)}>
           <i className="far fa-file-lines" aria-hidden />
           <span>{usefulFormsLabel(lang)}</span>
-          <i className="fas fa-arrow-left mn-arrow" aria-hidden />
+          <i className={(lang === 'en' ? 'fas fa-arrow-right' : 'fas fa-arrow-left') + ' mn-arrow'} aria-hidden />
         </button>
         <button type="button" className="mn-link" onClick={() => go('analytics')}>
           <i className="fas fa-chart-line" aria-hidden />
           <span>{T.analytics}</span>
-          <i className="fas fa-arrow-left mn-arrow" aria-hidden />
+          <i className={(lang === 'en' ? 'fas fa-arrow-right' : 'fas fa-arrow-left') + ' mn-arrow'} aria-hidden />
         </button>
       </nav>
 

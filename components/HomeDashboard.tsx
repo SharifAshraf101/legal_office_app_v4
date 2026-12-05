@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useWhatsAppEnabled } from '@/hooks/useIsOperatorOffice';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
+import type { Lang } from '@/types';
 import { useModalStack } from '@/hooks/useModalStack';
 import { getTimeGreeting } from '@/lib/greeting';
 import { officeAuthHeader } from '@/lib/officeToken';
@@ -39,12 +41,12 @@ const HOME_CARDS: { id: string; icon: string; titleKey: string; titleAr?: string
 // that has not connected its WhatsApp number yet is offered the connection
 // inside the gate (ChooserScreen), and nothing is sent until it connects.
 
-function portalLabel(lang: 'he' | 'ar'): string {
-  return lang === 'ar' ? 'بوابة تواصل الموكلون' : 'שער תקשורת עם לקוחות';
+function portalLabel(lang: Lang): string {
+  return pick(lang, 'שער תקשורת עם לקוחות', 'بوابة تواصل الموكلون', 'Client communication portal');
 }
 
-function tasksLabel(lang: 'he' | 'ar'): string {
-  return lang === 'ar' ? 'مهام' : 'משימות';
+function tasksLabel(lang: Lang): string {
+  return pick(lang, 'משימות', 'مهام', 'Tasks');
 }
 
 /** Incoming WhatsApp messages the office neither answered nor opened (the
@@ -101,9 +103,9 @@ export function HomeDashboard() {
         }))}
         greeting={greetingText}
         unseenWa={unseenWa}
-        lang={lang === 'ar' ? 'ar' : 'he'}
+        lang={lang}
       />
-      <GettingStarted lang={lang === 'ar' ? 'ar' : 'he'} />
+      <GettingStarted lang={lang} />
       </>
     );
   }
@@ -121,10 +123,10 @@ export function HomeDashboard() {
         }))}
         greeting={greetingText}
         unseenWa={unseenWa}
-        lang={lang === 'ar' ? 'ar' : 'he'}
+        lang={lang}
         variant={state.homeStyle === 'modern' ? 'modern' : 'classic'}
       />
-      <GettingStarted lang={lang === 'ar' ? 'ar' : 'he'} />
+      <GettingStarted lang={lang} />
       </>
     );
   }
@@ -148,8 +150,8 @@ export function HomeDashboard() {
         type="button"
         className="home-analytics-btn"
         onClick={() => dispatch({ type: 'SET_TAB', tab: 'analytics' })}
-        aria-label={lang === 'ar' ? 'التحليلات' : 'אנליטיקה'}
-        title={lang === 'ar' ? 'التحليلات' : 'אנליטיקה'}
+        aria-label={pick(lang, 'אנליטיקה', 'التحليلات', 'Analytics')}
+        title={pick(lang, 'אנליטיקה', 'التحليلات', 'Analytics')}
       >
         <img src="/analytics-icon.jpg" alt="" />
       </button>
@@ -158,8 +160,8 @@ export function HomeDashboard() {
         type="button"
         className="home-briefing-btn"
         onClick={() => dispatch({ type: 'SET_TAB', tab: 'briefing' })}
-        aria-label={lang === 'ar' ? 'الإحاطة اليومية' : 'תדריך יומי'}
-        title={lang === 'ar' ? 'الإحاطة اليومية' : 'תדריך יומי'}
+        aria-label={pick(lang, 'תדריך יומי', 'الإحاطة اليومية', 'Daily briefing')}
+        title={pick(lang, 'תדריך יומי', 'الإحاطة اليومية', 'Daily briefing')}
       >
         <img src="/briefing-icon.png" alt="" />
       </button>
@@ -194,9 +196,12 @@ export function HomeDashboard() {
                   <span
                     className="home-wa-bell"
                     aria-label={
-                      lang === 'ar'
-                        ? `${unseenWa} رسائل لم يُرد عليها`
-                        : `${unseenWa} הודעות שטרם נענו`
+                      pick(
+                        lang,
+                        `${unseenWa} הודעות שטרם נענו`,
+                        `${unseenWa} رسائل لم يُرد عليها`,
+                        `${unseenWa} unanswered messages`,
+                      )
                     }
                   >
                     <i className="fas fa-bell" />
@@ -213,7 +218,7 @@ export function HomeDashboard() {
             type="button"
             id="upcomingAgendaBtn"
             className="upcoming-center-btn upcoming-center-icon-btn"
-            aria-label={lang === 'ar' ? 'مواعيد قريبة' : 'אירועים קרובים'}
+            aria-label={pick(lang, 'אירועים קרובים', 'مواعيد قريبة', 'Upcoming events')}
             onClick={() => modalStack.open(<UpcomingAgendaModal />)}
           >
             <span className="upcoming-mini-card">
@@ -221,7 +226,7 @@ export function HomeDashboard() {
                 <i className="far fa-clock" />
               </span>
               <span className="upcoming-mini-label">
-                {lang === 'ar' ? 'مواعيد قريبة' : 'אירועים קרובים'}
+                {pick(lang, 'אירועים קרובים', 'مواعيد قريبة', 'Upcoming events')}
               </span>
             </span>
           </button>

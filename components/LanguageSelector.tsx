@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { hasAdminToken } from '@/lib/officeToken';
+import type { Lang } from '@/types';
 
 /**
  * Full-screen language picker shown on first load.
@@ -23,7 +24,7 @@ import { hasAdminToken } from '@/lib/officeToken';
  * Stage 3: will also write law_lang to localStorage and update the
  * <html lang> attribute via a useEffect in AppShell.
  */
-export function LanguageSelector({ onChoose }: { onChoose: (lang: 'he' | 'ar') => void }) {
+export function LanguageSelector({ onChoose }: { onChoose: (lang: Lang) => void }) {
   // Only the operator's own browser has ever stored the admin token, so the
   // admin link is shown ONLY there — every other office sees nothing.
   const [isAdmin, setIsAdmin] = useState(false);
@@ -59,6 +60,14 @@ export function LanguageSelector({ onChoose }: { onChoose: (lang: 'he' | 'ar') =
             onClick={() => onChoose('ar')}
           >
             العربية
+          </button>
+          <button
+            type="button"
+            className="language-card"
+            id="btnEnglish"
+            onClick={() => onChoose('en')}
+          >
+            English
           </button>
         </div>
         {/* Discreet operator entry to the standalone /admin console. Shown on

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
 import { clientDisplayName } from '@/lib/clients';
 import { Modal } from './Modal';
@@ -50,9 +51,7 @@ export function ClientEdit({ clientId }: ClientEditProps) {
 
   const onDeleteClient = async () => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'هل تريد حذف هذا الموكل وكل قضاياه نهائياً؟'
-        : 'האם למחוק את הלקוח ואת כל התיקים שלו לחלוטין?',
+      pick(lang, 'האם למחוק את הלקוח ואת כל התיקים שלו לחלוטין?', 'هل تريد حذف هذا الموكل وكل قضاياه نهائياً؟', 'Delete the client and all of their cases permanently?'),
     );
     if (!ok) return;
     const clientCases = state.casesArr.filter((x) => x.clientId === clientId);
@@ -97,10 +96,10 @@ export function ClientEdit({ clientId }: ClientEditProps) {
   };
 
   const otherNameLabel =
-    lang === 'ar' ? 'اسم الموكل بالعبرية' : 'שם הלקוח בערבית';
-  const title = lang === 'ar' ? 'تفاصيل الموكل' : 'פרטי לקוח';
+    pick(lang, 'שם הלקוח בערבית', 'اسم الموكل بالعبرية', 'Client name in Arabic');
+  const title = pick(lang, 'פרטי לקוח', 'تفاصيل الموكل', 'Client details');
   const notesLabel =
-    lang === 'ar' ? 'ملاحظات مرتبطة بالموكل' : 'הערות קשורות ללקוח';
+    pick(lang, 'הערות קשורות ללקוח', 'ملاحظات مرتبطة بالموكل', 'Notes about the client');
 
   const close = () => modalStack.close(modalStack.topId() ?? 0);
   const backToDetail = () => {
@@ -211,7 +210,7 @@ export function ClientEdit({ clientId }: ClientEditProps) {
             className="edit-action-delete-btn"
             onClick={onDeleteClient}
           >
-            {lang === 'ar' ? 'حذف' : 'מחיקה'}
+            {pick(lang, 'מחיקה', 'حذف', 'Delete')}
           </button>
           <button type="submit" className="save">
             {t('save')}

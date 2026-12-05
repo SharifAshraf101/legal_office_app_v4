@@ -81,6 +81,13 @@ import {
 import { handleBriefing, handleBriefingArgument } from './briefing';
 import { anthropicFetch, setUsagePrice, setUsageTenant, usageReport, withUsageScope } from './usage';
 import { acceptTerms, termsStatus } from './terms';
+import { canSendMail, sendPasswordResetMail } from './mailer';
+import { touchActivity } from './admin/activity';
+import { reasonOf, setAuditActor, writeAudit, type AuditEntry } from './admin/audit';
+import { currentPricesLegacyShape, versionFromLegacyPrice } from './admin/pricing';
+import { aiGate } from './admin/quota';
+import { adminRoute } from './admin/router';
+import { ensureAdminSchema } from './admin/schema';
 import { getProspectBotSettings, saveProspectBotSettings } from './prospectBot';
 import { addOfficeForm, deleteOfficeForm, listOfficeForms, officeFormFile } from './officeForms';
 import { adamJobHome, applyAdamDraft, autoCaseLawJob, askAdamQuestions, createAdamJob, getAdamJob, listAdamJobs, listOtherOfficesAdamJobs, saveAdamAnswers, saveAdamResult, setAdamJobStatus, trackAdamJob, withOffice } from './adam';
@@ -108,13 +115,14 @@ const DEFAULT_LAWYER_NAME = 'أشرف شريف / אשרף שריף / Ashraf Shar
 const DEFAULT_ADMIN_EMAILS = 'sharifashraf@gmail.com';
 
 /**
- * True when the request carries the operator's own signed-in session: the
+ * The admin's e-mail when the request carries the operator's own signed-in
+ * session ('' otherwise): the
  * account's email is an admin email AND that account is a member of the
  * operator office (tenant #1 = env.USER_ID). The email alone is not enough —
  * sign-up doesn't verify email ownership — while membership of tenant #1 can
  * only be granted from the control DB, never by signing up.
  */
-async function adminSessionOk(request: Request, env: Env): Promise<boolean> {
+async function adminSessionEmail(request: Request, env: Env): Promise<string> {
   const session = await createAuth(env)
     .api.getSession({ headers: request.headers })
     .catch(() => null);
@@ -124,23 +132,44 @@ async function adminSessionOk(request: Request, env: Env): Promise<boolean> {
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  if (!userId || !email || !admins.includes(email)) return false;
+  if (!userId || !email || !admins.includes(email)) return '';
   const row = await env.CONTROL_DB.prepare(
     'SELECT 1 AS ok FROM membership WHERE user_id = ?1 AND tenant_id = ?2 LIMIT 1',
   )
     .bind(userId, env.USER_ID)
     .first<{ ok: number }>();
-  return !!row;
+  return row ? email : '';
 }
 
-/** Gate for /api/admin/* — the separate operator token (NOT the app token), or
- *  the operator's own signed-in session (see adminSessionOk). */
-async function adminOk(request: Request, env: Env): Promise<boolean> {
+async function adminSessionOk(request: Request, env: Env): Promise<boolean> {
+  return !!(await adminSessionEmail(request, env));
+}
+
+/** Who is behind an /api/admin/* request, for the gate and for the audit
+ *  record: 'admin-token' for the separate operator token (NOT the app token),
+ *  the admin's e-mail for the operator's own signed-in session (see
+ *  adminSessionEmail), or '' when the caller is neither. */
+async function adminActor(request: Request, env: Env): Promise<string> {
   const hdr = request.headers.get('Authorization') || '';
   const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
-  if (env.ADMIN_TOKEN && token === env.ADMIN_TOKEN) return true;
-  return adminSessionOk(request, env);
+  if (env.ADMIN_TOKEN && token === env.ADMIN_TOKEN) return 'admin-token';
+  return adminSessionEmail(request, env);
 }
+
+// The app's endpoints whose whole work is a model call. An office whose AI
+// allowance is used up (or every office, when the operator switched AI off) is
+// answered here with the refusal itself — 402 `ai_quota_exceeded` or 503
+// `ai_unavailable` — instead of a handler's "no answer could be written". The
+// same check stands again where the model is actually called (usage.ts), which
+// is what covers the background jobs.
+const AI_ENDPOINTS = new Set([
+  '/api/draft',
+  '/api/draft-decision',
+  '/api/suggest-action',
+  '/api/split-decision',
+  '/api/translate',
+  '/api/briefing-argument',
+]);
 
 export default {
   /** Document pipeline consumer (see docpipeline.ts). */
@@ -400,59 +429,44 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
       return json(r.body, request, env, r.status);
     }
     if (path.startsWith('/api/admin/')) {
-      if (!(await adminOk(request, env))) {
+      const actor = await adminActor(request, env);
+      if (!actor) {
         return json({ error: 'unauthorized' }, request, env, 401);
       }
+      // Every change made from here on is recorded with who made it
+      // (worker/src/admin/audit.ts).
+      setAuditActor(request, actor);
       if (method === 'POST' && path === '/api/admin/migrate') {
         await runAuthMigrations(env);
+        await writeAudit(env, request, { action: 'system.migrate', targetType: 'system' });
         return json({ ok: true, migrated: true }, request, env);
       }
-      if (method === 'GET' && path === '/api/admin/offices') {
-        const rs = await env.CONTROL_DB.prepare(
-          `SELECT t.*,
-                  (SELECT u.email FROM membership m JOIN user u ON u.id = m.user_id
-                    WHERE m.tenant_id = t.id ORDER BY m.created_at ASC LIMIT 1) AS owner_email,
-                  (SELECT u.name FROM membership m JOIN user u ON u.id = m.user_id
-                    WHERE m.tenant_id = t.id ORDER BY m.created_at ASC LIMIT 1) AS owner_name,
-                  -- The latest payment = the subscription period paid for now.
-                  (SELECT p.period_start FROM payment p WHERE p.tenant_id = t.id
-                    ORDER BY p.created_at DESC LIMIT 1) AS last_period_start,
-                  (SELECT p.period_end FROM payment p WHERE p.tenant_id = t.id
-                    ORDER BY p.created_at DESC LIMIT 1) AS last_period_end,
-                  (SELECT p.created_at FROM payment p WHERE p.tenant_id = t.id
-                    ORDER BY p.created_at DESC LIMIT 1) AS last_paid_at
-             FROM tenant t
-            ORDER BY t.created_at DESC`,
-        ).all<TenantBillingRow & { id: string }>();
-        // Attach the DERIVED billing state (past_due / expired and days left are
-        // computed, never stored) so the console shows the same standing the
-        // office itself is subject to, without re-implementing the rules.
-        const offices = (rs.results ?? []).map((row) => ({
-          ...row,
-          billing: billingPayload(
-            row.id === env.USER_ID ? operatorBilling() : computeBilling(row),
-          ),
-        }));
-        return json({ offices }, request, env);
-      }
+      // The admin console's own tables and columns: created the first time
+      // they are needed, nothing to run by hand (worker/src/admin/schema.ts).
+      await ensureAdminSchema(env);
+      // The console's routes — overview, offices, users, plans, payments, AI
+      // usage, model prices, exchange rate, profitability, alerts, audit,
+      // settings — are answered by worker/src/admin/router.ts.
+      const routed = await adminRoute(request, env, url);
+      if (routed) return json(routed.body, request, env, routed.status);
       // What each office spent on the model this month (worker/src/usage.ts).
+      // The prices beside it are the ones in force today (model prices are
+      // versions now — worker/src/admin/pricing.ts), in the shape they always had.
       if (method === 'GET' && path === '/api/admin/usage') {
-        return json(await usageReport(env, url.searchParams.get('month') || ''), request, env);
+        const report = await usageReport(env, url.searchParams.get('month') || '');
+        try {
+          report.prices = await currentPricesLegacyShape(env);
+        } catch (e) {
+          console.warn('[admin] price versions unreadable; the earlier price list is shown', e);
+        }
+        return json(report, request, env);
       }
       if (method === 'POST' && path === '/api/admin/usage-prices') {
-        const r = await setUsagePrice(env, (await request.json().catch(() => ({}))) as Record<string, unknown>);
+        const priceBody = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+        const r = await setUsagePrice(env, priceBody);
+        // The same price as a version in force from today; nothing earlier is touched.
+        if (r.status === 200) await versionFromLegacyPrice(env, request, actor, priceBody);
         return json(r.body, request, env, r.status);
-      }
-      if (method === 'GET' && path === '/api/admin/payments') {
-        const tenantId = (url.searchParams.get('tenantId') || '').trim();
-        if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
-        const rs = await env.CONTROL_DB.prepare(
-          `SELECT * FROM payment WHERE tenant_id = ?1
-            ORDER BY created_at DESC LIMIT 50`,
-        )
-          .bind(tenantId)
-          .all();
-        return json({ payments: rs.results ?? [] }, request, env);
       }
       // Record a payment received (manual collection) and/or change the plan.
       // Recording a payment is what MOVES the subscription forward: it writes a
@@ -473,6 +487,8 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           reactivate?: boolean;
           /** Switch access on by hand, without a payment (true) or end that (false). */
           manual?: boolean;
+          /** Why — required for a financial override (see below). */
+          reason?: string;
         };
         const tenantId = String(body.tenantId || '');
         if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
@@ -493,8 +509,35 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           }>();
         if (!office) return json({ error: 'office not found' }, request, env, 404);
 
+        // A financial override — a price of its own, more trial days, access
+        // without payment, or a payment recorded at an amount other than the
+        // office's price — is refused without a reason; the reason goes into
+        // the audit record.
+        const reason = reasonOf(body.reason);
+        const defaultAmount =
+          (Number(office.price_amount) || STANDARD_MONTHLY_PRICE) * Math.round(Number(body.months) || 0);
+        const oddAmount =
+          body.months !== undefined &&
+          body.amount !== undefined &&
+          body.amount !== null &&
+          Math.round(Number(body.amount) || 0) !== defaultAmount;
+        if (
+          !reason &&
+          (body.priceAmount !== undefined || body.trialDays !== undefined || body.manual === true || oddAmount)
+        ) {
+          return json({ error: 'reason_required' }, request, env, 400);
+        }
+
         const nowIso = new Date().toISOString();
         const stmts: D1PreparedStatement[] = [];
+        // One audit row per action, even when several come in one call.
+        const audits: AuditEntry[] = [];
+        const audit = (action: string, prev: unknown, next: unknown): AuditEntry => {
+          const entry: AuditEntry = { action, targetType: 'office', targetId: tenantId, tenantId, prev, next, reason };
+          audits.push(entry);
+          return entry;
+        };
+        let statusAudit: AuditEntry | null = null;
 
         // 1. Plan / price / note edits.
         if (body.plan !== undefined) {
@@ -504,6 +547,7 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               String(body.plan || 'standard'),
             ),
           );
+          audit('billing.plan_label', { plan: office.plan }, { plan: String(body.plan || 'standard') });
         }
         if (body.priceAmount !== undefined) {
           const minor = Math.round(Number(body.priceAmount) || 0);
@@ -515,6 +559,11 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               'UPDATE tenant SET price_amount = ?2, price_currency = ?3 WHERE id = ?1',
             ).bind(tenantId, minor, String(body.currency || office.price_currency || 'ILS')),
           );
+          audit(
+            'billing.price_change',
+            { price_amount: office.price_amount ?? 0, price_currency: office.price_currency || 'ILS' },
+            { price_amount: minor, price_currency: String(body.currency || office.price_currency || 'ILS') },
+          );
         }
         if (body.billingNote !== undefined) {
           stmts.push(
@@ -522,6 +571,7 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               'UPDATE tenant SET billing_note = ?2 WHERE id = ?1',
             ).bind(tenantId, String(body.billingNote || '')),
           );
+          audit('billing.note', null, { billing_note: String(body.billingNote || '') });
         }
 
         // 2. Extend the trial (e.g. an office that needs a few more days).
@@ -530,11 +580,17 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           if (days <= 0 || days > 365) {
             return json({ error: 'trialDays must be 1..365' }, request, env, 400);
           }
+          const trialEnds = isoPlusDays(days);
           stmts.push(
             env.CONTROL_DB.prepare(
               `UPDATE tenant SET billing_status = 'trialing', trial_ends_at = ?2
                 WHERE id = ?1`,
-            ).bind(tenantId, isoPlusDays(days)),
+            ).bind(tenantId, trialEnds),
+          );
+          audit(
+            'billing.trial_extend',
+            { billing_status: office.billing_status, trial_ends_at: office.trial_ends_at },
+            { billing_status: 'trialing', trial_ends_at: trialEnds, days },
           );
         }
 
@@ -557,13 +613,30 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               body.amount ?? (Number(office.price_amount) || STANDARD_MONTHLY_PRICE) * months,
             ) || 0,
           );
+          const paymentId = crypto.randomUUID();
+          audit(
+            'billing.payment_recorded',
+            { billing_status: office.billing_status, paid_until: office.paid_until, plan: office.plan },
+            {
+              payment_id: paymentId,
+              amount,
+              currency: String(body.currency || office.price_currency || 'ILS'),
+              months,
+              default_amount: (Number(office.price_amount) || STANDARD_MONTHLY_PRICE) * months,
+              period_start: periodStart,
+              period_end: periodEnd,
+              reference: String(body.reference || ''),
+              billing_status: 'active',
+              paid_until: periodEnd,
+            },
+          );
           stmts.push(
             env.CONTROL_DB.prepare(
               `INSERT INTO payment (id, tenant_id, amount, currency, method,
                                     reference, period_start, period_end, note, created_at)
                VALUES (?1, ?2, ?3, ?4, 'manual', ?5, ?6, ?7, ?8, ?9)`,
             ).bind(
-              crypto.randomUUID(),
+              paymentId,
               tenantId,
               amount,
               String(body.currency || office.price_currency || 'ILS'),
@@ -590,7 +663,9 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               `UPDATE tenant SET billing_status = 'manual' WHERE id = ?1`,
             ).bind(tenantId),
           );
+          statusAudit = audit('billing.manual_on', { billing_status: office.billing_status }, null);
         } else if (body.manual === false) {
+          statusAudit = audit('billing.manual_off', { billing_status: office.billing_status }, null);
           // Back to whatever the dates say: paid time left -> active, else the
           // trial track (which reads as expired when its date has passed).
           stmts.push(
@@ -607,7 +682,9 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
               `UPDATE tenant SET billing_status = 'canceled' WHERE id = ?1`,
             ).bind(tenantId),
           );
+          statusAudit = audit('billing.cancel', { billing_status: office.billing_status }, null);
         } else if (body.reactivate) {
+          statusAudit = audit('billing.reactivate', { billing_status: office.billing_status }, null);
           // Back to whichever track still has time on it.
           stmts.push(
             env.CONTROL_DB.prepare(
@@ -622,7 +699,14 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         if (!stmts.length) {
           return json({ error: 'nothing to do' }, request, env, 400);
         }
-        await env.CONTROL_DB.batch(stmts);
+        try {
+          await env.CONTROL_DB.batch(stmts);
+        } catch (e) {
+          // Nothing was changed (the batch is one transaction); the attempt is
+          // still on the record.
+          await writeAudit(env, request, audits.map((a) => ({ ...a, result: 'error' as const })));
+          throw e;
+        }
 
         const updated = await env.CONTROL_DB.prepare(
           `SELECT plan, billing_status, trial_ends_at, paid_until, price_amount,
@@ -631,6 +715,10 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         )
           .bind(tenantId)
           .first<TenantBillingRow>();
+        // Where a switch of mode ended up is known only now (ending manual
+        // access, or reactivating, falls back to whichever dates the office has).
+        if (statusAudit) statusAudit.next = { billing_status: updated?.billing_status ?? null };
+        await writeAudit(env, request, audits);
         return json(
           {
             ok: true,
@@ -643,11 +731,12 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         );
       }
       if (method === 'POST' && path === '/api/admin/approve') {
-        const body = (await request.json().catch(() => ({}))) as { tenantId?: string };
+        const body = (await request.json().catch(() => ({}))) as { tenantId?: string; reason?: string };
         const tenantId = String(body.tenantId || '');
         if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
         const office = await env.CONTROL_DB.prepare(
-          `SELECT id, name, status, data_db_name, trial_ends_at, paid_until
+          `SELECT id, name, status, data_db_name, trial_ends_at, paid_until,
+                  suspended_at, suspend_reason, archived_at
              FROM tenant WHERE id = ?1`,
         )
           .bind(tenantId)
@@ -658,13 +747,36 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
             data_db_name: string | null;
             trial_ends_at: string | null;
             paid_until: string | null;
+            suspended_at: string | null;
+            suspend_reason: string | null;
+            archived_at: string | null;
           }>();
         if (!office) return json({ error: 'office not found' }, request, env, 404);
+        // An archived office was put aside on purpose: it is taken out of the
+        // archive first (POST /api/admin/unarchive), then approved.
+        if (office.archived_at) return json({ error: 'office_archived' }, request, env, 400);
+        // Opening a pending office is an approval; opening a suspended one gives
+        // it back the access it had.
+        const approveAction = office.status === 'suspended' ? 'office.restore' : 'office.approve';
         // Provision the office's OWN database on first approval, then activate.
         // Idempotent: re-approving reuses the existing database.
         let dataDbId = office.data_db_name;
         if (!dataDbId) {
-          dataDbId = await provisionOfficeDb(env, office.name);
+          try {
+            dataDbId = await provisionOfficeDb(env, office.name);
+          } catch (e) {
+            await writeAudit(env, request, {
+              action: approveAction,
+              targetType: 'office',
+              targetId: tenantId,
+              tenantId,
+              prev: { status: office.status },
+              next: { error: 'provisioning_failed' },
+              reason: body.reason,
+              result: 'error',
+            });
+            throw e;
+          }
         }
         // The free trial starts on FIRST approval only. This endpoint doubles as
         // "reactivate a suspended office", so granting a trial unconditionally
@@ -677,11 +789,23 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
                   data_db_name = ?2,
                   approved_at = ?3,
                   billing_status = CASE WHEN ?4 IS NULL THEN billing_status ELSE 'trialing' END,
-                  trial_ends_at  = COALESCE(?4, trial_ends_at)
+                  trial_ends_at  = COALESCE(?4, trial_ends_at),
+                  -- an office that is open again is no longer suspended
+                  suspended_at = NULL,
+                  suspend_reason = NULL
             WHERE id = ?1`,
         )
           .bind(tenantId, dataDbId, new Date().toISOString(), trialEnds)
           .run();
+        await writeAudit(env, request, {
+          action: approveAction,
+          targetType: 'office',
+          targetId: tenantId,
+          tenantId,
+          prev: { status: office.status, suspended_at: office.suspended_at, suspend_reason: office.suspend_reason },
+          next: { status: 'active', trial_ends_at: trialEnds, database_created: !office.data_db_name },
+          reason: body.reason,
+        });
         return json(
           { ok: true, tenantId, dataDbId, trialEndsAt: trialEnds },
           request,
@@ -689,14 +813,16 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         );
       }
       if (method === 'POST' && path === '/api/admin/reject') {
-        const body = (await request.json().catch(() => ({}))) as { tenantId?: string };
+        const body = (await request.json().catch(() => ({}))) as { tenantId?: string; reason?: string };
         const tenantId = String(body.tenantId || '');
         if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
+        // Rejecting removes the registration for good: it needs a reason.
+        if (!reasonOf(body.reason)) return json({ error: 'reason_required' }, request, env, 400);
         const office = await env.CONTROL_DB.prepare(
-          'SELECT id, status FROM tenant WHERE id = ?1',
+          'SELECT id, name, status, created_at FROM tenant WHERE id = ?1',
         )
           .bind(tenantId)
-          .first<{ id: string; status: string }>();
+          .first<{ id: string; name: string; status: string; created_at: string }>();
         if (!office) return json({ error: 'office not found' }, request, env, 404);
         // Only PENDING offices can be rejected — an active office has a
         // provisioned database and real data, so it is never deleted from here.
@@ -709,10 +835,12 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           );
         }
         const members = await env.CONTROL_DB.prepare(
-          'SELECT user_id FROM membership WHERE tenant_id = ?1',
+          `SELECT m.user_id AS user_id, u.email AS email
+             FROM membership m LEFT JOIN user u ON u.id = m.user_id
+            WHERE m.tenant_id = ?1`,
         )
           .bind(tenantId)
-          .all<{ user_id: string }>();
+          .all<{ user_id: string; email: string | null }>();
         const userIds = (members.results ?? []).map((m) => m.user_id);
         const stmts = [
           env.CONTROL_DB.prepare('DELETE FROM membership WHERE tenant_id = ?1').bind(tenantId),
@@ -724,14 +852,34 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           stmts.push(env.CONTROL_DB.prepare('DELETE FROM user WHERE id = ?1').bind(uid));
         }
         await env.CONTROL_DB.batch(stmts);
+        // The rows are gone, so the record keeps who it was: the office's name
+        // and the address it registered with.
+        await writeAudit(env, request, {
+          action: 'office.reject',
+          targetType: 'office',
+          targetId: tenantId,
+          tenantId,
+          prev: {
+            name: office.name,
+            status: office.status,
+            created_at: office.created_at,
+            emails: (members.results ?? []).map((m) => m.email).filter(Boolean),
+          },
+          next: { deleted: true },
+          reason: body.reason,
+        });
         return json({ ok: true, tenantId, rejected: true }, request, env);
       }
-      // Reset a forgotten password. The stored password is a one-way hash, so the
-      // old one can never be shown; instead a random temporary password is set
-      // for the office's owner account and returned ONCE, for the operator to
-      // hand over. Only its hash is stored, and it is never logged.
+      // Reset a forgotten password. The operator never sees or sets a password:
+      // the office's owner is sent the same link the "forgot my password" screen
+      // sends — good for an hour and for one use, and setting the new password
+      // signs every device out. The key of the link is created the way Better
+      // Auth's own request does it (a verification value 'reset-password:<key>'
+      // holding the account), so the app's /account page and Better Auth's
+      // reset step take it as they take any other. If the mail cannot be sent,
+      // nothing is left behind and nothing has changed.
       if (method === 'POST' && path === '/api/admin/reset-password') {
-        const body = (await request.json().catch(() => ({}))) as { tenantId?: string };
+        const body = (await request.json().catch(() => ({}))) as { tenantId?: string; reason?: string };
         const tenantId = String(body.tenantId || '');
         if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
         const owner = await env.CONTROL_DB.prepare(
@@ -741,30 +889,50 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
           .bind(tenantId)
           .first<{ id: string; email: string }>();
         if (!owner) return json({ error: 'office has no user' }, request, env, 404);
-        // 12 characters from an alphabet without look-alikes (0/O, 1/l/I), easy
-        // to read out over the phone.
-        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-        const bytes = crypto.getRandomValues(new Uint8Array(12));
-        const password = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
-        const authCtx = await createAuth(env).$context;
-        const hash = await authCtx.password.hash(password);
-        const accounts = await authCtx.internalAdapter.findAccounts(owner.id);
-        if (accounts.some((a) => a.providerId === 'credential')) {
-          await authCtx.internalAdapter.updatePassword(owner.id, hash);
-        } else {
-          await authCtx.internalAdapter.createAccount({
-            userId: owner.id,
-            providerId: 'credential',
-            accountId: owner.id,
-            password: hash,
-          });
+        const resetAudit = (ok: boolean): AuditEntry => ({
+          action: 'office.password_reset_link',
+          targetType: 'user',
+          targetId: owner.id,
+          tenantId,
+          next: ok ? { email: owner.email, sent: true } : { email: owner.email, sent: false, error: 'mail_unavailable' },
+          reason: body.reason,
+          result: ok ? 'ok' : 'error',
+        });
+        if (!canSendMail(env)) {
+          await writeAudit(env, request, resetAudit(false));
+          return json({ error: 'mail_unavailable' }, request, env, 503);
         }
-        return json({ ok: true, tenantId, email: owner.email, password }, request, env);
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        const key = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => alphabet[b % alphabet.length]).join('');
+        const identifier = `reset-password:${key}`;
+        const authCtx = await createAuth(env).$context;
+        await authCtx.internalAdapter.createVerificationValue({
+          value: owner.id,
+          identifier,
+          expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+        });
+        const sent = await sendPasswordResetMail(env, owner.email, key);
+        if (!sent) {
+          try {
+            await authCtx.internalAdapter.deleteVerificationByIdentifier(identifier);
+          } catch (e) {
+            // It would only have lasted the hour, and nobody holds its key.
+            console.warn('[admin] unused reset key not removed', e);
+          }
+          await writeAudit(env, request, resetAudit(false));
+          return json({ error: 'mail_unavailable' }, request, env, 503);
+        }
+        await writeAudit(env, request, resetAudit(true));
+        return json({ ok: true, tenantId, email: owner.email, sent: true }, request, env);
       }
       if (method === 'POST' && path === '/api/admin/deactivate') {
-        const body = (await request.json().catch(() => ({}))) as { tenantId?: string };
+        const body = (await request.json().catch(() => ({}))) as { tenantId?: string; reason?: string };
         const tenantId = String(body.tenantId || '');
         if (!tenantId) return json({ error: 'tenantId required' }, request, env, 400);
+        // Closing an office's access needs a reason; it is kept on the office
+        // (suspend_reason) and in the audit record.
+        const suspendReason = reasonOf(body.reason);
+        if (!suspendReason) return json({ error: 'reason_required' }, request, env, 400);
         const office = await env.CONTROL_DB.prepare(
           'SELECT id, status FROM tenant WHERE id = ?1',
         )
@@ -783,12 +951,22 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         // data are kept intact. resolveTenant only serves data to an 'active'
         // office, so a suspended office is locked out until re-approved. Reuse
         // /api/admin/approve to reactivate (it keeps the existing database).
+        const suspendedAt = new Date().toISOString();
         await env.CONTROL_DB.prepare(
-          `UPDATE tenant SET status = 'suspended' WHERE id = ?1`,
+          `UPDATE tenant SET status = 'suspended', suspended_at = ?2, suspend_reason = ?3 WHERE id = ?1`,
         )
-          .bind(tenantId)
+          .bind(tenantId, suspendedAt, suspendReason)
           .run();
-        return json({ ok: true, tenantId, status: 'suspended' }, request, env);
+        await writeAudit(env, request, {
+          action: 'office.suspend',
+          targetType: 'office',
+          targetId: tenantId,
+          tenantId,
+          prev: { status: office.status },
+          next: { status: 'suspended', suspended_at: suspendedAt },
+          reason: suspendReason,
+        });
+        return json({ ok: true, tenantId, status: 'suspended', suspended_at: suspendedAt }, request, env);
       }
       return json({ error: 'not found' }, request, env, 404);
     }
@@ -802,6 +980,9 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
       return json({ error: 'unauthorized' }, request, env, 401);
     }
     setUsageTenant(ctx.tenantId);
+    // When the office was last seen working, for the admin console: at most
+    // one small write an hour per office, after the answer has gone out.
+    touchActivity(env, ctx.tenantId, execCtx);
 
     // ----- subscription gate (Phase 4). A lapsed office keeps FULL READ access
     //       — its own case files are never held hostage — but loses every write
@@ -819,6 +1000,13 @@ async function routeRequest(request: Request, env: Env, execCtx?: ExecutionConte
         env,
         402,
       );
+    }
+
+    // ----- AI allowance (worker/src/admin/quota.ts). Nothing is refused while
+    //       no budget is set and the operator's AI switch is off. -----
+    if (method === 'POST' && AI_ENDPOINTS.has(path)) {
+      const stop = await aiGate(env, ctx.tenantId);
+      if (stop) return json(stop.body, request, env, stop.status);
     }
 
     if (method === 'GET' && path === '/api/load') return handleLoad(request, env, ctx);

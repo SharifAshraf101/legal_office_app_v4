@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { langDir, pick } from '@/lib/translations';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
 import { calendarLocale } from '@/lib/calendar';
@@ -56,7 +57,7 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
     modalStack.close(modalStack.topId() ?? 0);
   };
 
-  const tx = (he: string, ar: string) => (lang === 'ar' ? ar : he);
+  const tx = (he: string, ar: string, en: string) => pick(lang, he, ar, en);
 
   const groups: Record<Bucket, Task[]> = {
     overdue: [],
@@ -87,10 +88,11 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
     { title: string; action: string; color: string; bg: string; border: string; icon: string }
   > = {
     overdue: {
-      title: tx('באיחור — חלף המועד האחרון', 'متأخرة — انقضى الموعد النهائي'),
+      title: tx('באיחור — חלף המועד האחרון', 'متأخرة — انقضى الموعد النهائي', 'Overdue — the due date has passed'),
       action: tx(
         'משימות שחלף מועדן ולא סומנו כבוצעו — יש לבצען לאלתר או לעדכן את סטטוסן.',
         'مهام انقضى موعدها ولم تُعلَّم كمنجزة — يجب تنفيذها فوراً أو تحديث حالتها.',
+        'Tasks whose due date has passed and that are not marked as done — do them at once or update their status.',
       ),
       color: '#b91c1c',
       bg: '#fef2f2',
@@ -98,10 +100,11 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
       icon: 'fa-triangle-exclamation',
     },
     today: {
-      title: tx('להיום — המועד האחרון היום', 'لليوم — الموعد النهائي اليوم'),
+      title: tx('להיום — המועד האחרון היום', 'لليوم — الموعد النهائي اليوم', 'Today — due today'),
       action: tx(
         'משימות שמועדן האחרון היום — יש להשלימן היום ולסמנן כבוצעו.',
         'مهام موعدها النهائي اليوم — يجب إنجازها اليوم وتعليمها كمنجزة.',
+        'Tasks due today — complete them today and mark them as done.',
       ),
       color: '#c2410c',
       bg: '#fff7ed',
@@ -109,10 +112,11 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
       icon: 'fa-bell',
     },
     tomorrow: {
-      title: tx('למחר — יום אחד לפני המועד האחרון', 'للغد — يوم واحد قبل الموعد النهائي'),
+      title: tx('למחר — יום אחד לפני המועד האחרון', 'للغد — يوم واحد قبل الموعد النهائي', 'Tomorrow — one day before the due date'),
       action: tx(
         'משימות שמועדן האחרון מחר — מומלץ להיערך ולבצען עוד היום.',
         'مهام موعدها النهائي غداً — يُنصح بالتحضير وتنفيذها اليوم.',
+        'Tasks due tomorrow — it is best to prepare and do them today.',
       ),
       color: '#a16207',
       bg: '#fefce8',
@@ -120,10 +124,11 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
       icon: 'fa-hourglass-half',
     },
     soon: {
-      title: tx('בימים הקרובים — עד 3 ימים למועד', 'الأيام القادمة — حتى 3 أيام للموعد'),
+      title: tx('בימים הקרובים — עד 3 ימים למועד', 'الأيام القادمة — حتى 3 أيام للموعد', 'Coming days — up to 3 days before the due date'),
       action: tx(
         'משימות שמועדן האחרון בתוך שלושה ימים — כדאי לתכנן ולהתחיל בביצוען.',
         'مهام موعدها النهائي خلال ثلاثة أيام — يُستحسن التخطيط والبدء بتنفيذها.',
+        'Tasks due within three days — it is worth planning and starting on them.',
       ),
       color: '#1d4ed8',
       bg: '#eff6ff',
@@ -170,20 +175,21 @@ export function TaskDeadlineAlertModal({ onClose }: { onClose?: () => void }) {
     return parts.filter(Boolean).join(' · ');
   };
 
-  const heading = tx('התראת מועדי משימות', 'تنبيه مواعيد المهام');
+  const heading = tx('התראת מועדי משימות', 'تنبيه مواعيد المهام', 'Task due-date alert');
   const intro = tx(
     `לפניך ${total} משימות הדורשות טיפול לפי מועדי היעד שלהן. מומלץ לבצע כל משימה במועד או לסמנה כבוצעה.`,
     `أمامك ${total} مهام تتطلب المعالجة وفق مواعيدها النهائية. يُنصح بتنفيذ كل مهمة في موعدها أو تعليمها كمنجزة.`,
+    `You have ${total} tasks that need attention by their due dates. It is best to do each task on time or mark it as done.`,
   );
-  const doneLabel = tx('סמן כבוצע', 'تعليم كمنجز');
-  const openLabel = tx('פתח משימה', 'فتح المهمة');
-  const closeLabel = tx('הבנתי, אטפל בהן', 'فهمت، سأعالجها');
+  const doneLabel = tx('סמן כבוצע', 'تعليم كمنجز', 'Mark as done');
+  const openLabel = tx('פתח משימה', 'فتح المهمة', 'Open task');
+  const closeLabel = tx('הבנתי, אטפל בהן', 'فهمت، سأعالجها', 'Got it, I will handle them');
 
   const order: Bucket[] = ['overdue', 'today', 'tomorrow', 'soon'];
 
   return (
     <Modal onClose={close} className="task-alert-modal" boxClassName="task-alert-box">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, direction: lang === 'ar' ? 'rtl' : 'rtl' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14, direction: langDir(lang) }}>
         <div style={{ textAlign: 'center', paddingInline: 32 }}>
           <div
             style={{

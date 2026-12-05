@@ -30,21 +30,23 @@ export function useConflictConfirm(): (
         (lang === 'ar'
           ? existing.titleAr || existing.title
           : existing.title || existing.titleAr) ||
-        (lang === 'ar' ? '(بدون عنوان)' : '(ללא כותרת)');
+        (lang === 'ar' ? '(بدون عنوان)' : lang === 'en' ? '(Untitled)' : '(ללא כותרת)');
 
       const dialogTitle =
-        lang === 'ar' ? 'تعارض في المواعيد' : 'התנגשות במועדים';
+        lang === 'ar' ? 'تعارض في المواعيد' : lang === 'en' ? 'Scheduling conflict' : 'התנגשות במועדים';
       const intro =
         lang === 'ar'
           ? 'يوجد موعد سابق في اليومية يتعارض مع الموعد الجديد:'
-          : 'יש מועד קודם ביומן שמתנגש עם המועד החדש:';
-      const lblTitle = lang === 'ar' ? 'العنوان' : 'כותרת';
-      const lblWhen = lang === 'ar' ? 'التاريخ והשעה' : 'תאריך ושעה';
+          : lang === 'en'
+            ? 'An existing event in the calendar conflicts with the new one:'
+            : 'יש מועד קודם ביומן שמתנגש עם המועד החדש:';
+      const lblTitle = lang === 'ar' ? 'العنوان' : lang === 'en' ? 'Title' : 'כותרת';
+      const lblWhen = lang === 'ar' ? 'التاريخ והשעה' : lang === 'en' ? 'Date and time' : 'תאריך ושעה';
       const lblAsk =
-        lang === 'ar' ? 'هل تريد المتابعة على أي حال؟' : 'האם להמשיך בכל זאת?';
+        lang === 'ar' ? 'هل تريد المتابعة على أي حال؟' : lang === 'en' ? 'Continue anyway?' : 'האם להמשיך בכל זאת?';
       const confirmLabel =
-        lang === 'ar' ? 'متابعة وحفظ' : 'המשך ושמור';
-      const cancelLabel = lang === 'ar' ? 'إلغاء' : 'ביטול';
+        lang === 'ar' ? 'متابعة وحفظ' : lang === 'en' ? 'Continue and save' : 'המשך ושמור';
+      const cancelLabel = lang === 'ar' ? 'إلغاء' : lang === 'en' ? 'Cancel' : 'ביטול';
 
       const body = (
         <div>
@@ -61,7 +63,7 @@ export function useConflictConfirm(): (
               lineHeight: 1.65,
               color: '#0F172A',
               marginBottom: 14,
-              textAlign: 'right',
+              textAlign: 'start',
             }}
           >
             <div>

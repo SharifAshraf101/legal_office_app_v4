@@ -18,12 +18,16 @@ export function getTimeGreeting(lang: Lang, firmName: string): string {
   const comma = lang === 'ar' ? '، ' : ', ';
   // Professional title prefixed to the first name. Hebrew uses the
   // standard "עו"ד" (עורך דין) abbreviation; Arabic uses "المحامي".
-  const title = lang === 'ar' ? 'المحامي ' : 'עו"ד ';
+  const title = lang === 'ar' ? 'المحامي ' : lang === 'en' ? 'Adv. ' : 'עו"ד ';
   let phrase: string;
   if (lang === 'ar') {
     if (hour < 11) phrase = 'صباح الخير';
     else if (hour < 17) phrase = 'يوم جميل';
     else phrase = 'مساء الخير';
+  } else if (lang === 'en') {
+    if (hour < 11) phrase = 'Good morning';
+    else if (hour < 17) phrase = 'Good afternoon';
+    else phrase = 'Good evening';
   } else {
     if (hour < 11) phrase = 'בוקר טוב';
     else if (hour < 17) phrase = 'יום טוב';

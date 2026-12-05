@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { clientCaseCounts, clientSearchText } from '@/lib/clients';
 import { ClientDetail } from './ClientDetail';
 import { ClientContextMenu, hasFineMouse } from './ClientContextMenu';
@@ -35,14 +36,10 @@ export function ClientsScreen() {
   const [query, setQuery] = useState('');
 
   const placeholder =
-    lang === 'ar'
-      ? 'بحث بحسب اسم الموكل، رقم الهوية أو الهاتف'
-      : 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון';
+    pick(lang, 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון', 'بحث بحسب اسم الموكل، رقم الهوية أو الهاتف', 'Search by client name, ID number or phone number');
   const hint =
-    lang === 'ar'
-      ? 'يمكن البحث حسب التفاصيل غير الظاهرة في القائمة.'
-      : 'ניתן לחפש גם לפי פרטים שאינם מוצגים ברשימה.';
-  const searchLabel = lang === 'ar' ? 'بحث عن الموكلين' : 'חיפוש בלקוחות';
+    pick(lang, 'ניתן לחפש גם לפי פרטים שאינם מוצגים ברשימה.', 'يمكن البحث حسب التفاصيل غير الظاهرة في القائمة.', 'You can also search by details that are not shown in the list.');
+  const searchLabel = pick(lang, 'חיפוש בלקוחות', 'بحث عن الموكلين', 'Search clients');
 
   // Source clientList uses clients (unfiltered) by default. filterClientsScreen
   // narrows by clientSearchText match. We combine those two steps here.
@@ -54,12 +51,12 @@ export function ClientsScreen() {
     );
   }, [state.clients, query]);
 
-  const numberHead = lang === 'ar' ? 'رقم الموكل' : 'מספר לקוח';
-  const clientHead = lang === 'ar' ? 'اسم الموكل' : 'שם לקוח';
-  const phoneHead = lang === 'ar' ? 'الهاتف' : 'טלפון';
-  const activeHead = lang === 'ar' ? 'ملفات نشطة' : 'תיקים פעילים';
-  const closedHead = lang === 'ar' ? 'ملفات مغلقة' : 'תיקים סגורים';
-  const idLabel = lang === 'ar' ? 'رقم الهوية' : 'תעודת זהות';
+  const numberHead = pick(lang, 'מספר לקוח', 'رقم الموكل', 'Client number');
+  const clientHead = pick(lang, 'שם לקוח', 'اسم الموكل', 'Client name');
+  const phoneHead = pick(lang, 'טלפון', 'الهاتف', 'Phone');
+  const activeHead = pick(lang, 'תיקים פעילים', 'ملفات نشطة', 'Active cases');
+  const closedHead = pick(lang, 'תיקים סגורים', 'ملفات مغلقة', 'Closed cases');
+  const idLabel = pick(lang, 'תעודת זהות', 'رقم الهوية', 'ID number');
 
   const openClient = (id: string) => {
     modalStack.open(<ClientDetail clientId={id} />);
@@ -96,26 +93,20 @@ export function ClientsScreen() {
     const modern = state.homeStyle !== 'classic';
     const ar = lang === 'ar';
     const L = {
-      h: ar ? 'الموكلون' : 'לקוחות',
+      h: pick(lang, 'לקוחות', 'الموكلون', 'Clients'),
       sub: modern
-        ? ar
-          ? 'عرض وإدارة بيانات الموكلين وعلاقتهم بالملفات والقضايا'
-          : 'הצגה וניהול של פרטי הלקוחות והקשר שלהם לתיקים'
-        : ar
-          ? 'إدارة بيانات الموكلين وملفاتهم وحالة التعاقد'
-          : 'ניהול פרטי הלקוחות, תיקים ומצב ההתקשרות',
-      ph: ar
-        ? 'البحث حسب اسم الموكل، رقم الهوية، رقم الهاتف أو أي معلومة...'
-        : 'חיפוש לפי שם לקוח, תעודת זהות, מספר טלפון או כל פרט אחר...',
-      id: ar ? 'ت. هوية' : 'ת.ז.',
-      empty: ar ? 'لا يوجد موكلون مطابقون للبحث' : 'אין לקוחות התואמים לחיפוש',
+        ? pick(lang, 'הצגה וניהול של פרטי הלקוחות והקשר שלהם לתיקים', 'عرض وإدارة بيانات الموكلين وعلاقتهم بالملفات والقضايا', 'View and manage the clients\' details and their link to cases')
+        : pick(lang, 'ניהול פרטי הלקוחות, תיקים ומצב ההתקשרות', 'إدارة بيانات الموكلين وملفاتهم وحالة التعاقد', 'Manage the clients\' details, cases and engagement status'),
+      ph: pick(lang, 'חיפוש לפי שם לקוח, תעודת זהות, מספר טלפון או כל פרט אחר...', 'البحث حسب اسم الموكل، رقم الهوية، رقم الهاتف أو أي معلومة...', 'Search by client name, ID number, phone number or any other detail...'),
+      id: pick(lang, 'ת.ז.', 'ت. هوية', 'ID'),
+      empty: pick(lang, 'אין לקוחות התואמים לחיפוש', 'لا يوجد موكلون مطابقون للبحث', 'No clients match the search'),
     };
     const stats = [
-      { k: 'total', fa: 'fa-users', label: ar ? 'إجمالي الموكلين' : 'סה"כ לקוחות', v: totals.total },
-      { k: 'closed', fa: 'fa-folder-open', label: ar ? 'ملفات مغلقة' : 'תיקים סגורים', v: totals.closed },
-      { k: 'open', fa: 'fa-phone', label: ar ? 'ملفات مفتوحة' : 'תיקים פתוחים', v: totals.open },
-      { k: 'on', fa: 'fa-users', label: ar ? 'موكلون نشطون' : 'לקוחות פעילים', v: totals.activeClients },
-      { k: 'off', fa: 'fa-user-xmark', label: ar ? 'موكلون غير نشطين' : 'לקוחות לא פעילים', v: totals.inactiveClients },
+      { k: 'total', fa: 'fa-users', label: pick(lang, 'סה"כ לקוחות', 'إجمالي الموكلين', 'Total clients'), v: totals.total },
+      { k: 'closed', fa: 'fa-folder-open', label: pick(lang, 'תיקים סגורים', 'ملفات مغلقة', 'Closed cases'), v: totals.closed },
+      { k: 'open', fa: 'fa-phone', label: pick(lang, 'תיקים פתוחים', 'ملفات مفتوحة', 'Open cases'), v: totals.open },
+      { k: 'on', fa: 'fa-users', label: pick(lang, 'לקוחות פעילים', 'موكلون نشطون', 'Active clients'), v: totals.activeClients },
+      { k: 'off', fa: 'fa-user-xmark', label: pick(lang, 'לקוחות לא פעילים', 'موكلون غير نشطين', 'Inactive clients'), v: totals.inactiveClients },
     ];
     return (
       <section className={modern ? 'kx-root kx-modern' : 'kx-root'}>

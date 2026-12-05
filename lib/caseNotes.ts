@@ -42,9 +42,9 @@ export function aggregateCaseNotes(opts: {
     ? clients.find((cl) => cl.id === caseObj.clientId)
     : undefined;
 
-  const clientNoteLabel = lang === 'ar' ? 'ملاحظة الموكل' : 'הערת לקוח';
-  const docNoteLabel = lang === 'ar' ? 'ملاحظة على مستند' : 'הערה על מסמך';
-  const docSummaryLabel = lang === 'ar' ? 'ملخص المستند' : 'תקציר המסמך';
+  const clientNoteLabel = lang === 'ar' ? 'ملاحظة الموكل' : lang === 'en' ? 'Client note' : 'הערת לקוח';
+  const docNoteLabel = lang === 'ar' ? 'ملاحظة على مستند' : lang === 'en' ? 'Note on a document' : 'הערה על מסמך';
+  const docSummaryLabel = lang === 'ar' ? 'ملخص المستند' : lang === 'en' ? 'Document summary' : 'תקציר המסמך';
 
   const entries: CaseNoteEntry[] = [];
 
@@ -58,7 +58,7 @@ export function aggregateCaseNotes(opts: {
     entries.push({
       id: String(n.id),
       source: 'note',
-      label: label || (lang === 'ar' ? 'ملاحظة' : 'הערה'),
+      label: label || (lang === 'ar' ? 'ملاحظة' : lang === 'en' ? 'Note' : 'הערה'),
       body,
       date: String(n.date || ''),
       text: combined,

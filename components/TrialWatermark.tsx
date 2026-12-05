@@ -6,6 +6,7 @@ import type { OfficeBilling } from '@/lib/officeBilling';
 import { useIsOperatorOffice } from '@/hooks/useIsOperatorOffice';
 import { useAppState } from '@/hooks/useAppState';
 import { formatDMY } from '@/lib/dates';
+import { pick } from '@/lib/translations';
 
 /**
  * Trial watermark — shown ONCE when the office opens the system, carrying the
@@ -74,7 +75,7 @@ export function TrialWatermark() {
  */
 function Mark({ billing }: { billing: OfficeBilling }) {
   const { state } = useAppState();
-  const ar = state.currentLang === 'ar';
+  const lang = state.currentLang;
   const [phase, setPhase] = useState<'visible' | 'fading' | 'done'>('visible');
 
   useEffect(() => {
@@ -106,23 +107,30 @@ function Mark({ billing }: { billing: OfficeBilling }) {
 
   let label: string;
   if (billing.blocked) {
-    label = ar ? 'للقراءة فقط — انتهى الاشتراك' : 'קריאה בלבד — המנוי הסתיים';
+    label = pick(lang, 'קריאה בלבד — המנוי הסתיים', 'للقراءة فقط — انتهى الاشتراك', 'Read only — the subscription has ended');
   } else if (billing.effective === 'past_due') {
-    label = ar ? 'الدفع متأخر' : 'התשלום בפיגור';
+    label = pick(lang, 'התשלום בפיגור', 'الدفع متأخر', 'Payment overdue');
   } else if (left <= 3) {
     // In the last days a date reads as passive. Counting down is the whole
     // point of the mark, and it stays short enough to tile cleanly.
-    label = ar
+    label = lang === 'ar'
       ? left <= 0
         ? 'تنتهي الفترة التجريبية اليوم'
         : `نسخة تجريبية · بقي ${left === 1 ? 'يوم واحد' : `${left} أيام`}`
-      : left <= 0
-        ? 'תקופת הניסיון מסתיימת היום'
-        : `גרסת ניסיון · נותרו ${left === 1 ? 'יום אחד' : `${left} ימים`}`;
+      : lang === 'en'
+        ? left <= 0
+          ? 'The trial period ends today'
+          : `Trial version · ${left === 1 ? '1 day' : `${left} days`} left`
+        : left <= 0
+          ? 'תקופת הניסיון מסתיימת היום'
+          : `גרסת ניסיון · נותרו ${left === 1 ? 'יום אחד' : `${left} ימים`}`;
   } else {
-    label = ar
-      ? `نسخة تجريبية · حتى ${until}`
-      : `גרסת ניסיון · עד ${until}`;
+    label = pick(
+      lang,
+      `גרסת ניסיון · עד ${until}`,
+      `نسخة تجريبية · حتى ${until}`,
+      `Trial version · until ${until}`,
+    );
   }
 
   return (

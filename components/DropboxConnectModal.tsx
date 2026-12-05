@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useModalStack } from '@/hooks/useModalStack';
 import {
   clearDropboxConnection,
@@ -62,9 +63,12 @@ export function DropboxConnectModal() {
       .catch(() => {
         if (cancelled) return;
         setError(
-          lang === 'ar'
-            ? 'تعذر تحميل قائمة المجلدات.'
-            : 'טעינת רשימת התיקיות נכשלה.',
+          pick(
+            lang,
+            'טעינת רשימת התיקיות נכשלה.',
+            'تعذر تحميل قائمة المجلدات.',
+            'Loading the folder list failed.',
+          ),
         );
       })
       .finally(() => {
@@ -82,17 +86,23 @@ export function DropboxConnectModal() {
     const redirectUri = (redirectUriInput || '').trim();
     if (!appKey) {
       setError(
-        lang === 'ar'
-          ? 'لم يتم إعداد مفتاح تطبيق Dropbox. اطلب من المسؤول ضبط NEXT_PUBLIC_DROPBOX_APP_KEY.'
-          : 'מפתח אפליקציית Dropbox לא הוגדר. בקש מהמנהל להגדיר NEXT_PUBLIC_DROPBOX_APP_KEY.',
+        pick(
+          lang,
+          'מפתח אפליקציית Dropbox לא הוגדר. בקש מהמנהל להגדיר NEXT_PUBLIC_DROPBOX_APP_KEY.',
+          'لم يتم إعداد مفتاح تطبيق Dropbox. اطلب من المسؤول ضبط NEXT_PUBLIC_DROPBOX_APP_KEY.',
+          'The Dropbox app key is not set. Ask the administrator to set NEXT_PUBLIC_DROPBOX_APP_KEY.',
+        ),
       );
       return;
     }
     if (!redirectUri) {
       setError(
-        lang === 'ar'
-          ? 'أدخل Redirect URI صحيحاً كما هو مُعرّف في Dropbox.'
-          : 'יש להזין Redirect URI תקין כפי שמוגדר ב-Dropbox.',
+        pick(
+          lang,
+          'יש להזין Redirect URI תקין כפי שמוגדר ב-Dropbox.',
+          'أدخل Redirect URI صحيحاً كما هو مُعرّف في Dropbox.',
+          'Enter a valid Redirect URI as defined in Dropbox.',
+        ),
       );
       return;
     }
@@ -103,7 +113,7 @@ export function DropboxConnectModal() {
       // Will redirect — code below typically never runs.
     } catch {
       setError(
-        lang === 'ar' ? 'تعذر بدء الاتصال.' : 'התחלת החיבור נכשלה.',
+        pick(lang, 'התחלת החיבור נכשלה.', 'تعذر بدء الاتصال.', 'Starting the connection failed.'),
       );
     }
   };
@@ -122,57 +132,87 @@ export function DropboxConnectModal() {
 
   const t = {
     title:
-      lang === 'ar'
-        ? 'الاتصال بـ Dropbox'
-        : 'חיבור ל-Dropbox',
+      pick(
+        lang,
+        'חיבור ל-Dropbox',
+        'الاتصال بـ Dropbox',
+        'Connect to Dropbox',
+      ),
     connectDesc:
-      lang === 'ar'
-        ? 'سيتم فتح صفحة Dropbox للمصادقة لمرة واحدة. بعدها كل المستندات تُرفع تلقائياً.'
-        : 'תיפתח דף Dropbox לאישור חד-פעמי. לאחר מכן כל המסמכים יועלו אוטומטית.',
-    appKeyLabel: lang === 'ar' ? 'مفتاح تطبيق Dropbox (App Key)' : 'מפתח אפליקציית Dropbox (App Key)',
+      pick(
+        lang,
+        'תיפתח דף Dropbox לאישור חד-פעמי. לאחר מכן כל המסמכים יועלו אוטומטית.',
+        'سيتم فتح صفحة Dropbox للمصادقة لمرة واحدة. بعدها كل المستندات تُرفع تلقائياً.',
+        'A Dropbox page will open for a one-time approval. After that all documents are uploaded automatically.',
+      ),
+    appKeyLabel: pick(lang, 'מפתח אפליקציית Dropbox (App Key)', 'مفتاح تطبيق Dropbox (App Key)', 'Dropbox app key (App Key)'),
     appKeyPlaceholder:
-      lang === 'ar'
-        ? 'أدخل App Key من Dropbox Developers'
-        : 'הזן App Key מתוך Dropbox Developers',
+      pick(
+        lang,
+        'הזן App Key מתוך Dropbox Developers',
+        'أدخل App Key من Dropbox Developers',
+        'Enter the App Key from Dropbox Developers',
+      ),
     redirectLabel:
-      lang === 'ar'
-        ? 'Redirect URI (يجب أن يطابق Dropbox 1:1)'
-        : 'Redirect URI (חייב להיות זהה ל-Dropbox 1:1)',
+      pick(
+        lang,
+        'Redirect URI (חייב להיות זהה ל-Dropbox 1:1)',
+        'Redirect URI (يجب أن يطابق Dropbox 1:1)',
+        'Redirect URI (must match Dropbox exactly)',
+      ),
     redirectHint:
-      lang === 'ar'
-        ? 'אם מתקבלת שגיאת redirect_uri, ודא שהערך כאן זהה בדיוק למה שהגדרת ב-Dropbox Developers.'
-        : 'אם מתקבלת שגיאת redirect_uri, ודא שהערך כאן זהה בדיוק למה שהגדרת ב-Dropbox Developers.',
-    copyRedirectBtn: lang === 'ar' ? 'نسخ الرابط' : 'העתק כתובת',
-    connectBtn: lang === 'ar' ? 'الاتصال بـ Dropbox' : 'התחבר ל-Dropbox',
-    pickNowBtn: lang === 'ar' ? 'متابعة لاختيار مجلد' : 'המשך לבחירת תיקייה',
+      pick(
+        lang,
+        'אם מתקבלת שגיאת redirect_uri, ודא שהערך כאן זהה בדיוק למה שהגדרת ב-Dropbox Developers.',
+        'אם מתקבלת שגיאת redirect_uri, ודא שהערך כאן זהה בדיוק למה שהגדרת ב-Dropbox Developers.',
+        'If you get a redirect_uri error, make sure the value here is exactly the same as the one you set in Dropbox Developers.',
+      ),
+    copyRedirectBtn: pick(lang, 'העתק כתובת', 'نسخ الرابط', 'Copy address'),
+    connectBtn: pick(lang, 'התחבר ל-Dropbox', 'الاتصال بـ Dropbox', 'Connect to Dropbox'),
+    pickNowBtn: pick(lang, 'המשך לבחירת תיקייה', 'متابعة لاختيار مجلد', 'Continue to choose a folder'),
     pickFolderTitle:
-      lang === 'ar' ? 'اختر مجلد الحفظ' : 'בחר תיקיית שמירה',
+      pick(lang, 'בחר תיקיית שמירה', 'اختر مجلد الحفظ', 'Choose a save folder'),
     pickFolderDesc:
-      lang === 'ar'
-        ? 'كل المستندات ستُحفظ داخل المجلد المختار.'
-        : 'כל המסמכים יישמרו בתוך התיקייה הנבחרת.',
+      pick(
+        lang,
+        'כל המסמכים יישמרו בתוך התיקייה הנבחרת.',
+        'كل المستندات ستُحفظ داخل المجلد المختار.',
+        'All documents will be saved inside the chosen folder.',
+      ),
     useRoot:
-      lang === 'ar'
-        ? 'استخدم الجذر (يقترح)'
-        : 'השתמש בשורש (מומלץ)',
-    loading: lang === 'ar' ? 'جارٍ التحميل...' : 'טוען...',
+      pick(
+        lang,
+        'השתמש בשורש (מומלץ)',
+        'استخدم الجذر (يقترح)',
+        'Use the root (recommended)',
+      ),
+    loading: pick(lang, 'טוען...', 'جارٍ التحميل...', 'Loading...'),
     noFolders:
-      lang === 'ar'
-        ? 'لا توجد مجلدات في الجذر.'
-        : 'אין תיקיות בשורש.',
-    doneTitle: lang === 'ar' ? 'تم!' : 'הסתיים!',
+      pick(
+        lang,
+        'אין תיקיות בשורש.',
+        'لا توجد مجلدات في الجذر.',
+        'There are no folders in the root.',
+      ),
+    doneTitle: pick(lang, 'הסתיים!', 'تم!', 'Done!'),
     doneDesc:
-      lang === 'ar'
-        ? 'تم ربط Dropbox. كل مستند جديد سيُحفظ تلقائياً.'
-        : 'Dropbox מחובר. כל מסמך חדש יישמר אוטומטית.',
-    doneBtn: lang === 'ar' ? 'إغلاق' : 'סיים',
-    changeFolderBtn: lang === 'ar' ? 'تغيير المجلد' : 'שנה תיקייה',
+      pick(
+        lang,
+        'Dropbox מחובר. כל מסמך חדש יישמר אוטומטית.',
+        'تم ربط Dropbox. كل مستند جديد سيُحفظ تلقائياً.',
+        'Dropbox is connected. Every new document will be saved automatically.',
+      ),
+    doneBtn: pick(lang, 'סיים', 'إغلاق', 'Finish'),
+    changeFolderBtn: pick(lang, 'שנה תיקייה', 'تغيير المجلد', 'Change folder'),
     reconnectBtn:
-      lang === 'ar' ? 'إعادة الاتصال (طلب رمز جديد)' : 'התחבר מחדש (טוקן חדש)',
+      pick(lang, 'התחבר מחדש (טוקן חדש)', 'إعادة الاتصال (طلب رمز جديد)', 'Reconnect (new token)'),
     reconnectHint:
-      lang === 'ar'
-        ? 'استخدم هذا بعد تفعيل صلاحية files.content.write في App Console.'
-        : 'השתמשי בזה אחרי שהפעלת את ההרשאה files.content.write ב-App Console.',
+      pick(
+        lang,
+        'השתמשי בזה אחרי שהפעלת את ההרשאה files.content.write ב-App Console.',
+        'استخدم هذا بعد تفعيل صلاحية files.content.write في App Console.',
+        'Use this after you have enabled the files.content.write permission in the App Console.',
+      ),
   };
 
   const runDiagnostic = async () => {
@@ -214,7 +254,7 @@ export function DropboxConnectModal() {
       await startDropboxAuth();
     } catch {
       setError(
-        lang === 'ar' ? 'تعذر بدء الاتصال.' : 'התחלת החיבור נכשלה.',
+        pick(lang, 'התחלת החיבור נכשלה.', 'تعذر بدء الاتصال.', 'Starting the connection failed.'),
       );
       setStep('connect');
     }
@@ -322,7 +362,7 @@ export function DropboxConnectModal() {
           <p style={{ marginBottom: 8 }}>{t.doneDesc}</p>
           {hasDropboxFolder() && (
             <p style={{ color: '#64748B', fontSize: 12, marginBottom: 16 }}>
-              {getDropboxFolderPath() || (lang === 'ar' ? 'الجذر' : 'שורש')}
+              {getDropboxFolderPath() || (pick(lang, 'שורש', 'الجذر', 'Root'))}
             </p>
           )}
           <div className="form-actions">
@@ -350,7 +390,7 @@ export function DropboxConnectModal() {
               disabled={diagRunning}
             >
               <i className="fas fa-stethoscope" />
-              <span>{diagRunning ? '...' : (lang === 'ar' ? 'تشخيص' : 'אבחון')}</span>
+              <span>{diagRunning ? '...' : (pick(lang, 'אבחון', 'تشخيص', 'Diagnose'))}</span>
             </button>
             <button type="button" className="btn btn-primary" onClick={close}>
               {t.doneBtn}

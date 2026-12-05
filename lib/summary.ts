@@ -344,14 +344,14 @@ export function isArabicOnlyCourt(court?: string | null): boolean {
 export function caseCourtTrackLabel(court: string | null | undefined, lang: Lang): string {
   const c = (court || '').toLowerCase();
   if (!c) return '';
-  if (/שרע|شرع/.test(c)) return lang === 'ar' ? 'شرعي' : 'שרעי';
-  if (/משפח|عائل|أسر|family/.test(c)) return lang === 'ar' ? 'أحوال شخصية' : 'משפחה';
+  if (/שרע|شرع/.test(c)) return lang === 'ar' ? 'شرعي' : lang === 'en' ? 'Sharia' : 'שרעי';
+  if (/משפח|عائل|أسر|family/.test(c)) return lang === 'ar' ? 'أحوال شخصية' : lang === 'en' ? 'Family' : 'משפחה';
   if (/עבוד|ביטוח לאומי|عمل|تأمين وطني|labor/.test(c))
-    return lang === 'ar' ? 'عمل' : 'עבודה';
+    return lang === 'ar' ? 'عمل' : lang === 'en' ? 'Labour' : 'עבודה';
   if (/עליון|בג["”'׳״]?ץ|בגץ|عليا|عدل عليا|high court|hcj/.test(c))
-    return lang === 'ar' ? 'العليا' : 'בג״ץ';
-  if (/פליל|جزائ|جناي|criminal/.test(c)) return lang === 'ar' ? 'جزائي' : 'פלילי';
-  return lang === 'ar' ? 'مدني' : 'אזרחי'; // שלום / מחוזי + default
+    return lang === 'ar' ? 'العليا' : lang === 'en' ? 'High Court' : 'בג״ץ';
+  if (/פליל|جزائ|جناي|criminal/.test(c)) return lang === 'ar' ? 'جزائي' : lang === 'en' ? 'Criminal' : 'פלילי';
+  return lang === 'ar' ? 'مدني' : lang === 'en' ? 'Civil' : 'אזרחי'; // שלום / מחוזי + default
 }
 
 /** Summary text in the document's OWN language, for ANY language. Prefers the

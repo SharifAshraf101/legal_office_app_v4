@@ -4,14 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "predev": "node scripts/copy-pdfjs.mjs",
+    "predev": "node scripts/copy-pdfjs.mjs && node scripts/build-ltr-css.mjs",
     "build": "next build",
-    "prebuild": "node scripts/copy-pdfjs.mjs",
+    "prebuild": "node scripts/copy-pdfjs.mjs && node scripts/build-ltr-css.mjs",
     "postinstall": "node scripts/copy-pdfjs.mjs",
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "copy-pdfjs": "node scripts/copy-pdfjs.mjs",
+    "ltr-css": "node scripts/build-ltr-css.mjs",
     "extract-css": "node scripts/extract-css.mjs",
     "extract-assets": "node scripts/extract-assets.mjs"
   },

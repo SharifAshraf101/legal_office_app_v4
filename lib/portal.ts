@@ -26,7 +26,7 @@ import { clearBotHistoryOnServer, pushBotDownload, pushBotTurn } from './botHist
 
 /** Source line 3825. */
 export function portalLabel(lang: Lang): string {
-  return lang === 'ar' ? 'بوابة تواصل الموكلون' : 'שער תקשורת עם לקוחות';
+  return lang === 'ar' ? 'بوابة تواصل الموكلون' : lang === 'en' ? 'Client communication portal' : 'שער תקשורת עם לקוחות';
 }
 
 /** Source line 4636. */
@@ -76,7 +76,22 @@ export function portalAccessText(key: string, lang: Lang): string {
     answer: 'الإجابة',
     client: 'الموكل',
   };
-  return (lang === 'ar' ? ar : he)[key] || key;
+  const en: Record<string, string> = {
+    title: 'Client sign-in to the bot',
+    sub: 'The client signs in with the ID number and phone number on record in the system. Once verified, the client can ask the bot about the details of the case.',
+    id: 'ID number',
+    phone: 'Phone number',
+    login: 'Sign in to the bot',
+    bad: 'No client was found with a matching ID number and phone number.',
+    ok: 'Sign-in confirmed. The bot is open for the client.',
+    history: 'History of questions and answers in the bot',
+    clear: 'Clear history',
+    empty: 'No questions and answers have been saved for this client yet.',
+    question: 'Question',
+    answer: 'Answer',
+    client: 'Client',
+  };
+  return (lang === 'ar' ? ar : lang === 'en' ? en : he)[key] || key;
 }
 
 /** Source line 4707. */
@@ -147,7 +162,26 @@ export function portalBotText(key: string, lang: Lang): string {
     unknown:
       'لم أتعرف على سؤال محدد. يمكن السؤال مثلاً: ما رقم الملف، في أي محكمة يدار الملف، ما الجلسة القريبة، ما الحالة، ما رصيد الدين، ما هي المدفوعات التي تمت، أو ما هو آخر مستند في الملف.',
   };
-  return (lang === 'ar' ? ar : he)[key] || key;
+  const en: Record<string, string> = {
+    title: 'Client communication bot',
+    subtitle:
+      'Answers from the case details, payments and documents saved in the system.',
+    initial:
+      'Hello. You can ask about the case number, the court, the status, the next hearing, the balance due, payments made, the latest document or notes from the case details.',
+    placeholder: "Write a question for the bot about the client's case...",
+    send: 'Send',
+    sendWa: 'Send the answer to WhatsApp Business',
+    summary: 'Summary of cases',
+    hearings: 'Next hearing',
+    fees: 'Balance due and payments',
+    notes: 'Notes',
+    documents: 'Latest document',
+    noClient: 'No client selected.',
+    noCases: 'No cases are registered for this client.',
+    unknown:
+      'I did not recognise a specific question. You can ask, for example: what is the case number, which court is hearing the case, what is the next hearing, what is the status, what is the balance due, which payments were made, or what is the latest document in the case.',
+  };
+  return (lang === 'ar' ? ar : lang === 'en' ? en : he)[key] || key;
 }
 
 /** Source line 4881. */
@@ -158,6 +192,13 @@ export function portalBotQuickQuestion(kind: string, lang: Lang): string {
     if (kind === 'documents') return 'ما هو آخر مستند في الملف وما عنوانه؟';
     if (kind === 'notes') return 'ما هي آخر الملاحظات؟';
     return 'أعطني ملخص الملفات';
+  }
+  if (lang === 'en') {
+    if (kind === 'hearings') return 'What is the next hearing?';
+    if (kind === 'fees') return 'What is the balance due and which payments were made?';
+    if (kind === 'documents') return 'What is the latest document in the case and what is its title?';
+    if (kind === 'notes') return 'What are the latest notes?';
+    return 'Give me a summary of the cases';
   }
   if (kind === 'hearings') return 'מה הדיון הקרוב?';
   if (kind === 'fees') return 'מה יתרת החוב ומה התשלומים שבוצעו?';
@@ -253,16 +294,16 @@ export function portalTimelineForClient(
 }
 
 function timelineFilterLabelLocal(type: string | undefined, lang: Lang): string {
-  const map: Record<string, { he: string; ar: string }> = {
-    document: { he: 'מסמך', ar: 'مستند' },
-    task: { he: 'משימה', ar: 'مهمة' },
-    call: { he: 'שיחה', ar: 'مكالمة' },
-    note: { he: 'הערה', ar: 'ملاحظة' },
-    meeting: { he: 'פגישה', ar: 'اجتماع' },
-    hearing: { he: 'דיון', ar: 'جلسة' },
+  const map: Record<string, { he: string; ar: string; en: string }> = {
+    document: { he: 'מסמך', ar: 'مستند', en: 'Document' },
+    task: { he: 'משימה', ar: 'مهمة', en: 'Task' },
+    call: { he: 'שיחה', ar: 'مكالمة', en: 'Call' },
+    note: { he: 'הערה', ar: 'ملاحظة', en: 'Note' },
+    meeting: { he: 'פגישה', ar: 'اجتماع', en: 'Meeting' },
+    hearing: { he: 'דיון', ar: 'جلسة', en: 'Hearing' },
   };
   const k = String(type || 'note');
-  return (lang === 'ar' ? map[k]?.ar : map[k]?.he) || k;
+  return (lang === 'ar' ? map[k]?.ar : lang === 'en' ? map[k]?.en : map[k]?.he) || k;
 }
 
 /** Source line 4784. */
@@ -286,11 +327,13 @@ export function portalCaseFeeSummary(
         .join('\n')
     : lang === 'ar'
       ? '    - لا توجد دفعات أتعاب مسجلة كمدفوعة.'
-      : '    - אין תשלומי שכר טרחה המסומנים כשולמו.';
+      : lang === 'en'
+        ? '    - No fee payments are marked as paid.'
+        : '    - אין תשלומי שכר טרחה המסומנים כשולמו.';
   const nonFee = financeNonFeePaidItemsForCase(c.id, finances);
   const nonFeeLine = nonFee.length
     ? '\n  ' +
-      (lang === 'ar' ? 'مدفوعات أخرى: ' : 'תשלומים אחרים: ') +
+      (lang === 'ar' ? 'مدفوعات أخرى: ' : lang === 'en' ? 'Other payments: ' : 'תשלומים אחרים: ') +
       money(nonFee.reduce((sum, item) => sum + Number(item.amount || 0), 0))
     : '';
   return (
@@ -299,17 +342,17 @@ export function portalCaseFeeSummary(
     ' (' +
     (c.caseNumber || '-') +
     ')\n  ' +
-    (lang === 'ar' ? 'الأتعاب المتفق عليها: ' : 'שכר טרחה מוסכם: ') +
+    (lang === 'ar' ? 'الأتعاب المتفق عليها: ' : lang === 'en' ? 'Agreed fee: ' : 'שכר טרחה מוסכם: ') +
     money(c.agreedFee || 0) +
     '\n  ' +
-    (lang === 'ar' ? 'مجموع المدفوعات: ' : 'סך תשלומים שבוצעו: ') +
+    (lang === 'ar' ? 'مجموع المدفوعات: ' : lang === 'en' ? 'Total payments made: ' : 'סך תשלומים שבוצעו: ') +
     money(paidFeeTotal) +
     '\n  ' +
-    (lang === 'ar' ? 'رصيد الدين: ' : 'יתרת החוב: ') +
+    (lang === 'ar' ? 'رصيد الدين: ' : lang === 'en' ? 'Balance due: ' : 'יתרת החוב: ') +
     money(debt) +
     nonFeeLine +
     '\n  ' +
-    (lang === 'ar' ? 'تفصيل المدفوعات:' : 'פירוט תשלומים:') +
+    (lang === 'ar' ? 'تفصيل المدفوعات:' : lang === 'en' ? 'Payment details:' : 'פירוט תשלומים:') +
     '\n' +
     paidLines
   );
@@ -336,17 +379,17 @@ export function latestDocumentForCase(
 }
 
 function eventTypeLabelLocal(type: string | undefined, lang: Lang): string {
-  const map: Record<string, { he: string; ar: string }> = {
-    hearing: { he: 'דיון', ar: 'جلسة' },
-    meeting: { he: 'פגישה', ar: 'اجتماع' },
-    hearingMeeting: { he: 'דיון', ar: 'جلسة/اجتماع' },
-    task: { he: 'משימה', ar: 'مهمة' },
-    call: { he: 'שיחה', ar: 'مكالمة' },
-    note: { he: 'הערה', ar: 'ملاحظة' },
-    document: { he: 'מסמך', ar: 'مستند' },
+  const map: Record<string, { he: string; ar: string; en: string }> = {
+    hearing: { he: 'דיון', ar: 'جلسة', en: 'Hearing' },
+    meeting: { he: 'פגישה', ar: 'اجتماع', en: 'Meeting' },
+    hearingMeeting: { he: 'דיון', ar: 'جلسة/اجتماع', en: 'Hearing' },
+    task: { he: 'משימה', ar: 'مهمة', en: 'Task' },
+    call: { he: 'שיחה', ar: 'مكالمة', en: 'Call' },
+    note: { he: 'הערה', ar: 'ملاحظة', en: 'Note' },
+    document: { he: 'מסמך', ar: 'مستند', en: 'Document' },
   };
   const k = String(type || 'hearingMeeting');
-  return (lang === 'ar' ? map[k]?.ar : map[k]?.he) || k;
+  return (lang === 'ar' ? map[k]?.ar : lang === 'en' ? map[k]?.en : map[k]?.he) || k;
 }
 
 /**
@@ -363,7 +406,7 @@ export function isDocumentQuestion(question: string): boolean {
   const q = String(question || '').toLowerCase();
   // Generic document trigger words.
   if (
-    /מסמך|מסמכים|קובץ|קבצים|נספח|אחרון|אחרונה|مستند|مستندات|ملف|ملفات|مرفق|آخر|اخير|الأخير/.test(
+    /מסמך|מסמכים|קובץ|קבצים|נספח|אחרון|אחרונה|مستند|مستندات|ملف|ملفات|مرفق|آخر|اخير|الأخير|document/.test(
       q,
     )
   ) {
@@ -448,8 +491,8 @@ export function isCaseStatusQuestion(question: string): boolean {
   // More specific question types take precedence.
   if (isDocumentQuestion(q)) return false;
   if (
-    /דיון|جلس|מועד|مواعيد|פגישה|اجتماع/.test(q) ||
-    /שכר|כסף|תשלום|תשלומים|שולם|חוב|יתרה|أتعاب|دفع|مدفوعات|دين|رصيد/.test(q)
+    /דיון|جلس|מועד|مواعيد|פגישה|اجتماع|hearing/.test(q) ||
+    /שכר|כסף|תשלום|תשלומים|שולם|חוב|יתרה|أتعاب|دفع|مدفوعات|دين|رصيد|\bfees?\b|payment|balance/.test(q)
   ) {
     return false;
   }
@@ -487,7 +530,9 @@ export function caseStatusSummary(
   if (!c) {
     return lang === 'ar'
       ? 'لم أعثر على هذه القضية في ملفك.'
-      : 'לא נמצא תיק כזה בקובץ שלך.';
+      : lang === 'en'
+        ? 'This case was not found in your file.'
+        : 'לא נמצא תיק כזה בקובץ שלך.';
   }
   const court = (lang === 'ar' ? c.courtAr || c.court : c.court || c.courtAr) || '-';
   const statusLabel = portalCaseStatusLabel(c.status, t);
@@ -506,10 +551,12 @@ export function caseStatusSummary(
             ? nextEvent.event.titleAr || nextEvent.event.title
             : nextEvent.event.title || nextEvent.event.titleAr)
         : '') +
-      (nextEvent.event.postponed ? (lang === 'ar' ? ' (تم تأجيل الجلسة)' : ' (הדיון נדחה)') : '')
+      (nextEvent.event.postponed ? (lang === 'ar' ? ' (تم تأجيل الجلسة)' : lang === 'en' ? ' (the hearing was postponed)' : ' (הדיון נדחה)') : '')
     : lang === 'ar'
       ? 'لا توجد مواعيد قادمة.'
-      : 'אין מועדים קרובים.';
+      : lang === 'en'
+        ? 'No upcoming dates.'
+        : 'אין מועדים קרובים.';
 
   // Financial summary.
   const paidItems = financePaidItemsForCase(c.id, finances);
@@ -527,8 +574,8 @@ export function caseStatusSummary(
 
   const lines = [
     '📁 ' + (caseName(c, lang) || '-') + ' (' + (c.caseNumber || '-') + ')',
-    '🏛 ' + (lang === 'ar' ? 'المحكمة' : 'בית משפט') + ': ' + court,
-    '📌 ' + (lang === 'ar' ? 'الحالة' : 'סטטוס') + ': ' + statusLabel,
+    '🏛 ' + (lang === 'ar' ? 'المحكمة' : lang === 'en' ? 'Court' : 'בית משפט') + ': ' + court,
+    '📌 ' + (lang === 'ar' ? 'الحالة' : lang === 'en' ? 'Status' : 'סטטוס') + ': ' + statusLabel,
   ];
   if (latestDocInfo) {
     const item = latestDocInfo.item as DocumentRecord & {
@@ -562,14 +609,14 @@ export function caseStatusSummary(
 
     lines.push(
       '📝 ' +
-        (lang === 'ar' ? 'آخر مستند في الملف' : 'מסמך אחרון בתיק') +
+        (lang === 'ar' ? 'آخر مستند في الملف' : lang === 'en' ? 'Latest document in the case' : 'מסמך אחרון בתיק') +
         ':',
     );
-    lines.push('   • ' + (lang === 'ar' ? 'العنوان' : 'כותרת') + ': ' + docTitle);
+    lines.push('   • ' + (lang === 'ar' ? 'العنوان' : lang === 'en' ? 'Title' : 'כותרת') + ': ' + docTitle);
     if (docDescription && String(docDescription).trim()) {
       lines.push(
         '   • ' +
-          (lang === 'ar' ? 'الوصف' : 'תיאור') +
+          (lang === 'ar' ? 'الوصف' : lang === 'en' ? 'Description' : 'תיאור') +
           ': ' +
           String(docDescription).trim(),
       );
@@ -577,18 +624,18 @@ export function caseStatusSummary(
     if (docSummary && String(docSummary).trim()) {
       lines.push(
         '   • ' +
-          (lang === 'ar' ? 'ملخص المستند' : 'תקציר המסמך') +
+          (lang === 'ar' ? 'ملخص المستند' : lang === 'en' ? 'Document summary' : 'תקציר המסמך') +
           ': ' +
           String(docSummary).trim(),
       );
     }
-    lines.push('   • ' + (lang === 'ar' ? 'التاريخ' : 'תאריך') + ': ' + docDate);
+    lines.push('   • ' + (lang === 'ar' ? 'التاريخ' : lang === 'en' ? 'Date' : 'תאריך') + ': ' + docDate);
     // Only embed a download marker for real DocumentRecord rows
     // (timeline-sourced items have no resolvable id/relativePath).
     if (latestDocInfo.source === 'documents' && item.id) {
       lines.push(
         '   • ' +
-          (lang === 'ar' ? 'اسم الملف' : 'שם הקובץ') +
+          (lang === 'ar' ? 'اسم الملف' : lang === 'en' ? 'File name' : 'שם הקובץ') +
           ': [[DOC:' +
           String(item.id) +
           '|' +
@@ -597,28 +644,28 @@ export function caseStatusSummary(
       );
     } else {
       lines.push(
-        '   • ' + (lang === 'ar' ? 'اسم الملف' : 'שם הקובץ') + ': ' + docFileName,
+        '   • ' + (lang === 'ar' ? 'اسم الملف' : lang === 'en' ? 'File name' : 'שם הקובץ') + ': ' + docFileName,
       );
     }
   }
-  lines.push('📅 ' + (lang === 'ar' ? 'الجلسة القادمة' : 'דיון קרוב') + ': ' + nextHearingText);
+  lines.push('📅 ' + (lang === 'ar' ? 'الجلسة القادمة' : lang === 'en' ? 'Next hearing' : 'דיון קרוב') + ': ' + nextHearingText);
   lines.push(
     '💰 ' +
-      (lang === 'ar' ? 'الأتعاب المتفق عليها' : 'שכר טרחה מוסכם') +
+      (lang === 'ar' ? 'الأتعاب المتفق عليها' : lang === 'en' ? 'Agreed fee' : 'שכר טרחה מוסכם') +
       ': ' +
       money(c.agreedFee || 0) +
       ' · ' +
-      (lang === 'ar' ? 'المدفوع' : 'שולם') +
+      (lang === 'ar' ? 'المدفوع' : lang === 'en' ? 'Paid' : 'שולם') +
       ': ' +
       money(paidTotal) +
       ' · ' +
-      (lang === 'ar' ? 'الرصيد' : 'יתרה') +
+      (lang === 'ar' ? 'الرصيد' : lang === 'en' ? 'Balance' : 'יתרה') +
       ': ' +
       money(debt),
   );
   lines.push(
     '📄 ' +
-      (lang === 'ar' ? 'عدد المستندات المحفوظة' : 'מספר מסמכים שמורים') +
+      (lang === 'ar' ? 'عدد المستندات المحفوظة' : lang === 'en' ? 'Number of saved documents' : 'מספר מסמכים שמורים') +
       ': ' +
       String(docCount),
   );
@@ -632,7 +679,9 @@ export function caseStatusSummary(
       '',
       lang === 'ar'
         ? 'لتنزيل المستند: انقر مرتين على اسم الملف الأزرق.'
-        : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.',
+        : lang === 'en'
+          ? 'To download the document: double-click the blue file name.'
+          : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.',
     );
   }
   return lines.join('\n');
@@ -660,9 +709,9 @@ export function portalBotAnswer(
   const clientCases = portalClientCases(clientId, cases);
   if (!clientCases.length) return portalBotText('noCases', lang);
   const q = String(question || '').toLowerCase();
-  const asksHearing = /דיון|جلس|موعد|תאריך|מועד|event|אירוע|حدث/.test(q);
+  const asksHearing = /דיון|جلس|موعد|תאריך|מועד|event|אירוע|حدث|hearing/.test(q);
   const asksFee =
-    /שכר|כסף|תשלום|תשלומים|שולם|שולמו|חוב|יתרה|יתרת|أتعاب|اتعاب|مال|دفع|دفعة|دفعات|مدفوعات|دَيْن|دين|رصيد|المتبقي|باقي/.test(q);
+    /שכר|כסף|תשלום|תשלומים|שולם|שולמו|חוב|יתרה|יתרת|أتعاب|اتعاب|مال|دفع|دفعة|دفعات|مدفوعات|دَيْن|دين|رصيد|المتبقي|باقي|\bfees?\b|payment|balance/.test(q);
   const asksDocument = isDocumentQuestion(q);
   const asksNotes = /הער|ملاحظ|note|משימה|مهمة|שיחה|مكالمة/.test(q);
   const asksStatus = /סטטוס|מצב|حالة|status|פעיל|نشط|סגור|مغلق/.test(q);
@@ -674,10 +723,12 @@ export function portalBotAnswer(
     if (!upcoming.length) {
       return lang === 'ar'
         ? 'لا توجد جلسات أو أحداث قريبة مسجلة لهذا الموكل.'
-        : 'אין דיונים או אירועים קרובים הרשומים ללקוח זה.';
+        : lang === 'en'
+          ? 'No upcoming hearings or events are registered for this client.'
+          : 'אין דיונים או אירועים קרובים הרשומים ללקוח זה.';
     }
     return (
-      (lang === 'ar' ? 'الأحداث القريبة:\n' : 'האירועים הקרובים:\n') +
+      (lang === 'ar' ? 'الأحداث القريبة:\n' : lang === 'en' ? 'Upcoming events:\n' : 'האירועים הקרובים:\n') +
       upcoming
         .map(({ event, date }) => {
           const c = cases.find((x) => String(x.id) === String(event.caseId));
@@ -714,7 +765,9 @@ export function portalBotAnswer(
     const header =
       lang === 'ar'
         ? `ملخص مالي للموكل:\nمجموع الأتعاب المتفق عليها: ${money(totalAgreed)}\nمجموع المدفوعات: ${money(totalPaid)}\nمجموع رصيد الدين: ${money(totalDebt)}\n\nتفصيل حسب القضية:\n`
-        : `סיכום כספי ללקוח:\nסך שכר טרחה מוסכם: ${money(totalAgreed)}\nסך תשלומים שבוצעו: ${money(totalPaid)}\nסך יתרת החוב: ${money(totalDebt)}\n\nפירוט לפי תיק:\n`;
+        : lang === 'en'
+          ? `Financial summary for the client:\nTotal agreed fees: ${money(totalAgreed)}\nTotal payments made: ${money(totalPaid)}\nTotal balance due: ${money(totalDebt)}\n\nBreakdown by case:\n`
+          : `סיכום כספי ללקוח:\nסך שכר טרחה מוסכם: ${money(totalAgreed)}\nסך תשלומים שבוצעו: ${money(totalPaid)}\nסך יתרת החוב: ${money(totalDebt)}\n\nפירוט לפי תיק:\n`;
     return header + clientCases.map((c) => portalCaseFeeSummary(c, finances, lang)).join('\n');
   }
   if (asksDocument) {
@@ -729,55 +782,55 @@ export function portalBotAnswer(
     // "כתב-התביעה" / "תביעה" all hit the same entry.
     const DOC_TYPE_SYNONYMS: Array<{
       keys: string[];
-      label: { he: string; ar: string };
+      label: { he: string; ar: string; en: string };
     }> = [
       {
         keys: ['כתב תביעה', 'כתב התביעה', 'תביעה', 'לאיחת תביעה', 'لائحة الدعوى', 'لائحة دعوى', 'دعوى', 'الدعوى'],
-        label: { he: 'כתב תביעה', ar: 'لائحة الدعوى' },
+        label: { he: 'כתב תביעה', ar: 'لائحة الدعوى', en: 'Statement of claim' },
       },
       {
         keys: ['כתב הגנה', 'כתב ההגנה', 'הגנה', 'לאיחת הגנה', 'لائحة الدفاع', 'الدفاع', 'دفاع'],
-        label: { he: 'כתב הגנה', ar: 'لائحة الدفاع' },
+        label: { he: 'כתב הגנה', ar: 'لائحة الدفاع', en: 'Statement of defence' },
       },
       {
         keys: ['פסק דין', 'פסק-דין', 'פסק', 'حكم', 'الحكم'],
-        label: { he: 'פסק דין', ar: 'الحكم' },
+        label: { he: 'פסק דין', ar: 'الحكم', en: 'Judgment' },
       },
       {
         keys: ['חוזה', 'הסכם', 'عقد', 'اتفاقية', 'الاتفاق', 'الاتفاقية'],
-        label: { he: 'חוזה / הסכם', ar: 'عقد / اتفاقية' },
+        label: { he: 'חוזה / הסכם', ar: 'عقد / اتفاقية', en: 'Contract / Agreement' },
       },
       {
         keys: ['חשבונית', 'קבלה', 'فاتورة', 'إيصال', 'الإيصال', 'الفاتورة'],
-        label: { he: 'חשבונית', ar: 'فاتورة' },
+        label: { he: 'חשבונית', ar: 'فاتورة', en: 'Invoice' },
       },
       {
         keys: ['תצהיר', 'إفادة', 'تصريح', 'الإفادة'],
-        label: { he: 'תצהיר', ar: 'إفادة' },
+        label: { he: 'תצהיר', ar: 'إفادة', en: 'Affidavit' },
       },
       {
         keys: ['בקשה', 'בקשת', 'طلب', 'الطلب'],
-        label: { he: 'בקשה', ar: 'طلب' },
+        label: { he: 'בקשה', ar: 'طلب', en: 'Motion' },
       },
       {
         keys: ['צו', 'أمر', 'الأمر'],
-        label: { he: 'צו', ar: 'أمر' },
+        label: { he: 'צו', ar: 'أمر', en: 'Order' },
       },
       {
         keys: ['ערעור', 'استئناف', 'الاستئناف'],
-        label: { he: 'ערעור', ar: 'استئناف' },
+        label: { he: 'ערעור', ar: 'استئناف', en: 'Appeal' },
       },
       {
         keys: ['פרוטוקול', 'محضر', 'المحضر'],
-        label: { he: 'פרוטוקול', ar: 'محضر' },
+        label: { he: 'פרוטוקול', ar: 'محضر', en: 'Protocol' },
       },
       {
         keys: ['ייפוי כוח', 'ייפוי-כוח', 'יפוי כוח', 'وكالة', 'الوكالة', 'توكيل'],
-        label: { he: 'ייפוי כוח', ar: 'وكالة' },
+        label: { he: 'ייפוי כוח', ar: 'وكالة', en: 'Power of attorney' },
       },
       {
         keys: ['תעודה', 'אישור', 'شهادة', 'الشهادة'],
-        label: { he: 'תעודה / אישור', ar: 'شهادة' },
+        label: { he: 'תעודה / אישור', ar: 'شهادة', en: 'Certificate / Confirmation' },
       },
     ];
 
@@ -820,7 +873,9 @@ export function portalBotAnswer(
         // We understood the request but the file isn't in the system.
         return lang === 'ar'
           ? `لم أعثر على مستند من نوع "${matchedSynSet.label.ar}" في ملفك. للحصول على هذا المستند يرجى التواصل مع المكتب.`
-          : `לא נמצא מסמך מסוג "${matchedSynSet.label.he}" בתיק שלך. להשגת המסמך נא לפנות למשרד.`;
+          : lang === 'en'
+            ? `No document of type "${matchedSynSet.label.en}" was found in your case. To get the document, please contact the office.`
+            : `לא נמצא מסמך מסוג "${matchedSynSet.label.he}" בתיק שלך. להשגת המסמך נא לפנות למשרד.`;
       }
       const lines = matched.map(({ doc, case: c }) => {
         const title = lang === 'ar'
@@ -839,28 +894,32 @@ export function portalBotAnswer(
           ' (' +
           (c.caseNumber || '-') +
           ')\n  ' +
-          (lang === 'ar' ? 'عنوان المستند: ' : 'כותרת המסמך: ') +
+          (lang === 'ar' ? 'عنوان المستند: ' : lang === 'en' ? 'Document title: ' : 'כותרת המסמך: ') +
           title +
           '\n  ' +
-          (lang === 'ar' ? 'اسم الملف: ' : 'שם הקובץ: ') +
+          (lang === 'ar' ? 'اسم الملف: ' : lang === 'en' ? 'File name: ' : 'שם הקובץ: ') +
           '[[DOC:' +
           String(doc.id) +
           '|' +
           fileName +
           ']]' +
           '\n  ' +
-          (lang === 'ar' ? 'تاريخ الإضافة: ' : 'תאריך הוספה: ') +
+          (lang === 'ar' ? 'تاريخ الإضافة: ' : lang === 'en' ? 'Date added: ' : 'תאריך הוספה: ') +
           date
         );
       });
       const header = lang === 'ar'
         ? `وجدت ${matched.length} مستند${matched.length > 1 ? 'ات' : ''} من نوع "${matchedSynSet.label.ar}":\n`
-        : `נמצאו ${matched.length} מסמכ${matched.length > 1 ? 'ים' : ''} מסוג "${matchedSynSet.label.he}":\n`;
+        : lang === 'en'
+          ? `Found ${matched.length} document${matched.length > 1 ? 's' : ''} of type "${matchedSynSet.label.en}":\n`
+          : `נמצאו ${matched.length} מסמכ${matched.length > 1 ? 'ים' : ''} מסוג "${matchedSynSet.label.he}":\n`;
       const tail =
         '\n\n' +
         (lang === 'ar'
           ? 'لتنزيل المستند: انقر مرتين على اسم الملف الأزرق.'
-          : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.');
+          : lang === 'en'
+            ? 'To download the document: double-click the blue file name.'
+            : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.');
       return header + lines.join('\n') + tail;
     }
 
@@ -878,7 +937,9 @@ export function portalBotAnswer(
           ') — ' +
           (lang === 'ar'
             ? 'لا يوجد مستند محفوظ في هذه القضية.'
-            : 'אין מסמך שמור בתיק זה.')
+            : lang === 'en'
+              ? 'No document is saved in this case.'
+              : 'אין מסמך שמור בתיק זה.')
         );
       }
       const item = info.item as DocumentRecord & { titleAr?: string; uploadedAt?: string };
@@ -918,13 +979,13 @@ export function portalBotAnswer(
         ' (' +
         (c.caseNumber || '-') +
         ')\n  ' +
-        (lang === 'ar' ? 'عنوان المستند: ' : 'כותרת המסמך: ') +
+        (lang === 'ar' ? 'عنوان المستند: ' : lang === 'en' ? 'Document title: ' : 'כותרת המסמך: ') +
         title +
         '\n  ' +
-        (lang === 'ar' ? 'اسم الملف: ' : 'שם הקובץ: ') +
+        (lang === 'ar' ? 'اسم الملف: ' : lang === 'en' ? 'File name: ' : 'שם הקובץ: ') +
         fileNamePart +
         '\n  ' +
-        (lang === 'ar' ? 'تاريخ الإضافة: ' : 'תאריך הוספה: ') +
+        (lang === 'ar' ? 'تاريخ الإضافة: ' : lang === 'en' ? 'Date added: ' : 'תאריך הוספה: ') +
         date
       );
     });
@@ -934,10 +995,12 @@ export function portalBotAnswer(
       ? '\n\n' +
         (lang === 'ar'
           ? 'لتنزيل المستند: انقر مرتين على اسم الملف الأزرق.'
-          : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.')
+          : lang === 'en'
+            ? 'To download the document: double-click the blue file name.'
+            : 'להורדת המסמך: לחץ פעמיים על שם הקובץ הכחול.')
       : '';
     return (
-      (lang === 'ar' ? 'آخر مستند في كل قضية:\n' : 'המסמך האחרון בכל תיק:\n') +
+      (lang === 'ar' ? 'آخر مستند في كل قضية:\n' : lang === 'en' ? 'Latest document in each case:\n' : 'המסמך האחרון בכל תיק:\n') +
       lines.join('\n') +
       downloadHint
     );
@@ -947,10 +1010,12 @@ export function portalBotAnswer(
     if (!items.length) {
       return lang === 'ar'
         ? 'لا توجد ملاحظات أو عناصر جدول زمني مسجلة.'
-        : 'אין הערות או פריטי ציר זמן רשומים.';
+        : lang === 'en'
+          ? 'No notes or timeline items are registered.'
+          : 'אין הערות או פריטי ציר זמן רשומים.';
     }
     return (
-      (lang === 'ar' ? 'آخر عناصر الملف:\n' : 'פריטי התיק האחרונים:\n') +
+      (lang === 'ar' ? 'آخر عناصر الملف:\n' : lang === 'en' ? 'Latest items in the case:\n' : 'פריטי התיק האחרונים:\n') +
       items
         .map((x) => {
           const c = cases.find((y) => String(y.id) === String(x.caseId));
@@ -992,12 +1057,16 @@ export function portalBotAnswer(
     const header =
       lang === 'ar'
         ? `لديك ${clientCases.length} قضايا. اختر القضية لعرض ملخصها:`
-        : `יש לך ${clientCases.length} תיקים. בחר את התיק כדי להציג את הסיכום שלו:`;
+        : lang === 'en'
+          ? `You have ${clientCases.length} cases. Choose a case to show its summary:`
+          : `יש לך ${clientCases.length} תיקים. בחר את התיק כדי להציג את הסיכום שלו:`;
     const tail =
       '\n\n' +
       (lang === 'ar'
         ? 'انقر على اسم القضية الأزرق لعرض تفاصيلها.'
-        : 'לחץ על שם התיק הכחול כדי להציג את פרטיו.');
+        : lang === 'en'
+          ? 'Click the blue case name to show its details.'
+          : 'לחץ על שם התיק הכחול כדי להציג את פרטיו.');
     const lines = clientCases.map((c) => {
       const display = (caseName(c, lang) || '-') + ' (' + (c.caseNumber || '-') + ')';
       return '• [[CASE:' + String(c.id) + '|' + display + ']]';
@@ -1005,7 +1074,7 @@ export function portalBotAnswer(
     return header + '\n' + lines.join('\n') + tail;
   }
   return (
-    (lang === 'ar' ? 'ملخص ملفات الموكل:\n' : 'סיכום תיקי הלקוח:\n') +
+    (lang === 'ar' ? 'ملخص ملفات الموكل:\n' : lang === 'en' ? "Summary of the client's cases:\n" : 'סיכום תיקי הלקוח:\n') +
     clientCases.map((c) => portalCaseLine(c, lang, t)).join('\n') +
     '\n\n' +
     portalBotText('unknown', lang)

@@ -104,8 +104,10 @@ export function clientCaseCounts(
 
 /** Why a WhatsApp message was not sent: WhatsApp delivers a free-form message
  *  only within 24 hours of the client's own last message to the office number. */
-export function whatsappWindowClosedText(lang: 'he' | 'ar'): string {
+export function whatsappWindowClosedText(lang: Lang): string {
   return lang === 'ar'
     ? 'لم تُرسل الرسالة: الموكل لم يكتب إلى رقم واتساب المكتب خلال آخر 24 ساعة، وواتساب لا يوصل الرسالة في هذه الحالة. اطلب من الموكل إرسال أي رسالة إلى رقم المكتب، ثم أعد الإرسال.'
-    : 'ההודעה לא נשלחה: הלקוח/ה לא כתב/ה למספר הוואטסאפ של המשרד ב-24 השעות האחרונות, ו-WhatsApp אינו מוסר הודעה במצב כזה. בקש/י מהלקוח/ה לשלוח הודעה כלשהי למספר המשרד, ואז שלח/י שוב.';
+    : lang === 'en'
+      ? 'The message was not sent: the client has not written to the office WhatsApp number in the last 24 hours, and WhatsApp does not deliver a message in that case. Ask the client to send any message to the office number, then send again.'
+      : 'ההודעה לא נשלחה: הלקוח/ה לא כתב/ה למספר הוואטסאפ של המשרד ב-24 השעות האחרונות, ו-WhatsApp אינו מוסר הודעה במצב כזה. בקש/י מהלקוח/ה לשלוח הודעה כלשהי למספר המשרד, ואז שלח/י שוב.';
 }

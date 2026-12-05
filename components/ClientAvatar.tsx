@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { Client } from '@/types';
 import { clientDisplayName } from '@/lib/clients';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useAppState } from '@/hooks/useAppState';
 import { uploadClientPhotoToStorage } from '@/lib/cloudflare';
 
@@ -32,7 +33,7 @@ export function ClientAvatar({ client, editable = false }: ClientAvatarProps) {
   const display = clientDisplayName(client, lang);
   // Placeholder text shown when there is no photo yet. Replaces the
   // legacy initials per user request.
-  const placeholderText = lang === 'ar' ? 'صورة' : 'תמונה';
+  const placeholderText = pick(lang, 'תמונה', 'صورة', 'Photo');
 
   const onPick = () => {
     if (!editable || uploading) return;

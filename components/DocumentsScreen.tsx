@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useMobileGuard } from '@/hooks/useMobileGuard';
 import { caseName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
@@ -63,25 +64,17 @@ export function DocumentsScreen() {
   }, [sorted, query, state.casesArr, state.clients, lang]);
 
   const placeholder =
-    lang === 'ar'
-      ? 'بحث بحسب اسم المستند، الموكل، رقم القضية أو المسار'
-      : 'חיפוש לפי שם מסמך, לקוח, מספר תיק או נתיב';
+    pick(lang, 'חיפוש לפי שם מסמך, לקוח, מספר תיק או נתיב', 'بحث بحسب اسم المستند، الموكل، رقم القضية أو المسار', 'Search by document name, client, case number or path');
   const hint =
-    lang === 'ar'
-      ? `يعرض ${filtered.length} من ${documents.length} مستندات.`
-      : `מוצגים ${filtered.length} מתוך ${documents.length} מסמכים.`;
-  const documentsTitle = lang === 'ar' ? 'المستندات' : 'מסמכים';
+    pick(lang, `מוצגים ${filtered.length} מתוך ${documents.length} מסמכים.`, `يعرض ${filtered.length} من ${documents.length} مستندات.`, `Showing ${filtered.length} of ${documents.length} documents.`);
+  const documentsTitle = pick(lang, 'מסמכים', 'المستندات', 'Documents');
   const emptyText =
-    lang === 'ar'
-      ? 'لا توجد مستندات مطابقة للبحث'
-      : 'לא נמצאו מסמכים התואמים לחיפוש';
+    pick(lang, 'לא נמצאו מסמכים התואמים לחיפוש', 'لا توجد مستندات مطابقة للبحث', 'No documents match the search');
 
   const openDoc = async (doc: DocumentRecord) => {
     if (!doc.relativePath) {
       window.alert(
-        lang === 'ar'
-          ? 'لم يتم حفظ ملف لهذا المستند.'
-          : 'לא נשמר קובץ עבור מסמך זה.',
+        pick(lang, 'לא נשמר קובץ עבור מסמך זה.', 'لم يتم حفظ ملف لهذا المستند.', 'No file was saved for this document.'),
       );
       return;
     }
@@ -98,9 +91,7 @@ export function DocumentsScreen() {
           const blob = await downloadDropboxFileBlob(rp);
           if (!blob) {
             window.alert(
-              lang === 'ar'
-                ? 'فشل تنزيل الملف من Dropbox'
-                : 'הורדת הקובץ מ-Dropbox נכשלה',
+              pick(lang, 'הורדת הקובץ מ-Dropbox נכשלה', 'فشل تنزيل الملف من Dropbox', 'Downloading the file from Dropbox failed'),
             );
             setDownloadingDocId(null);
             return;
@@ -109,9 +100,7 @@ export function DocumentsScreen() {
       } catch (error) {
         console.error('Download error:', error);
         window.alert(
-          lang === 'ar'
-            ? 'خطأ في تنزيل الملف'
-            : 'שגיאה בהורדת הקובץ',
+          pick(lang, 'שגיאה בהורדת הקובץ', 'خطأ في تنزيل الملف', 'Error downloading the file'),
         );
         setDownloadingDocId(null);
         return;
@@ -128,9 +117,7 @@ export function DocumentsScreen() {
   };
   const deleteDoc = async (docId: string) => {
     const ok = await confirmDelete(
-      lang === 'ar'
-        ? 'حذف المستند من قائمة القضية؟ سيتم حذف التسجيل من النظام فقط، ولن يتم حذف الملف المادي من القرص في هذه المرحلة.'
-        : 'למחוק את המסמך מרשימת התיק? בשלב זה יימחק הרישום מהמערכת בלבד, ולא יימחק הקובץ הפיזי מהדיסק.',
+      pick(lang, 'למחוק את המסמך מרשימת התיק? בשלב זה יימחק הרישום מהמערכת בלבד, ולא יימחק הקובץ הפיזי מהדיסק.', 'حذف المستند من قائمة القضية؟ سيتم حذف التسجيل من النظام فقط، ولن يتم حذف الملف المادي من القرص في هذه المرحلة.', 'Delete the document from the case list? At this stage only the record is deleted from the system; the physical file is not deleted from the disk.'),
     );
     if (!ok) return;
     dispatch({
@@ -172,13 +159,10 @@ export function DocumentsScreen() {
   // "Modern Design" reuses this layout in a light shell (.kx-modern).
   if (officeMarkup(state.homeStyle)) {
     const modern = state.homeStyle !== 'classic';
-    const ar = lang === 'ar';
     const L = {
-      h: ar ? 'المستندات' : 'מסמכים',
-      sub: ar ? 'إدارة ومتابعة جميع مستندات المكتب' : 'ניהול ומעקב אחר כל מסמכי המשרד',
-      ph: ar
-        ? 'بحث في المستندات... (اسم المستند، الملف، الموكل، أو أي عبارة)'
-        : 'חיפוש במסמכים... (שם המסמך, התיק, הלקוח או כל ביטוי)',
+      h: pick(lang, 'מסמכים', 'المستندات', 'Documents'),
+      sub: pick(lang, 'ניהול ומעקב אחר כל מסמכי המשרד', 'إدارة ومتابعة جميع مستندات المكتب', 'Manage and track all the office\'s documents'),
+      ph: pick(lang, 'חיפוש במסמכים... (שם המסמך, התיק, הלקוח או כל ביטוי)', 'بحث في المستندات... (اسم المستند، الملف، الموكل، أو أي عبارة)', 'Search documents... (document name, case, client or any phrase)'),
     };
     return (
       <section className={'kx-root kx-docs' + (modern ? ' kx-modern' : '')}>
@@ -219,11 +203,11 @@ export function DocumentsScreen() {
             return isNaN(v) ? -1 : v;
           };
           const figs = [
-            { k: 'total', fa: 'fa-layer-group', label: ar ? 'إجمالي المستندات' : 'סה"כ מסמכים', v: documents.length },
-            { k: 'closed', fa: 'fa-calendar-days', label: ar ? 'هذا الشهر' : 'החודש', v: documents.filter((d) => t(d) >= month0).length },
-            { k: 'open', fa: 'fa-calendar-week', label: ar ? 'هذا الأسبوع' : 'השבוע', v: documents.filter((d) => t(d) >= week0).length },
-            { k: 'on', fa: 'fa-calendar-day', label: ar ? 'اليوم' : 'היום', v: documents.filter((d) => t(d) >= day0).length },
-            { k: 'off', fa: 'fa-link-slash', label: ar ? 'بدون ملف' : 'ללא תיק', v: documents.filter((d) => !d.caseId).length },
+            { k: 'total', fa: 'fa-layer-group', label: pick(lang, 'סה"כ מסמכים', 'إجمالي المستندات', 'Total documents'), v: documents.length },
+            { k: 'closed', fa: 'fa-calendar-days', label: pick(lang, 'החודש', 'هذا الشهر', 'This month'), v: documents.filter((d) => t(d) >= month0).length },
+            { k: 'open', fa: 'fa-calendar-week', label: pick(lang, 'השבוע', 'هذا الأسبوع', 'This week'), v: documents.filter((d) => t(d) >= week0).length },
+            { k: 'on', fa: 'fa-calendar-day', label: pick(lang, 'היום', 'اليوم', 'Today'), v: documents.filter((d) => t(d) >= day0).length },
+            { k: 'off', fa: 'fa-link-slash', label: pick(lang, 'ללא תיק', 'بدون ملف', 'No case'), v: documents.filter((d) => !d.caseId).length },
           ];
           return (
             <div className="kx-stats">
@@ -322,7 +306,6 @@ function ClassicDocuments({
 }) {
   const { state } = useAppState();
   const { t, lang } = useT();
-  const ar = lang === 'ar';
   // Two quick clicks/taps on a line open the preview (as in DocumentsTable).
   const lastTapRef = useRef<{ id: string; time: number }>({ id: '', time: 0 });
   const activate = (doc: DocumentRecord, target: EventTarget | null) => {
@@ -337,15 +320,15 @@ function ClassicDocuments({
     }
   };
   const H = {
-    doc: ar ? 'المستند' : 'מסמך',
-    file: ar ? 'الملف/القضية' : 'תיק/תביעה',
-    date: ar ? 'تاريخ' : 'תאריך',
-    time: ar ? 'وقت' : 'שעה',
-    ops: ar ? 'العمليات' : 'פעולות',
-    view: ar ? 'عرض' : 'הצג',
-    caseBtn: ar ? 'القضية' : 'תיק',
-    del: ar ? 'حذف' : 'מחק',
-    loading: ar ? 'جاري التحميل...' : 'מורידה...',
+    doc: pick(lang, 'מסמך', 'المستند', 'Document'),
+    file: pick(lang, 'תיק/תביעה', 'الملف/القضية', 'Case/claim'),
+    date: pick(lang, 'תאריך', 'تاريخ', 'Date'),
+    time: pick(lang, 'שעה', 'وقت', 'Time'),
+    ops: pick(lang, 'פעולות', 'العمليات', 'Actions'),
+    view: pick(lang, 'הצג', 'عرض', 'View'),
+    caseBtn: pick(lang, 'תיק', 'القضية', 'Case'),
+    del: pick(lang, 'מחק', 'حذف', 'Delete'),
+    loading: pick(lang, 'מורידה...', 'جاري التحميل...', 'Downloading...'),
   };
   return (
     <>
@@ -378,7 +361,7 @@ function ClassicDocuments({
               key={doc.id}
               className="kx-line"
               data-doc-id={doc.id}
-              title={(ar ? 'انقر مرتين للمعاينة' : 'לחיצה כפולה לתצוגה מקדימה') + (doc.relativePath ? '\n' + doc.relativePath : '')}
+              title={(pick(lang, 'לחיצה כפולה לתצוגה מקדימה', 'انقر مرتين للمعاينة', 'Double-click to preview')) + (doc.relativePath ? '\n' + doc.relativePath : '')}
               onClick={(e) => activate(doc, e.target)}
             >
               <span className="kx-c kx-c-doc">
@@ -467,11 +450,11 @@ function DocumentsTable({
     <table className="table">
       <thead>
         <tr>
-          <th>{lang === 'ar' ? 'المستند' : 'מסמך'}</th>
+          <th>{pick(lang, 'מסמך', 'المستند', 'Document')}</th>
           <th>{t('caseType')}</th>
           <th>{t('clientName')}</th>
-          <th>{lang === 'ar' ? 'تاريخ' : 'תאריך'}</th>
-          <th>{lang === 'ar' ? 'إجراءات' : 'פעולות'}</th>
+          <th>{pick(lang, 'תאריך', 'تاريخ', 'Date')}</th>
+          <th>{pick(lang, 'פעולות', 'إجراءات', 'Actions')}</th>
         </tr>
       </thead>
       <tbody>
@@ -497,7 +480,7 @@ function DocumentsTable({
               key={doc.id}
               className="document-screen-row"
               data-doc-id={doc.id}
-              title={lang === 'ar' ? 'انقر مرتين للمعاينة' : 'לחיצה כפולה לתצוגה מקדימה'}
+              title={pick(lang, 'לחיצה כפולה לתצוגה מקדימה', 'انقر مرتين للمعاينة', 'Double-click to preview')}
               onClick={(e) => handleRowActivate(doc, e.target)}
             >
               <td>
@@ -516,7 +499,7 @@ function DocumentsTable({
                     {fileName}
                     {downloadingDocId === doc.id && (
                       <span style={{ marginLeft: '8px', fontSize: '0.9em' }}>
-                        ⏳ {lang === 'ar' ? 'جاري التحميل...' : 'מורידה...'}
+                        ⏳ {pick(lang, 'מורידה...', 'جاري التحميل...', 'Downloading...')}
                       </span>
                     )}
                   </div>
@@ -538,22 +521,22 @@ function DocumentsTable({
                           type="button"
                           className="document-mini-action case"
                           data-open-doc-case={doc.caseId}
-                          aria-label={lang === 'ar' ? 'القضية' : 'תיק'}
+                          aria-label={pick(lang, 'תיק', 'القضية', 'Case')}
                           onClick={() => onOpenCase(doc.caseId!)}
                         >
                           <i className="fas fa-folder" />
-                          {lang === 'ar' ? 'ملف' : 'תיק'}
+                          {pick(lang, 'תיק', 'ملف', 'Case')}
                         </button>
                       )}
                       <button
                         type="button"
                         className="document-mini-action delete"
                         data-delete-doc={doc.id}
-                        aria-label={lang === 'ar' ? 'حذف' : 'מחק'}
+                        aria-label={pick(lang, 'מחק', 'حذف', 'Delete')}
                         onClick={() => onDelete(doc.id)}
                       >
                         <i className="fas fa-trash" />
-                        {lang === 'ar' ? 'حذف' : 'מחק'}
+                        {pick(lang, 'מחק', 'حذف', 'Delete')}
                       </button>
                     </div>
                   </div>
@@ -575,7 +558,7 @@ function DocumentsTable({
                     onClick={() => onOpen(doc)}
                   >
                     <i className="fas fa-folder-open" />
-                    {lang === 'ar' ? 'فتح' : 'פתח'}
+                    {pick(lang, 'פתח', 'فتح', 'Open')}
                   </button>
                   {doc.caseId && (
                     <button
@@ -585,7 +568,7 @@ function DocumentsTable({
                       onClick={() => onOpenCase(doc.caseId!)}
                     >
                       <i className="fas fa-folder" />
-                      {lang === 'ar' ? 'القضية' : 'תיק'}
+                      {pick(lang, 'תיק', 'القضية', 'Case')}
                     </button>
                   )}
                   <button
@@ -595,7 +578,7 @@ function DocumentsTable({
                     onClick={() => onDelete(doc.id)}
                   >
                     <i className="fas fa-trash" />
-                    {lang === 'ar' ? 'حذف' : 'מחק'}
+                    {pick(lang, 'מחק', 'حذف', 'Delete')}
                   </button>
                 </div>
               </td>

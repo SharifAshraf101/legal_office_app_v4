@@ -4,6 +4,7 @@ import { officeMarkup } from '@/lib/contentClass';
 import { useMemo, useState } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { caseName, clientName, money } from '@/lib/cases';
 import { financeCaseBalance, financePaidItemsForCase, financeSearchText } from '@/lib/finance';
 import { MainScreenBackButton } from './MainScreenBackButton';
@@ -21,15 +22,11 @@ export function FinanceScreen() {
   const [query, setQuery] = useState('');
 
   const placeholder =
-    lang === 'ar'
-      ? 'بحث بحسب اسم الموكل، رقم الهوية أو الهاتف'
-      : 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון';
+    pick(lang, 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון', 'بحث بحسب اسم الموكل، رقم الهوية أو الهاتف', 'Search by client name, ID number or phone number');
   const hint =
-    lang === 'ar'
-      ? 'يمكن البحث حسب تفاصيل الموكل غير الظاهرة في الجدول.'
-      : 'ניתן לחפש לפי פרטי הלקוח גם אם אינם מוצגים בטבלה.';
-  const searchLabel = lang === 'ar' ? 'بحث في الأتعاب' : 'חיפוש בשכר טרחה';
-  const noPay = lang === 'ar' ? 'لا يوجد' : 'אין';
+    pick(lang, 'ניתן לחפש לפי פרטי הלקוח גם אם אינם מוצגים בטבלה.', 'يمكن البحث حسب تفاصيل الموكل غير الظاهرة في الجدول.', 'You can search by the client\'s details even if they are not shown in the table.');
+  const searchLabel = pick(lang, 'חיפוש בשכר טרחה', 'بحث في الأتعاب', 'Search fees');
+  const noPay = pick(lang, 'אין', 'لا يوجد', 'None');
   // Displayed value for a zero balance ("₪0"). A fully-paid case has no debt,
   // so its balance is shown in neutral black instead of the red used for
   // outstanding fees — matched on the rendered string so float residue that
@@ -75,6 +72,23 @@ export function FinanceScreen() {
         <span>تاريخ وموعد آخر دفعة</span>
         <span>الدين المتبقي للأتعاب</span>
       </div>
+    ) : lang === 'en' ? (
+      <div
+        className="finance-info-box"
+        style={{
+          display: 'flex',
+          gap: 18,
+          margin: '18px 0 8px 0',
+          textAlign: 'center',
+          fontWeight: 900,
+          fontSize: 15,
+        }}
+      >
+        <span aria-hidden="true" className="finance-info-box-spacer" />
+        <span>Agreed fee</span>
+        <span>Last payment and its date</span>
+        <span>Fee balance</span>
+      </div>
     ) : (
       <div
         className="finance-info-box"
@@ -102,7 +116,6 @@ export function FinanceScreen() {
   // remaining); the row itself opens the fee detail, as before.
   if (officeMarkup(state.homeStyle)) {
     const modern = state.homeStyle !== 'classic';
-    const ar = lang === 'ar';
     const paidOf = (caseId: string) =>
       financePaidItemsForCase(caseId, state.finances).reduce((s, f) => s + Number(f.amount || 0), 0);
     let totalFee = 0;
@@ -114,33 +127,27 @@ export function FinanceScreen() {
       totalRest += financeCaseBalance(c, state.finances);
     }
     const H = {
-      h: modern ? (ar ? 'الأتعاب والمدفوعات' : 'שכר טרחה ותשלומים') : ar ? 'الأتعاب' : 'שכר טרחה',
+      h: modern ? (pick(lang, 'שכר טרחה ותשלומים', 'الأتعاب والمدفوعات', 'Fees and payments')) : pick(lang, 'שכר טרחה', 'الأتعاب', 'Fees'),
       sub: modern
-        ? ar
-          ? 'إدارة أتعاب القضايا والمدفوعات المستحقة والمسددة'
-          : 'ניהול שכר הטרחה של התיקים והתשלומים שהתקבלו'
-        : ar
-          ? 'إدارة أتعاب الملفات والموكلين'
-          : 'ניהול שכר הטרחה של התיקים והלקוחות',
-      count: ar ? 'عدد الملفات' : 'מספר תיקים',
-      restCol: ar ? 'المتبقي' : 'יתרה',
-      ph: ar
-        ? 'بحث في الأتعاب (اسم الموكل، رقم الهوية أو الهاتف)...'
-        : 'חיפוש בשכר טרחה (שם לקוח, תעודת זהות או טלפון)...',
-      fee: ar ? 'إجمالي الأتعاب' : 'סה"כ שכר טרחה',
-      paid: ar ? 'إجمالي المدفوع' : 'סה"כ שולם',
-      rest: ar ? 'إجمالي المتبقي' : 'סה"כ יתרה',
-      service: modern ? (ar ? 'القضية' : 'תיק') : ar ? 'البيان / الخدمة' : 'תיק / שירות',
-      due: modern ? (ar ? 'أتعاب متفق عليها' : 'שכר טרחה מוסכם') : ar ? 'المبلغ المستحق' : 'סכום מוסכם',
-      paidCol: modern ? (ar ? 'المدفوع حتى الآن' : 'שולם עד כה') : ar ? 'المبلغ المدفوع' : 'סכום ששולם',
-      date: modern ? (ar ? 'تاريخ آخر دفعة' : 'תאריך תשלום אחרון') : ar ? 'تاريخ السداد' : 'תאריך תשלום',
-      num: ar ? 'رقم الملف' : 'מספר תיק',
-      ops: ar ? 'الإجراءات' : 'פעולות',
-      open: ar ? 'تعديل' : 'עריכה',
-      sPaid: ar ? 'مدفوع' : 'שולם',
-      sPart: ar ? 'جزئي' : 'חלקי',
-      sNone: ar ? 'غير مدفوع' : 'לא שולם',
-      empty: ar ? 'لا توجد ملفات مطابقة للبحث' : 'אין תיקים התואמים לחיפוש',
+        ? pick(lang, 'ניהול שכר הטרחה של התיקים והתשלומים שהתקבלו', 'إدارة أتعاب القضايا والمدفوعات المستحقة والمسددة', 'Manage the case fees and the payments received')
+        : pick(lang, 'ניהול שכר הטרחה של התיקים והלקוחות', 'إدارة أتعاب الملفات والموكلين', 'Manage the fees of cases and clients'),
+      count: pick(lang, 'מספר תיקים', 'عدد الملفات', 'Number of cases'),
+      restCol: pick(lang, 'יתרה', 'المتبقي', 'Balance'),
+      ph: pick(lang, 'חיפוש בשכר טרחה (שם לקוח, תעודת זהות או טלפון)...', 'بحث في الأتعاب (اسم الموكل، رقم الهوية أو الهاتف)...', 'Search fees (client name, ID number or phone)...'),
+      fee: pick(lang, 'סה"כ שכר טרחה', 'إجمالي الأتعاب', 'Total fees'),
+      paid: pick(lang, 'סה"כ שולם', 'إجمالي المدفوع', 'Total paid'),
+      rest: pick(lang, 'סה"כ יתרה', 'إجمالي المتبقي', 'Total balance'),
+      service: modern ? (pick(lang, 'תיק', 'القضية', 'Case')) : pick(lang, 'תיק / שירות', 'البيان / الخدمة', 'Case / service'),
+      due: modern ? (pick(lang, 'שכר טרחה מוסכם', 'أتعاب متفق عليها', 'Agreed fee')) : pick(lang, 'סכום מוסכם', 'المبلغ المستحق', 'Agreed amount'),
+      paidCol: modern ? (pick(lang, 'שולם עד כה', 'المدفوع حتى الآن', 'Paid so far')) : pick(lang, 'סכום ששולם', 'المبلغ المدفوع', 'Amount paid'),
+      date: modern ? (pick(lang, 'תאריך תשלום אחרון', 'تاريخ آخر دفعة', 'Last payment date')) : pick(lang, 'תאריך תשלום', 'تاريخ السداد', 'Payment date'),
+      num: pick(lang, 'מספר תיק', 'رقم الملف', 'Case number'),
+      ops: pick(lang, 'פעולות', 'الإجراءات', 'Actions'),
+      open: pick(lang, 'עריכה', 'تعديل', 'Edit'),
+      sPaid: pick(lang, 'שולם', 'مدفوع', 'Paid'),
+      sPart: pick(lang, 'חלקי', 'جزئي', 'Partial'),
+      sNone: pick(lang, 'לא שולם', 'غير مدفوع', 'Unpaid'),
+      empty: pick(lang, 'אין תיקים התואמים לחיפוש', 'لا توجد ملفات مطابقة للبحث', 'No cases match the search'),
     };
     return (
       <section className={'kx-root kx-fees' + (modern ? ' kx-modern' : '')}>
@@ -302,9 +309,9 @@ export function FinanceScreen() {
                 <th>{t('caseType')}</th>
                 <th>{t('agreedFee')}</th>
                 <th>
-                  {lang === 'ar' ? 'آخر دفعة وتاريخها' : 'תשלום אחרון ותאריכו'}
+                  {pick(lang, 'תשלום אחרון ותאריכו', 'آخر دفعة وتاريخها', 'Last payment and its date')}
                 </th>
-                <th>{lang === 'ar' ? 'دين الأتعاب' : 'יתרת שכר הטרחה'}</th>
+                <th>{pick(lang, 'יתרת שכר הטרחה', 'دين الأتعاب', 'Fee balance')}</th>
               </tr>
             </thead>
             <tbody>

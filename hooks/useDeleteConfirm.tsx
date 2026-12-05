@@ -45,7 +45,9 @@ export function useDeleteConfirm(): (firstMessage: string) => Promise<boolean> {
       const secondMsg =
         lang === 'ar'
           ? 'هل أنت متأكد تماماً؟ لا يمكن التراجع عن هذا الإجراء.'
-          : 'האם את/ה בטוח/ה לחלוטין? פעולה זו אינה ניתנת לביטול.';
+          : lang === 'en'
+            ? 'Are you absolutely sure? This action cannot be undone.'
+            : 'האם את/ה בטוח/ה לחלוטין? פעולה זו אינה ניתנת לביטול.';
 
       return (async () => {
         const first = await showOnce(firstMessage);

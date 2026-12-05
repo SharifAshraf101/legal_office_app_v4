@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useModalStack } from '@/hooks/useModalStack';
 import { useT } from '@/hooks/useT';
+import { pick } from '@/lib/translations';
 import { useWorkAreaFill } from '@/hooks/useWorkAreaFill';
 import { caseName, clientName } from '@/lib/cases';
 import { clientDisplayName } from '@/lib/clients';
@@ -25,7 +26,7 @@ import { isOperatorOffice } from '@/lib/officeToken';
 import { uploadDocumentViaWorker } from '@/lib/cloudflare';
 import { saveDocumentToLegalOfficeFolder } from '@/lib/disk';
 import { isOfficeDevice } from '@/lib/device';
-import type { CalendarEvent, DocumentRecord, Task, TimelineItem } from '@/types';
+import type { CalendarEvent, DocumentRecord, Lang, Task, TimelineItem } from '@/types';
 
 /**
  * Port of showNewEventModal (source line 4492). The most flexible new-item
@@ -60,9 +61,22 @@ function eventTitleLabel(type: string, t: (k: string) => string): string {
 
 function eventTitlePlaceholder(
   type: string,
-  lang: 'he' | 'ar',
+  lang: Lang,
   t: (k: string) => string,
 ): string {
+  if (lang === 'en') {
+    return (
+      {
+        hearingMeeting: 'e.g. evidentiary hearing',
+        document: 'e.g. expert opinion or pleading',
+        meeting: 'e.g. preparation meeting with the client',
+        reminder: 'e.g. follow-up reminder for the client',
+        call: 'e.g. update call with the client',
+        task: 'e.g. preparing a motion to the court',
+        note: 'e.g. internal note for the case',
+      }[type] || t('titlePlaceholder')
+    );
+  }
   if (lang === 'ar') {
     return (
       {
@@ -251,7 +265,7 @@ export function NewEventModal({
             type: 'client',
             clientId: cl.id,
             name: clientDisplayName(cl, lang),
-            title: lang === 'ar' ? 'ملف موكل بدون قضية' : 'תיק לקוח ללא תיק משפטי',
+            title: pick(lang, 'תיק לקוח ללא תיק משפטי', 'ملف موكل بدون قضية', 'Client file without a legal case'),
             number: '',
           });
         }
@@ -287,12 +301,8 @@ export function NewEventModal({
     if (!trimmedTitle) {
       window.alert(
         noteOnly
-          ? lang === 'ar'
-            ? 'أدخل نص الملاحظة'
-            : 'יש להזין את תוכן ההערה'
-          : lang === 'ar'
-            ? 'أدخل العنوان'
-            : 'יש להזין כותרת',
+          ? pick(lang, 'יש להזין את תוכן ההערה', 'أدخل نص الملاحظة', 'Enter the note text')
+          : pick(lang, 'יש להזין כותרת', 'أدخل العنوان', 'Enter a title'),
       );
       return;
     }
@@ -306,16 +316,10 @@ export function NewEventModal({
       if (!dateTimeStr) {
         const msg =
           type === 'meeting'
-            ? lang === 'ar'
-              ? 'أدخل تاريخ الاجتماع'
-              : 'יש להזין תאריך פגישה'
+            ? pick(lang, 'יש להזין תאריך פגישה', 'أدخل تاريخ الاجتماع', 'Enter a meeting date')
             : type === 'reminder'
-              ? lang === 'ar'
-                ? 'أدخل تاريخ التذكير'
-                : 'יש להזין תאריך תזכורת'
-              : lang === 'ar'
-                ? 'أدخل تاريخ الجلسة/الاجتماع'
-                : 'יש להזין תאריך דיון';
+              ? pick(lang, 'יש להזין תאריך תזכורת', 'أدخل تاريخ التذكير', 'Enter a reminder date')
+              : pick(lang, 'יש להזין תאריך דיון', 'أدخل تاريخ الجلسة/الاجتماع', 'Enter a hearing date');
         window.alert(msg);
         return;
       }
@@ -324,24 +328,30 @@ export function NewEventModal({
       dueDateTimeStr = composeDateTime(taskDate, taskHour, taskMinute);
       if (!dueDateTimeStr) {
         window.alert(
-          lang === 'ar' ? 'أدخل موعد انتهاء المهمة' : 'יש להזין תאריך אחרון לסיום המשימה',
+          pick(lang, 'יש להזין תאריך אחרון לסיום המשימה', 'أدخل موعد انتهاء المهمة', 'Enter a due date for the task'),
         );
         return;
       }
     }
     if (type === 'document' && !caseId) {
       window.alert(
-        lang === 'ar'
-          ? 'يجب اختيار قضية لحفظ المستند في مجلدها'
-          : 'יש לבחור תיק כדי לשמור את המסמך בתיקייה שלו',
+        pick(
+          lang,
+          'יש לבחור תיק כדי לשמור את המסמך בתיקייה שלו',
+          'يجب اختيار قضية لحفظ المستند في مجلدها',
+          'Choose a case so the document is saved in its folder',
+        ),
       );
       return;
     }
     if (type === 'document' && !docFile) {
       window.alert(
-        lang === 'ar'
-          ? 'يجب اختيار ملف للرفع قبل الحفظ.'
-          : 'יש לבחור קובץ להעלאה לפני השמירה.',
+        pick(
+          lang,
+          'יש לבחור קובץ להעלאה לפני השמירה.',
+          'يجب اختيار ملف للرفع قبل الحفظ.',
+          'Choose a file to upload before saving.',
+        ),
       );
       return;
     }
@@ -353,7 +363,7 @@ export function NewEventModal({
     let desc = description.trim();
     if (type === 'task' && dueDateTimeStr) {
       const dueText =
-        (lang === 'ar' ? 'موعد الانتهاء: ' : 'מועד אחרון: ') +
+        pick(lang, 'מועד אחרון: ', 'موعد الانتهاء: ', 'Due: ') +
         formatDMYTime(new Date(dueIso));
       desc = desc ? `${desc} · ${dueText}` : dueText;
     }
@@ -448,9 +458,12 @@ export function NewEventModal({
               relativePath = saved.relativePath;
             } else {
               saveError =
-                lang === 'ar'
-                  ? 'تعذّر حفظ الملف في المجلد المحلي (أُلغي اختيار المجلد أو فشلت الكتابة). لم يتم حفظ المستند.'
-                  : 'שמירת הקובץ לתיקייה המקומית בוטלה או נכשלה. המסמך לא נשמר.';
+                pick(
+                lang,
+                'שמירת הקובץ לתיקייה המקומית בוטלה או נכשלה. המסמך לא נשמר.',
+                'تعذّر حفظ الملف في المجلد المحلي (أُلغي اختيار المجلد أو فشلت الكتابة). لم يتم حفظ المستند.',
+                'Saving the file to the local folder was cancelled or failed. The document was not saved.',
+              );
             }
           } else {
             // REMOTE device (phone / laptop): upload THROUGH the Worker so the
@@ -469,9 +482,12 @@ export function NewEventModal({
               relativePath = uploaded.relativePath;
             } else {
               saveError =
-                lang === 'ar'
-                  ? `فشل رفع الملف إلى Dropbox عبر الخادم. لم يتم حفظ المستند. السبب: ${uploaded.error}`
-                  : `העלאת הקובץ ל-Dropbox דרך השרת נכשלה. המסמך לא נשמר. סיבה: ${uploaded.error}`;
+                pick(
+                lang,
+                `העלאת הקובץ ל-Dropbox דרך השרת נכשלה. המסמך לא נשמר. סיבה: ${uploaded.error}`,
+                `فشل رفع الملف إلى Dropbox عبر الخادم. لم يتم حفظ المستند. السبب: ${uploaded.error}`,
+                `Uploading the file to Dropbox through the server failed. The document was not saved. Reason: ${uploaded.error}`,
+              );
             }
           }
         } finally {
@@ -482,9 +498,12 @@ export function NewEventModal({
         if (!relativePath) {
           window.alert(
             saveError ||
-              (lang === 'ar'
-                ? 'تعذّر حفظ الملف. لم يتم حفظ المستند.'
-                : 'שמירת הקובץ נכשלה. המסמך לא נשמר.'),
+              pick(
+                lang,
+                'שמירת הקובץ נכשלה. המסמך לא נשמר.',
+                'تعذّر حفظ الملف. لم يتم حفظ المستند.',
+                'Saving the file failed. The document was not saved.',
+              ),
           );
           return;
         }
@@ -552,20 +571,26 @@ export function NewEventModal({
     close();
   };
 
-  const dateLabel = lang === 'ar' ? 'التاريخ' : 'תאריך';
-  const hourLabel = lang === 'ar' ? 'الساعة' : 'שעה';
-  const minuteLabel = lang === 'ar' ? 'الدقائق' : 'דקות';
-  const docUploadLabel = lang === 'ar' ? 'رفع مستند' : 'העלאת מסמך';
+  const dateLabel = pick(lang, 'תאריך', 'التاريخ', 'Date');
+  const hourLabel = pick(lang, 'שעה', 'الساعة', 'Hour');
+  const minuteLabel = pick(lang, 'דקות', 'الدقائق', 'Minutes');
+  const docUploadLabel = pick(lang, 'העלאת מסמך', 'رفع مستند', 'Upload document');
   const taskDueLabel =
-    lang === 'ar' ? 'مَوعد أخير لإتمام المهمة' : 'תאריך אחרון לסיום המשימה';
+    pick(lang, 'תאריך אחרון לסיום המשימה', 'مَوعد أخير لإتمام المهمة', 'Due date for the task');
   const docHint =
-    lang === 'ar'
-      ? 'اختياري: اختر ملفاً لربطه بالملف'
-      : 'אופציונלי: בחר קובץ לשיוך לציר הזמן';
+    pick(
+      lang,
+      'אופציונלי: בחר קובץ לשיוך לציר הזמן',
+      'اختياري: اختر ملفاً لربطه بالملف',
+      'Optional: choose a file to attach to the timeline',
+    );
   const docWarning =
-    lang === 'ar'
-      ? 'سيتم حفظ نسخة من الملف داخل مجلد documents الخارجي، وليس داخل ملف HTML.'
-      : 'עותק של הקובץ יישמר בתיקיית documents החיצונית, ולא בתוך קובץ ה-HTML.';
+    pick(
+      lang,
+      'עותק של הקובץ יישמר בתיקיית documents החיצונית, ולא בתוך קובץ ה-HTML.',
+      'سيتم حفظ نسخة من الملف داخل مجلد documents الخارجي، وليس داخل ملف HTML.',
+      'A copy of the file will be saved in the external documents folder, not inside the HTML file.',
+    );
 
   // "Classic Design": the same form in the navy + gold look (CSS: .ne-classic).
   const neClassic = officeMarkup(state.homeStyle);
@@ -604,7 +629,7 @@ export function NewEventModal({
       >
         <button
           type="button"
-          aria-label={lang === 'ar' ? 'إغلاق' : 'סגור'}
+          aria-label={pick(lang, 'סגור', 'إغلاق', 'Close')}
           onClick={close}
           className="modal-close-x"
           style={{
@@ -635,12 +660,13 @@ export function NewEventModal({
               <h2 className="ne-h">{titleOverride || t('newEvent')}</h2>
               <span className="ne-sub">
                 {type === 'document'
-                  ? lang === 'ar'
-                    ? 'إضافة مستند جديد إلى النظام'
-                    : 'הוספת מסמך חדש למערכת'
-                  : lang === 'ar'
-                    ? 'إضافة حدث جديد إلى أجندة القضايا والجلسات'
-                    : 'הוספת אירוע חדש ליומן התיקים והדיונים'}
+                  ? pick(lang, 'הוספת מסמך חדש למערכת', 'إضافة مستند جديد إلى النظام', 'Add a new document to the system')
+                  : pick(
+                      lang,
+                      'הוספת אירוע חדש ליומן התיקים והדיונים',
+                      'إضافة حدث جديد إلى أجندة القضايا والجلسات',
+                      'Add a new event to the calendar of cases and hearings',
+                    )}
               </span>
             </div>
           </div>
@@ -710,7 +736,7 @@ export function NewEventModal({
           >
             {caseResults.length === 0 ? (
               <div className="case-result">
-                <strong>{lang === 'ar' ? 'لا توجد نتائج' : 'לא נמצאו תוצאות'}</strong>
+                <strong>{pick(lang, 'לא נמצאו תוצאות', 'لا توجد نتائج', 'No results found')}</strong>
               </div>
             ) : (
               caseResults.map((r, i) => (
@@ -751,13 +777,9 @@ export function NewEventModal({
           <div className="form-field" id="singleDateWrap">
             <label>
               {type === 'meeting'
-                ? lang === 'ar'
-                  ? 'تاريخ الاجتماع'
-                  : 'תאריך הפגישה'
+                ? pick(lang, 'תאריך הפגישה', 'تاريخ الاجتماع', 'Meeting date')
                 : type === 'reminder'
-                  ? lang === 'ar'
-                    ? 'تاريخ التذكير'
-                    : 'תאריך התזכורת'
+                  ? pick(lang, 'תאריך התזכורת', 'تاريخ التذكير', 'Reminder date')
                   : t('hearingMeetingDate')}
             </label>
             <div className="time-row">
@@ -834,21 +856,15 @@ export function NewEventModal({
         <div className="form-field">
           <label>
             {noteOnly
-              ? lang === 'ar'
-                ? 'نص الملاحظة'
-                : 'תוכן ההערה'
+              ? pick(lang, 'תוכן ההערה', 'نص الملاحظة', 'Note text')
               : t('description')}
           </label>
           <textarea
             id="eventDescInput"
             placeholder={
               noteOnly
-                ? lang === 'ar'
-                  ? 'اكتب ملاحظتك هنا'
-                  : 'כתוב כאן את ההערה'
-                : lang === 'ar'
-                  ? 'اكتب التفاصيل أو ملخص المتابعة'
-                  : 'כתוב פירוט או סיכום קצר'
+                ? pick(lang, 'כתוב כאן את ההערה', 'اكتب ملاحظتك هنا', 'Write the note here')
+                : pick(lang, 'כתוב פירוט או סיכום קצר', 'اكتب التفاصيل أو ملخص المتابعة', 'Write details or a short summary')
             }
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -858,7 +874,7 @@ export function NewEventModal({
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={uploading}>
             <i className={uploading ? 'fas fa-spinner fa-spin' : 'fas fa-check'} />
-            {uploading ? (lang === 'ar' ? 'جارٍ الرفع...' : 'מעלה...') : t('save')}
+            {uploading ? pick(lang, 'מעלה...', 'جارٍ الرفع...', 'Uploading...') : t('save')}
           </button>
           <button
             type="button"

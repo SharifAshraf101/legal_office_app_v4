@@ -1,0 +1,23 @@
+/* AI Control Center — module-only rules (see the conventions at the top of app/admin/admin.css). */
+@layer sa {
+  /* Seven key figures in one row on a desktop (the shared grid fits six). */
+  .sa-root .sa-ai-kpis { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)) !important; gap: 12px !important; }
+  .sa-root .sa-ai-bars { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  .sa-root .sa-ai-bars-title { font-size: 13.5px !important; font-weight: 700 !important; color: var(--sa-navy) !important; }
+  .sa-root .sa-ai-bars-list { display: grid !important; grid-template-columns: minmax(0, max-content) minmax(70px, 1fr) max-content !important; gap: 8px 12px !important; align-items: center !important; font-size: 12.5px !important; }
+  .sa-root .sa-ai-bars-row { display: contents !important; }
+  .sa-root .sa-ai-bars-label { min-inline-size: 0 !important; max-inline-size: 15rem !important; overflow-wrap: anywhere !important; }
+  /* The track is laid out left-to-right in every language (dir="ltr" on the element): a numeric
+     scale keeps its orientation, exactly like the shared charts. */
+  .sa-root .sa-ai-bars-track { display: flex !important; block-size: 10px !important; border-radius: 3px !important; background: var(--sa-subtle) !important; overflow: hidden !important; }
+  .sa-root .sa-ai-bars-fill { display: block !important; block-size: 100% !important; inline-size: var(--sa-ai-w, 0%) !important; min-inline-size: 2px !important; border-radius: 3px !important; background: var(--sa-navy) !important; }
+  .sa-root .sa-ai-bars-fill-alt { background: var(--sa-gold) !important; }
+  .sa-root .sa-ai-bars-value { text-align: end !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+  .sa-root .sa-ai-bars-note { font-size: 12px !important; color: var(--sa-muted) !important; }
+
+  .sa-root .sa-ai-help { display: flex !important; flex-direction: column !important; gap: 8px !important; font-size: 13px !important; }
+  .sa-root .sa-ai-warn-list { display: flex !important; flex-direction: column !important; gap: 2px !important; margin-block: 6px !important; }
+  .sa-root .sa-ai-switch { display: flex !important; flex-wrap: wrap !important; align-items: flex-start !important; justify-content: space-between !important; gap: 12px 24px !important; }
+  .sa-root .sa-ai-switch-text { display: flex !important; flex-direction: column !important; gap: 8px !important; flex: 1 1 320px !important; min-inline-size: 0 !important; font-size: 13px !important; }
+  .sa-root .sa-ai-quota-cell { min-inline-size: 8rem !important; }
+}

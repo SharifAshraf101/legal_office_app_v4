@@ -105,6 +105,7 @@ export function toneForUrgency(urgency: DeadlineUrgency): DeadlineTone {
 
 const dayWordHe = (n: number): string => (n === 1 ? 'יום' : 'ימים');
 const dayWordAr = (n: number): string => (n === 1 ? 'يوم' : 'أيام');
+const dayWordEn = (n: number): string => (n === 1 ? 'day' : 'days');
 
 /** "נותרו 18 ימים · עד 12/08/2026" / "עבר המועד ב-3 ימים · היה עד 09/07/2026"
  *  (and the Arabic mirror). */
@@ -121,6 +122,14 @@ export function formatCountdown(
     }
     if (daysRemaining === 0) return `اليوم آخر موعد · ${dateLabel}`;
     return `تبقّى ${daysRemaining} ${dayWordAr(daysRemaining)} · حتى ${dateLabel}`;
+  }
+  if (lang === 'en') {
+    if (daysRemaining < 0) {
+      const n = Math.abs(daysRemaining);
+      return `Deadline passed ${n} ${dayWordEn(n)} ago · was due ${dateLabel}`;
+    }
+    if (daysRemaining === 0) return `Today is the last day · ${dateLabel}`;
+    return `${daysRemaining} ${dayWordEn(daysRemaining)} left · by ${dateLabel}`;
   }
   if (daysRemaining < 0) {
     const n = Math.abs(daysRemaining);

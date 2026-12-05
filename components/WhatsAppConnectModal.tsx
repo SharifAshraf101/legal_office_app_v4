@@ -46,7 +46,7 @@ export function WhatsAppConnectModal() {
         if (data.phone_number_id) setPhoneNumberId(data.phone_number_id);
       }
     } catch {
-      setMsg({ ok: false, text: settingsText('טעינת ההגדרות נכשלה.', 'فشل تحميل الإعدادات.') });
+      setMsg({ ok: false, text: settingsText('טעינת ההגדרות נכשלה.', 'فشل تحميل الإعدادات.', 'Loading the settings failed.') });
     }
   }, [settingsText]);
 
@@ -69,7 +69,7 @@ export function WhatsAppConnectModal() {
       });
       const data = (await res.json().catch(() => ({}))) as WaConfig & { error?: string };
       if (!res.ok) {
-        setMsg({ ok: false, text: data.error || settingsText('השמירה נכשלה.', 'فشل الحفظ.') });
+        setMsg({ ok: false, text: data.error || settingsText('השמירה נכשלה.', 'فشل الحفظ.', 'Saving failed.') });
         return;
       }
       setCfg(data);
@@ -81,10 +81,11 @@ export function WhatsAppConnectModal() {
         text: settingsText(
           'החיבור נשמר ואומת מול Meta. עכשיו הדבק ב-Meta את כתובת ה-webhook ומפתח האימות שלמטה.',
           'تم حفظ الربط والتحقق منه لدى Meta. الصق الآن عنوان الـ webhook ورمز التحقق أدناه في Meta.',
+          'The connection was saved and verified with Meta. Now paste the webhook URL and the verify token below into Meta.',
         ),
       });
     } catch {
-      setMsg({ ok: false, text: settingsText('שגיאת רשת.', 'خطأ في الشبكة.') });
+      setMsg({ ok: false, text: settingsText('שגיאת רשת.', 'خطأ في الشبكة.', 'Network error.') });
     } finally {
       setBusy(false);
     }
@@ -96,6 +97,7 @@ export function WhatsAppConnectModal() {
         settingsText(
           'לנתק את מספר ה-WhatsApp מהמשרד? הודעות חדשות לא יתקבלו ולא יהיה אפשר לשלוח, עד שתחבר שוב. ההודעות השמורות נשארות.',
           'فصل رقم WhatsApp عن المكتب؟ لن تُستقبل رسائل جديدة ولن يمكن الإرسال حتى تعيد الربط. الرسائل المحفوظة تبقى.',
+          'Disconnect the WhatsApp number from the office? New messages will not be received and sending will not be possible until you connect again. The saved messages remain.',
         ),
       )
     ) {
@@ -109,7 +111,7 @@ export function WhatsAppConnectModal() {
       });
       setWhatsAppEnabled(false);
       setCfg((c) => (c ? { connected: false, webhook_url: c.webhook_url } : c));
-      setMsg({ ok: true, text: settingsText('המספר נותק.', 'تم فصل الرقم.') });
+      setMsg({ ok: true, text: settingsText('המספר נותק.', 'تم فصل الرقم.', 'The number was disconnected.') });
     } finally {
       setBusy(false);
     }
@@ -117,8 +119,8 @@ export function WhatsAppConnectModal() {
 
   const copy = (value: string) => {
     void navigator.clipboard.writeText(value).then(
-      () => setMsg({ ok: true, text: settingsText('הועתק.', 'تم النسخ.') }),
-      () => setMsg({ ok: false, text: settingsText('ההעתקה נכשלה — סמן והעתק ידנית.', 'فشل النسخ — حدّد وانسخ يدوياً.') }),
+      () => setMsg({ ok: true, text: settingsText('הועתק.', 'تم النسخ.', 'Copied.') }),
+      () => setMsg({ ok: false, text: settingsText('ההעתקה נכשלה — סמן והעתק ידנית.', 'فشل النسخ — حدّد وانسخ يدوياً.', 'Copying failed — select and copy manually.') }),
     );
   };
 
@@ -147,7 +149,7 @@ export function WhatsAppConnectModal() {
 
   return (
     <Modal onClose={close} boxClassName="edit-screen-box">
-      <h2 style={{ marginTop: 0 }}>{settingsText('חיבור WhatsApp למשרד', 'ربط WhatsApp بالمكتب')}</h2>
+      <h2 style={{ marginTop: 0 }}>{settingsText('חיבור WhatsApp למשרד', 'ربط WhatsApp بالمكتب', 'Connect WhatsApp to the office')}</h2>
 
       {cfg?.connected ? (
         <div
@@ -161,7 +163,7 @@ export function WhatsAppConnectModal() {
           }}
         >
           <i className="fas fa-circle-check" style={{ marginInlineEnd: 8 }} />
-          {settingsText('מחובר', 'متصل')}: <span dir="ltr">{cfg.display_phone || cfg.phone_number_id}</span>
+          {settingsText('מחובר', 'متصل', 'Connected')}: <span dir="ltr">{cfg.display_phone || cfg.phone_number_id}</span>
           {cfg.verified_name ? ` · ${cfg.verified_name}` : ''}
         </div>
       ) : (
@@ -169,22 +171,23 @@ export function WhatsAppConnectModal() {
           {settingsText(
             'חבר מספר WhatsApp Business של המשרד, כדי שהודעות הלקוחות יגיעו למערכת, תוכל לענות מתוכה, והודעות קוליות יתומללו לטקסט.',
             'اربط رقم WhatsApp Business الخاص بالمكتب لتصل رسائل الموكلين إلى النظام، وتردّ منه، وتُفرَّغ الرسائل الصوتية إلى نص.',
+            'Connect the office\'s WhatsApp Business number so that client messages arrive in the system, you can reply from within it, and voice messages are transcribed to text.',
           )}
         </p>
       )}
 
       <details style={{ margin: '12px 0', fontSize: 13, lineHeight: 1.8 }}>
         <summary style={{ cursor: 'pointer', fontWeight: 800 }}>
-          {settingsText('איך משיגים את הפרטים ב-Meta (שלב אחר שלב)', 'كيف تحصل على البيانات من Meta (خطوة بخطوة)')}
+          {settingsText('איך משיגים את הפרטים ב-Meta (שלב אחר שלב)', 'كيف تحصل على البيانات من Meta (خطوة بخطوة)', 'How to get the details from Meta (step by step)')}
         </summary>
         <ol style={{ paddingInlineStart: 20 }}>
-          <li>{settingsText('היכנס ל-developers.facebook.com וצור אפליקציה מסוג Business, והוסף לה את המוצר WhatsApp.', 'ادخل إلى developers.facebook.com وأنشئ تطبيقاً من نوع Business وأضف إليه منتج WhatsApp.')}</li>
-          <li>{settingsText('ב-WhatsApp → API Setup הוסף את מספר הטלפון של המשרד ואמת אותו. העתק את Phone Number ID.', 'في WhatsApp ← API Setup أضف رقم هاتف المكتب وتحقّق منه، وانسخ Phone Number ID.')}</li>
-          <li>{settingsText('ב-Business Settings → System Users צור משתמש מערכת, תן לו גישה לאפליקציה ולחשבון WhatsApp, וצור Access Token קבוע עם ההרשאות whatsapp_business_messaging ו-whatsapp_business_management.', 'في Business Settings ← System Users أنشئ مستخدم نظام، وامنحه صلاحية على التطبيق وحساب WhatsApp، وأنشئ Access Token دائماً بصلاحيتَي whatsapp_business_messaging و whatsapp_business_management.')}</li>
-          <li>{settingsText('ב-App Settings → Basic העתק את App Secret.', 'في App Settings ← Basic انسخ App Secret.')}</li>
-          <li>{settingsText('הדבק את שלושת הערכים כאן ולחץ "שמירה ובדיקה".', 'الصق القيم الثلاث هنا واضغط "حفظ وفحص".')}</li>
-          <li>{settingsText('ב-WhatsApp → Configuration הדבק את כתובת ה-webhook ומפתח האימות שיופיעו למטה, לחץ Verify and save, וסמן את השדה messages.', 'في WhatsApp ← Configuration الصق عنوان الـ webhook ورمز التحقق اللذين سيظهران أدناه، واضغط Verify and save، وفعّل الحقل messages.')}</li>
-          <li>{settingsText('העבר את האפליקציה למצב Live, ושלח הודעת בדיקה למספר המשרד.', 'انقل التطبيق إلى وضع Live وأرسل رسالة تجريبية إلى رقم المكتب.')}</li>
+          <li>{settingsText('היכנס ל-developers.facebook.com וצור אפליקציה מסוג Business, והוסף לה את המוצר WhatsApp.', 'ادخل إلى developers.facebook.com وأنشئ تطبيقاً من نوع Business وأضف إليه منتج WhatsApp.', 'Go to developers.facebook.com, create an app of type Business, and add the WhatsApp product to it.')}</li>
+          <li>{settingsText('ב-WhatsApp → API Setup הוסף את מספר הטלפון של המשרד ואמת אותו. העתק את Phone Number ID.', 'في WhatsApp ← API Setup أضف رقم هاتف المكتب وتحقّق منه، وانسخ Phone Number ID.', 'In WhatsApp → API Setup add the office\'s phone number and verify it. Copy the Phone Number ID.')}</li>
+          <li>{settingsText('ב-Business Settings → System Users צור משתמש מערכת, תן לו גישה לאפליקציה ולחשבון WhatsApp, וצור Access Token קבוע עם ההרשאות whatsapp_business_messaging ו-whatsapp_business_management.', 'في Business Settings ← System Users أنشئ مستخدم نظام، وامنحه صلاحية على التطبيق وحساب WhatsApp، وأنشئ Access Token دائماً بصلاحيتَي whatsapp_business_messaging و whatsapp_business_management.', 'In Business Settings → System Users create a system user, give it access to the app and to the WhatsApp account, and create a permanent Access Token with the permissions whatsapp_business_messaging and whatsapp_business_management.')}</li>
+          <li>{settingsText('ב-App Settings → Basic העתק את App Secret.', 'في App Settings ← Basic انسخ App Secret.', 'In App Settings → Basic copy the App Secret.')}</li>
+          <li>{settingsText('הדבק את שלושת הערכים כאן ולחץ "שמירה ובדיקה".', 'الصق القيم الثلاث هنا واضغط "حفظ وفحص".', 'Paste the three values here and click "Save and check".')}</li>
+          <li>{settingsText('ב-WhatsApp → Configuration הדבק את כתובת ה-webhook ומפתח האימות שיופיעו למטה, לחץ Verify and save, וסמן את השדה messages.', 'في WhatsApp ← Configuration الصق عنوان الـ webhook ورمز التحقق اللذين سيظهران أدناه، واضغط Verify and save، وفعّل الحقل messages.', 'In WhatsApp → Configuration paste the webhook URL and the verify token that appear below, click Verify and save, and tick the messages field.')}</li>
+          <li>{settingsText('העבר את האפליקציה למצב Live, ושלח הודעת בדיקה למספר המשרד.', 'انقل التطبيق إلى وضع Live وأرسل رسالة تجريبية إلى رقم المكتب.', 'Switch the app to Live mode, and send a test message to the office number.')}</li>
         </ol>
       </details>
 
@@ -196,7 +199,7 @@ export function WhatsAppConnectModal() {
       <input id="wa-pnid" name="wa-phone-number-id" dir="ltr" style={field} value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value.replace(/\D/g, ''))} inputMode="numeric" autoComplete="off" />
       <label style={label} htmlFor="wa-token">
         Access Token{' '}
-        {cfg?.connected && <span style={{ fontWeight: 400, color: 'var(--muted)' }}>({settingsText('שמור מוצפן — הזן רק כדי להחליף', 'محفوظ مشفّراً — أدخله فقط للاستبدال')})</span>}
+        {cfg?.connected && <span style={{ fontWeight: 400, color: 'var(--muted)' }}>({settingsText('שמור מוצפן — הזן רק כדי להחליף', 'محفوظ مشفّراً — أدخله فقط للاستبدال', 'Stored encrypted — enter only to replace')})</span>}
       </label>
       <input id="wa-token" name="wa-access-token" dir="ltr" type="password" style={field} value={accessToken} onChange={(e) => setAccessToken(e.target.value)} autoComplete="new-password" />
       <label style={label} htmlFor="wa-secret">App Secret</label>
@@ -209,11 +212,11 @@ export function WhatsAppConnectModal() {
           disabled={busy || !phoneNumberId || !accessToken || !appSecret}
           onClick={() => void save()}
         >
-          {busy ? '…' : settingsText('שמירה ובדיקה מול Meta', 'حفظ وفحص لدى Meta')}
+          {busy ? '…' : settingsText('שמירה ובדיקה מול Meta', 'حفظ وفحص لدى Meta', 'Save and check with Meta')}
         </button>
         {cfg?.connected && (
           <button type="button" className="btn" disabled={busy} onClick={() => void disconnect()}>
-            {settingsText('ניתוק', 'فصل')}
+            {settingsText('ניתוק', 'فصل', 'Disconnect')}
           </button>
         )}
       </div>
@@ -238,20 +241,20 @@ export function WhatsAppConnectModal() {
       {cfg?.connected && cfg.verify_token && (
         <div style={{ marginTop: 18 }}>
           <div style={{ fontWeight: 800, fontSize: 13, marginBottom: 6 }}>
-            {settingsText('להדבקה ב-Meta (WhatsApp → Configuration):', 'للصق في Meta (WhatsApp ← Configuration):')}
+            {settingsText('להדבקה ב-Meta (WhatsApp → Configuration):', 'للصق في Meta (WhatsApp ← Configuration):', 'To paste into Meta (WhatsApp → Configuration):')}
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 4 }}>Callback URL</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={mono}>{cfg.webhook_url}</div>
             <button type="button" className="mini-btn" onClick={() => copy(cfg.webhook_url)}>
-              {settingsText('העתקה', 'نسخ')}
+              {settingsText('העתקה', 'نسخ', 'Copy')}
             </button>
           </div>
           <div style={{ fontSize: 12.5, color: 'var(--muted)', margin: '10px 0 4px' }}>Verify token</div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <div style={mono}>{cfg.verify_token}</div>
             <button type="button" className="mini-btn" onClick={() => copy(cfg.verify_token || '')}>
-              {settingsText('העתקה', 'نسخ')}
+              {settingsText('העתקה', 'نسخ', 'Copy')}
             </button>
           </div>
         </div>
