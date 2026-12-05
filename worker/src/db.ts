@@ -35,6 +35,10 @@ export interface Env {
   // Documents arriving by e-mail (worker/src/mailsync.ts): the token the
   // make.com scenario sends. Optional - without it NM_BRIDGE_TOKEN is used.
   MAIL_BRIDGE_TOKEN?: string;
+  // The domain on which every office has its own address for documents sent by
+  // e-mail (worker/src/mailinbox.ts). Its mail is routed to this Worker by
+  // Cloudflare Email Routing. Empty: offices have no address yet.
+  MAIL_DOMAIN?: string;
   // Case-law research for reply drafts: the office's two case-law connectors
   // (MCP servers), reached by the model itself while it writes the draft.
   // URL + access token of each; a server without a URL is simply not used.

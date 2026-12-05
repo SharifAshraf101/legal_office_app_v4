@@ -32,9 +32,11 @@ import {
   netSyncRetryPending,
   netSyncReviewed,
   netSyncStoreFile,
+  type FilingDeps,
 } from './netsync';
 import { calendarFeedResponse, officeFeed } from './calfeed';
 import { mailStoreFile } from './mailsync';
+import { handleInboundEmail, mailInboxOverview, saveMailInbox } from './mailinbox';
 import { purgeDismissedEvents, rememberDismissed } from './dismissed';
 import { createAuth, runAuthMigrations } from './auth';
 import { provisionOfficeDb } from './provision';
@@ -149,6 +151,11 @@ export default {
         body,
       ),
     );
+  },
+
+  /** A message sent to an office's own filing address (worker/src/mailinbox.ts). */
+  async email(message: ForwardableEmailMessage, env: Env): Promise<void> {
+    await handleInboundEmail(message, env, (tenantId) => filingDeps(env, tenantId));
   },
 
   // Every request runs inside a usage scope, so that each model call made on
@@ -814,6 +821,21 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
     return handleSaveWhatsAppMessage(request, env, ctx);
   }
   // The office's own WhatsApp connection (settings screen) and sending from it.
+  // The office's own address for documents that arrive by e-mail, and the
+  // files that arrived (mailinbox.ts).
+  if (path === '/api/mail-inbox') {
+    if (method === 'GET') {
+      return json(
+        await mailInboxOverview(env, { tenantId: ctx.tenantId, db: ctx.db }, filingDeps(env, ctx.tenantId)),
+        request,
+        env,
+      );
+    }
+    if (method === 'POST') {
+      const r = await saveMailInbox(env, ctx.tenantId, (await request.json().catch(() => ({}))) as Record<string, unknown>);
+      return json(r.body, request, env, r.status);
+    }
+  }
   // The automatic conversation with senders who are not clients (prospectBot.ts).
   if (path === '/api/prospect-bot') {
     if (method === 'GET') {
@@ -1037,9 +1059,7 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
     }
     if (method === 'POST' && path === '/api/netmishpat/file-to-case') {
       const b = (await request.json().catch(() => ({}))) as { id?: unknown; force?: unknown; caseId?: unknown };
-      const r = await netSyncFileToCaseRoute(env, ctx, b, {
-        upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes),
-      });
+      const r = await netSyncFileToCaseRoute(env, ctx, b, filingDeps(env, ctx.tenantId));
       return json(r.body, request, env, r.status);
     }
     if (method === 'POST' && path === '/api/netmishpat/reviewed') {
@@ -3966,6 +3986,39 @@ async function servePhoto(env: Env, rawKey: string): Promise<Response> {
 
 function safeName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 180) || 'file';
+}
+
+/** Where a document filed by the system itself (from an e-mail, from the
+ *  court's site) is put: the operator office's Dropbox, or the office's own
+ *  space in R2 — where a PDF is then queued for its summary and reply draft,
+ *  exactly as when the office uploads one. */
+function filingDeps(env: Env, tenantId: string): FilingDeps {
+  if (tenantId === env.USER_ID) {
+    return { upload: (rel, bytes) => uploadToOfficeDropbox(env, rel, bytes) };
+  }
+  const keyOf = (rel: string) => `${tenantId}/documents/${rel.replace(/^\/+/, '').replace(/\/{2,}/g, '/')}`;
+  return {
+    upload: async (rel, bytes) => {
+      const clean = rel.replace(/^\/+/, '').replace(/\/{2,}/g, '/');
+      await env.DOCS.put(keyOf(clean), bytes, {
+        httpMetadata: { contentType: mimeFromExt(clean.split('/').pop() || '') },
+      });
+      return { ok: true, path: clean };
+    },
+    afterFiled: async (f) => {
+      if (!/\.pdf$/i.test(f.fileName) || !env.DOC_QUEUE) return;
+      await env.DOC_QUEUE.send({
+        tenantId,
+        key: keyOf(f.path),
+        fileName: f.fileName,
+        docId: f.docId,
+        caseId: f.caseId,
+        clientId: f.clientId,
+        stage: 'process',
+        attempt: 0,
+      });
+    },
+  };
 }
 
 // Per-office document storage backend. The operator office (tenant #1) keeps

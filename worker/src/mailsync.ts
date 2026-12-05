@@ -344,8 +344,49 @@ export function caseFromReading(r: MailReading, cases: CaseRow[], clients: Clien
   return cl && (shares(cl.full_name) || shares(cl.full_name_ar)) ? up(chosen.source_id) : '';
 }
 
+/** The office a message belongs to: its id (the `user_id` of its rows) and
+ *  its own database. */
+export type MailOffice = { tenantId: string; db: D1Database; /** false: the rules alone, Claude is not asked */ reading?: boolean };
+
+export type IncomingFile = {
+  from: string;
+  fromName: string;
+  subject: string;
+  text: string;
+  messageId: string;
+  date: string;
+  fileName: string;
+  bytes: ArrayBuffer;
+};
+
+const ensured = new Set<string>();
+/** The table the received files are kept in. The operator office has it from
+ *  the "סנכרון נט" setup; every other office gets it the first time it is needed. */
+export async function ensureMailTable(env: Env, office: MailOffice): Promise<void> {
+  if (office.tenantId === env.USER_ID || ensured.has(office.tenantId)) return;
+  await office.db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS nm_documents (
+         id INTEGER PRIMARY KEY AUTOINCREMENT,
+         href TEXT UNIQUE NOT NULL,
+         title TEXT,
+         case_number TEXT,
+         source TEXT NOT NULL DEFAULT 'net-hamishpat',
+         first_seen_at TEXT NOT NULL,
+         reviewed INTEGER DEFAULT 0,
+         doc_date TEXT, doc_type TEXT, summary TEXT, case_name TEXT,
+         file_key TEXT, file_size INTEGER, file_at TEXT,
+         filed_doc_id TEXT, filed_case_id TEXT, filed_at TEXT, filing_status TEXT
+       )`,
+    )
+    .run();
+  ensured.add(office.tenantId);
+}
+
 /** POST /api/mail/file   (bridge token; multipart: file, from, fromName,
- *  subject, text, messageId, date, fileName) */
+ *  subject, text, messageId, date, fileName) — the operator office's make.com
+ *  scenario. Every other office's mail arrives at its own address
+ *  (worker/src/mailinbox.ts) and goes through fileMail below as well. */
 export async function mailStoreFile(request: Request, env: Env, deps: FilingDeps): Promise<Result> {
   const expected = env.MAIL_BRIDGE_TOKEN || env.NM_BRIDGE_TOKEN || '';
   const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -365,19 +406,37 @@ export async function mailStoreFile(request: Request, env: Env, deps: FilingDeps
   if (!file || typeof file === 'string') return { status: 400, body: { error: 'file required' } };
   const blob = file as unknown as { name?: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> };
 
-  const fileName = (field('fileName') || blob.name || 'attachment').split(/[\\/]/).pop() || 'attachment';
+  if (blob.size > MAX_BYTES) return { status: 413, body: { error: 'file too large' } };
+  return fileMail(env, { tenantId: env.USER_ID, db: env.DB }, deps, {
+    from: field('from'),
+    fromName: field('fromName'),
+    subject: field('subject'),
+    text: field('text'),
+    messageId: field('messageId'),
+    date: field('date'),
+    fileName: field('fileName') || blob.name || 'attachment',
+    bytes: await blob.arrayBuffer(),
+  });
+}
+
+/** One attachment of one message: stored, its case worked out, and filed when
+ *  the case is certain. */
+export async function fileMail(env: Env, office: MailOffice, deps: FilingDeps, mail: IncomingFile): Promise<Result> {
+  const field = (k: 'from' | 'fromName' | 'subject' | 'text' | 'messageId' | 'date') => String(mail[k] || '').trim();
+  const fileName = String(mail.fileName || 'attachment').split(/[\\/]/).pop() || 'attachment';
+  const bytes = mail.bytes;
   const ext = (/\.([A-Za-z0-9]{2,5})$/.exec(fileName)?.[1] || '').toLowerCase();
   // Not a document (a calendar invitation, a signature's logo…): nothing to
   // file, and not a failure for the scenario either.
   if (!ALLOWED.has(ext)) return { status: 200, body: { ok: true, status: 'skipped', reason: 'type' } };
-  if (blob.size > MAX_BYTES) return { status: 413, body: { error: 'file too large' } };
-  if (IMAGES.has(ext) && blob.size < MIN_IMAGE_BYTES) {
+  if (bytes.byteLength > MAX_BYTES) return { status: 413, body: { error: 'file too large' } };
+  if (IMAGES.has(ext) && bytes.byteLength < MIN_IMAGE_BYTES) {
     return { status: 200, body: { ok: true, status: 'skipped', reason: 'small_image' } };
   }
-  const bytes = await blob.arrayBuffer();
   if (!bytes.byteLength) return { status: 200, body: { ok: true, status: 'skipped', reason: 'empty' } };
 
-  const db = env.DB;
+  const db = office.db;
+  await ensureMailTable(env, office);
   const from = (/[^\s<>"']+@[^\s<>"']+/.exec(field('from')) || [''])[0].toLowerCase();
   const fromName = field('fromName').slice(0, 120);
   const subject = field('subject').slice(0, 300);
@@ -407,7 +466,7 @@ export async function mailStoreFile(request: Request, env: Env, deps: FilingDeps
     };
   }
 
-  const user = env.USER_ID;
+  const user = office.tenantId;
   const [cs, cl] = await db.batch([
     db.prepare('SELECT source_id, client_source_id, case_number, title, title_ar FROM cases WHERE user_id = ?1').bind(user),
     db.prepare('SELECT source_id, full_name, full_name_ar, email FROM clients WHERE user_id = ?1').bind(user),
@@ -417,7 +476,10 @@ export async function mailStoreFile(request: Request, env: Env, deps: FilingDeps
   const match = matchMail({ from, subject, text, fileName }, cases, clients);
 
   // Claude's reading of the same message (and of the document itself).
-  const reading = await readMail(env, { from, fromName, subject, text, fileName }, { bytes, ext }, cases, clients);
+  const reading =
+    office.reading === false
+      ? null
+      : await readMail(env, { from, fromName, subject, text, fileName }, { bytes, ext }, cases, clients);
   const read = reading ? caseFromReading(reading, cases, clients) : '';
   if (read && match.caseId && read !== match.caseId) {
     // The rules and the reading point at different cases: the lawyer decides.
@@ -483,6 +545,6 @@ export async function mailStoreFile(request: Request, env: Env, deps: FilingDeps
   if (!match.caseId) {
     return { status: 200, body: { ok: true, id: row.id, status: match.why, sender: match.sender } };
   }
-  const filing = await netSyncFileToCase(env, db, row.id, deps, false, match.caseId);
+  const filing = await netSyncFileToCase(env, db, row.id, deps, false, match.caseId, user);
   return { status: 200, body: { ok: true, id: row.id, sender: match.sender, ...filing } };
 }

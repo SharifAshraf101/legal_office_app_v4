@@ -72,7 +72,6 @@ export async function netSyncReviewed(
   ctx: Ctx,
   body: { id?: unknown; reviewed?: unknown; all?: unknown },
 ): Promise<Result> {
-  if (!isOperator(env, ctx)) return { status: 403, body: { error: 'not_available' } };
   if (body.all === true) {
     await ctx.db.prepare('UPDATE nm_documents SET reviewed = 1 WHERE reviewed = 0').run();
     return { status: 200, body: { ok: true } };
@@ -421,7 +420,6 @@ export async function netSyncStoreFile(request: Request, env: Env): Promise<Resu
 
 /** GET /api/netmishpat/file?id=…   (the office's session) — the stored PDF */
 export async function netSyncFile(env: Env, ctx: Ctx, id: string): Promise<Response | Result> {
-  if (!isOperator(env, ctx)) return { status: 403, body: { error: 'not_available' } };
   const doc = await ctx.db
     .prepare('SELECT file_key FROM nm_documents WHERE id = ?1')
     .bind(Number(id))
@@ -457,6 +455,9 @@ export type FilingDeps = {
   /** Put the bytes at this filing-relative path ("Clients/…") in the office's
    *  document storage; answers the path actually used. */
   upload: (relPath: string, bytes: ArrayBuffer) => Promise<{ ok: boolean; path?: string; error?: string }>;
+  /** Called once the document's row is written (an office whose documents are
+   *  processed here queues the summary and the reply draft). */
+  afterFiled?: (f: { docId: string; caseId: string; clientId: string; fileName: string; path: string }) => Promise<void>;
 };
 
 export type Filing = { status: string; docId?: string; caseId?: string };
@@ -509,6 +510,8 @@ export async function netSyncFileToCase(
    *  court's number: chosen by the lawyer on screen, or worked out from an
    *  e-mail (mailsync.ts). */
   caseIdOverride = '',
+  /** The office whose rows these are (the `user_id` column). */
+  userId = env.USER_ID,
 ): Promise<Filing> {
   const nm = await db
     .prepare(
@@ -532,7 +535,7 @@ export async function netSyncFileToCase(
   const key = caseNumberKey(nm.case_number);
   if (!wanted && !key) return note('no_case_number');
 
-  const user = env.USER_ID;
+  const user = userId;
   const cases = await db
     .prepare('SELECT source_id, client_source_id, case_number, title FROM cases WHERE user_id = ?1')
     .bind(user)
@@ -662,13 +665,25 @@ export async function netSyncFileToCase(
       )
       .bind(docId, caseId, now, nmId),
   ]);
+  if (deps.afterFiled) {
+    try {
+      await deps.afterFiled({ docId, caseId, clientId, fileName, path: up.path || `${folder}/${fileName}` });
+    } catch (e) {
+      console.warn('[netsync] after-filing step failed', e);
+    }
+  }
   return { status: 'filed', docId, caseId };
 }
 
 /** Documents that arrived before their case existed in the office's system
  *  are filed as soon as it does: called when cases are saved, and when the
  *  screen is opened. Nothing waiting = one small query. */
-export async function netSyncRetryPending(env: Env, db: D1Database, deps: FilingDeps): Promise<number> {
+export async function netSyncRetryPending(
+  env: Env,
+  db: D1Database,
+  deps: FilingDeps,
+  userId = env.USER_ID,
+): Promise<number> {
   const waiting = await db
     .prepare(
       `SELECT id FROM nm_documents
@@ -678,7 +693,7 @@ export async function netSyncRetryPending(env: Env, db: D1Database, deps: Filing
     .all<{ id: number }>();
   let filed = 0;
   for (const w of waiting.results || []) {
-    const f = await netSyncFileToCase(env, db, w.id, deps);
+    const f = await netSyncFileToCase(env, db, w.id, deps, false, '', userId);
     if (f.status === 'filed') filed++;
   }
   return filed;
@@ -691,12 +706,11 @@ export async function netSyncFileToCaseRoute(
   body: { id?: unknown; force?: unknown; caseId?: unknown },
   deps: FilingDeps,
 ): Promise<Result> {
-  if (!isOperator(env, ctx)) return { status: 403, body: { error: 'not_available' } };
   const id = Number(body.id);
   if (!Number.isInteger(id)) return { status: 400, body: { error: 'id required' } };
   const caseId = typeof body.caseId === 'string' ? body.caseId.trim() : '';
   // A case picked by hand is the lawyer's own decision: nothing to second-guess.
-  const filing = await netSyncFileToCase(env, ctx.db, id, deps, body.force === true || !!caseId, caseId);
+  const filing = await netSyncFileToCase(env, ctx.db, id, deps, body.force === true || !!caseId, caseId, ctx.tenantId);
   return { status: 200, body: { ok: filing.status === 'filed', filing } };
 }
 

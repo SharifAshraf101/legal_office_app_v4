@@ -18,6 +18,7 @@ import { AnalyticsScreen } from './AnalyticsScreen';
 import { BriefingScreen } from './BriefingScreen';
 import { AnnexesScreen } from './AnnexesScreen';
 import { NetSyncScreen } from './NetSyncScreen';
+import { MailInboxScreen } from './MailInboxScreen';
 
 /**
  * Switches on `currentTab` to render the active screen. Port of
@@ -79,9 +80,10 @@ function ActiveScreen({
   // that connected its own (each office then reads and sends only its own).
   // Without it the tab is hidden — and a stale `currentTab` restored from a
   // previous session falls back home.
-  // "סנכרון נט" belongs to the operator office (see NavButtons); likewise.
+  // "סנכרון נט" belongs to the operator office (see NavButtons). Every other
+  // office has its incoming mail on the same tab.
   if (tab === 'netsync' && !isOperator) {
-    return <HomeDashboard />;
+    return <MailInboxScreen />;
   }
 
   switch (tab) {

@@ -108,3 +108,10 @@ DROPBOX_APP_KEY = "l4h3v29wfau4fki"
 # actual path = DROPBOX_BASE_FOLDER + "/" + D1 relative_path
 # (e.g. /Legal-Office-Ashraf_Sharif/Clients/clt-101/.../DOC-001.pdf).
 DROPBOX_BASE_FOLDER = "/Legal-Office-Ashraf_Sharif"
+
+# --- E-mail filing for every office (worker/src/mailinbox.ts) --------------
+# The domain on which each office gets its own address (office-xxxx@<domain>).
+# The domain must be on this Cloudflare account with Email Routing switched on
+# and a catch-all rule that sends every address to this Worker. Empty = offices
+# see "not available yet".
+MAIL_DOMAIN = "mohamy-ai.com"
