@@ -57,6 +57,23 @@ async function over(env: Env, key: string, limit: Limit): Promise<number> {
   return Math.max(1, Math.ceil((end - now) / 60_000));
 }
 
+/** The network a caller comes from, not its single address: a program can
+ *  change the last part of its address on every request (a VPN does, and an
+ *  IPv6 line owns a whole range), and would otherwise never be counted twice.
+ *  IPv4: the first three parts. IPv6: the first four groups. */
+function network(ip: string): string {
+  const a = ip.trim().toLowerCase();
+  if (!a) return 'unknown';
+  if (a.includes(':')) {
+    const groups = a.split('::')[0].split(':').filter(Boolean);
+    // "::" stands for groups of zeros left out: written in, up to the fourth
+    while (groups.length < 4) groups.push('0');
+    return groups.slice(0, 4).join(':') + '::/64';
+  }
+  const parts = a.split('.');
+  return parts.length === 4 ? parts.slice(0, 3).join('.') + '.0/24' : a.slice(0, 64);
+}
+
 function refusal(minutes: number): { status: number; body: Record<string, unknown>; retryAfter: number } {
   const wait = minutes >= 120 ? `${Math.ceil(minutes / 60)} שעות` : `${minutes} דקות`;
   return {
@@ -79,7 +96,7 @@ export async function authGuard(
   if (!signIn && !signUp) return null;
   try {
     await ensure(env);
-    const address = (request.headers.get('CF-Connecting-IP') || 'unknown').slice(0, 64);
+    const address = network(request.headers.get('CF-Connecting-IP') || '');
     if (signUp) {
       // old windows are put away here: this door is opened rarely
       await env.CONTROL_DB.prepare('DELETE FROM auth_throttle WHERE until < ?1')
