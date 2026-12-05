@@ -74,7 +74,7 @@ const initialState: AppState = {
   officeAddress: '',
   // Minimalist is the default look for new installs (classic + modern
   // are opt-in via Settings → "עיצוב הבית").
-  homeStyle: 'minimalist',
+  homeStyle: 'modern',
 };
 
 // ---------------------------------------------------------------------------

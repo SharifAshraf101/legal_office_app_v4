@@ -25,6 +25,7 @@ import { DropboxConnectModal } from './DropboxConnectModal';
 import { WhatsAppConnectModal } from './WhatsAppConnectModal';
 import { ProspectBotModal } from './ProspectBotModal';
 import { useIsOperatorOffice } from '@/hooks/useIsOperatorOffice';
+import { useLoginEmail } from '@/hooks/useIsAdminUser';
 import { Modal } from './Modal';
 import type { FontSize, Lang, Theme } from '@/types';
 
@@ -44,6 +45,7 @@ export function SettingsDrawer() {
   const { t, settingsText, lang } = useT();
   const modalStack = useModalStack();
   const isOperatorOffice = useIsOperatorOffice();
+  const accountEmail = useLoginEmail();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const close = () => modalStack.close(modalStack.topId() ?? 0);
@@ -211,6 +213,23 @@ export function SettingsDrawer() {
             }
           />
         </div>
+        {/* The address the account registered with: shown, not edited here. */}
+        {accountEmail && (
+          <div className="settings-field clean-office-field">
+            <label htmlFor="officeLoginEmailInput">
+              {settingsText('דוא"ל ההרשמה למערכת', 'بريد التسجيل في النظام')}
+            </label>
+            <input
+              id="officeLoginEmailInput"
+              className="clean-office-input"
+              type="text"
+              dir="ltr"
+              value={accountEmail}
+              readOnly
+              aria-readonly="true"
+            />
+          </div>
+        )}
         <div className="settings-save-hint">
           {settingsText(
             'השינוי נשמר אוטומטית ומופיע ליד הלוגו.',

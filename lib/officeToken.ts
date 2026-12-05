@@ -140,6 +140,36 @@ export function setAdminUser(isAdmin: boolean): void {
   }
 }
 
+// --- The signed-in account's e-mail ---------------------------------------
+// The address the office registered with (the Worker sends it with GET
+// /api/load). Shown in the settings screen, read-only.
+export const OFFICE_LOGIN_EMAIL_KEY = 'office_login_email';
+
+export function setLoginEmail(email: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if ((window.localStorage.getItem(OFFICE_LOGIN_EMAIL_KEY) || '') === email) return;
+    if (email) window.localStorage.setItem(OFFICE_LOGIN_EMAIL_KEY, email);
+    else window.localStorage.removeItem(OFFICE_LOGIN_EMAIL_KEY);
+  } catch {
+    /* ignore */
+  }
+  try {
+    window.dispatchEvent(new Event(OFFICE_ROLE_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loginEmail(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(OFFICE_LOGIN_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 export function isAdminUser(): boolean {
   if (typeof window === 'undefined') return false;
   try {

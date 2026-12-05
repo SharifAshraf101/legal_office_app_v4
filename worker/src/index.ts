@@ -1214,6 +1214,8 @@ async function handleLoad(request: Request, env: Env, ctx: Ctx): Promise<Respons
     // connected its own number. Others don't see WhatsApp at all.
     whatsapp_enabled: isOperator || !!(await configForTenant(env, ctx.tenantId)),
     tenant_id: ctx.tenantId,
+    // The e-mail the signed-in account registered with (shown in settings).
+    login_email: ctx.email || '',
     // Subscription standing, so the app can warn during the trial / grace
     // window and switch to read-only once entitlement runs out (Phase 4).
     billing: billingPayload(ctx.billing),

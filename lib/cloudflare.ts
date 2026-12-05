@@ -15,7 +15,7 @@ import {
 import { firstNonEmpty, isNonEmpty } from './utils';
 import { FILING_ROOT, filingFolderSegments, filingFileName } from './filing';
 import { loadDismissedEventIds, syncDismissedEventsToServer } from './dismissedEvents';
-import { getOfficeToken, setAdminUser, setOperatorOffice, setWhatsAppEnabled } from './officeToken';
+import { getOfficeToken, setAdminUser, setLoginEmail, setOperatorOffice, setWhatsAppEnabled } from './officeToken';
 import {
   clearOfficeBilling,
   markBillingBlocked,
@@ -392,6 +392,8 @@ interface LoadResponse {
     is_admin?: boolean;
     whatsapp_enabled?: boolean;
     tenant_id?: string;
+    /** The e-mail the signed-in account registered with. */
+    login_email?: string;
     billing?: OfficeBilling;
   };
 }
@@ -514,6 +516,7 @@ export async function legalOfficeLoadFromSupabaseV88(
       if (!portalToken) {
         setOperatorOffice(!!data.office.is_operator);
         setAdminUser(!!data.office.is_admin);
+        setLoginEmail(data.office.login_email || '');
         setWhatsAppEnabled(!!data.office.whatsapp_enabled || !!data.office.is_operator);
         // Subscription standing, for the trial watermark. Cache only — the Worker
         // enforces; this just explains.

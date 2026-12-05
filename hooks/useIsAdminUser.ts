@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { OFFICE_IS_ADMIN_KEY, OFFICE_ROLE_EVENT, isAdminUser } from '@/lib/officeToken';
+import { OFFICE_IS_ADMIN_KEY, OFFICE_LOGIN_EMAIL_KEY, OFFICE_ROLE_EVENT, isAdminUser, loginEmail } from '@/lib/officeToken';
 
 /**
  * True only for the system owner's own login — shows the admin-dashboard button
@@ -11,7 +11,7 @@ import { OFFICE_IS_ADMIN_KEY, OFFICE_ROLE_EVENT, isAdminUser } from '@/lib/offic
  */
 function subscribe(onChange: () => void): () => void {
   const onStorage = (e: StorageEvent) => {
-    if (!e.key || e.key === OFFICE_IS_ADMIN_KEY) onChange();
+    if (!e.key || e.key === OFFICE_IS_ADMIN_KEY || e.key === OFFICE_LOGIN_EMAIL_KEY) onChange();
   };
   window.addEventListener(OFFICE_ROLE_EVENT, onChange);
   window.addEventListener('storage', onStorage);
@@ -23,4 +23,9 @@ function subscribe(onChange: () => void): () => void {
 
 export function useIsAdminUser(): boolean {
   return useSyncExternalStore(subscribe, () => isAdminUser(), () => false);
+}
+
+/** The e-mail the signed-in account registered with ('' when not known). */
+export function useLoginEmail(): string {
+  return useSyncExternalStore(subscribe, () => loginEmail(), () => '');
 }

@@ -218,7 +218,8 @@ export function loadUserSettings(): LoadedSettings {
 
   // Default to "minimalist" for new installs. Classic + modern are
   // opt-in via Settings → "עיצוב הבית".
-  let homeStyle: 'modern' | 'classic' | 'minimalist' = 'minimalist';
+  // no choice saved on this device yet: the modern design
+  let homeStyle: 'modern' | 'classic' | 'minimalist' = 'modern';
   const savedHomeStyle = lsGet(LS.HOME_STYLE);
   if (savedHomeStyle === 'classic') homeStyle = 'classic';
   if (savedHomeStyle === 'modern') homeStyle = 'modern';
@@ -317,6 +318,8 @@ const OTHER_OFFICE_KEYS = [
   LS.OFFICE_NAME,
   LS.OFFICE_ADDRESS,
   'office_getting_started_dismissed_v1',
+  'office_welcome_seen_v1',
+  'office_login_email',
   'law_dismissed_event_ids_v1',
   'law_dismissed_events_synced_v1',
   'law_decision_import_keys_v1',

@@ -26,6 +26,8 @@ export interface Ctx {
   mode: 'legacy' | 'tenant';
   /** Subscription standing (Phase 4). `blocked` means reads only. */
   billing: BillingState;
+  /** The e-mail of the signed-in account (a session only; shown in settings). */
+  email?: string;
 }
 
 /**
@@ -78,6 +80,7 @@ export async function resolveTenant(
     .api.getSession({ headers: request.headers })
     .catch(() => null);
   const userId = authResult?.user?.id;
+  const email = String(authResult?.user?.email || '').trim().toLowerCase();
   if (userId) {
     const row = await env.CONTROL_DB.prepare(
       `SELECT t.id AS tenant_id, t.status AS status, t.data_db_name AS data_db,
@@ -110,7 +113,7 @@ export async function resolveTenant(
       // Fast path: an office whose database IS this Worker's native binding
       // (your original office = tenant #1) uses env.DB directly — no REST hop.
       if (row.data_db === env.NATIVE_DB_ID) {
-        return remember({ tenantId: row.tenant_id, db: env.DB, mode: 'tenant', billing });
+        return remember({ tenantId: row.tenant_id, db: env.DB, mode: 'tenant', billing, email });
       }
       // Every other office is reached over the D1 REST API.
       if (env.CF_ACCOUNT_ID && env.CF_D1_TOKEN) {
@@ -119,7 +122,7 @@ export async function resolveTenant(
           apiToken: env.CF_D1_TOKEN,
           databaseId: row.data_db,
         }) as unknown as D1Database;
-        return remember({ tenantId: row.tenant_id, db, mode: 'tenant', billing });
+        return remember({ tenantId: row.tenant_id, db, mode: 'tenant', billing, email });
       }
     }
   }
