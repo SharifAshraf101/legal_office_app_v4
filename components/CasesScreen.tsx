@@ -98,6 +98,256 @@ export function CasesScreen() {
 
   // Right-click on a case (desktop mouse): edit, entries, details, latest items.
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  // Minimal design only: which statuses and which court the list shows.
+  const [scope, setScope] = useState<'all' | 'active' | 'pending' | 'inactive'>('all');
+  const [courtPick, setCourtPick] = useState('');
+
+  // "Minimal Design": its own layout in the cool white and blue of the minimal
+  // home ("kq-" styles, shared with the clients screen). Heading with four
+  // figure tiles (each narrows the list by status), search beside a status
+  // chooser and a court chooser, and the list as one white card. Same rows,
+  // sort, click and right-click as the other designs.
+  if (state.homeStyle === 'minimalist') {
+    const ar = lang === 'ar';
+    const M = {
+      h: pick(lang, 'תיקים', 'الملفات', 'Cases'),
+      sub: pick(lang, 'ניהול כל תיקי המשרד, מעקב סטטוס ופרטים', 'إدارة جميع ملفات المكتب ومتابعة حالتها وتفاصيلها', "All of the office's cases, their status and details"),
+      ph: pick(lang, 'חיפוש לפי מספר תיק, שם לקוח, נושא, ערכאה...', 'ابحث برقم الملف، اسم الموكل، الموضوع، المحكمة...', 'Search by case number, client name, subject, court...'),
+      total: pick(lang, 'סך התיקים', 'إجمالي الملفات', 'Total cases'),
+      on: pick(lang, 'תיקים פעילים', 'ملفات نشطة', 'Active cases'),
+      wait: pick(lang, 'תיקים ממתינים', 'ملفات معلّقة', 'Pending cases'),
+      off: pick(lang, 'תיקים סגורים', 'ملفات مغلقة', 'Closed cases'),
+      allSt: pick(lang, 'כל הסטטוסים', 'جميع الحالات', 'All statuses'),
+      allCourts: pick(lang, 'כל הערכאות', 'جميع المحاكم', 'All courts'),
+      pickSt: pick(lang, 'סינון לפי סטטוס', 'تصفية حسب الحالة', 'Filter by status'),
+      pickCourt: pick(lang, 'סינון לפי ערכאה', 'تصفية حسب المحكمة', 'Filter by court'),
+      num: pick(lang, 'מספר תיק', 'رقم الملف', 'Case number'),
+      client: pick(lang, 'שם לקוח', 'اسم الموكل', 'Client name'),
+      subject: pick(lang, 'נושא התיק / הערכאה', 'موضوع الملف / المحكمة', 'Subject / court'),
+      phone: pick(lang, 'טלפון', 'الهاتف', 'Phone'),
+      courtNo: pick(lang, "מס' בבית המשפט", 'الرقم في المحكمة', 'Court no.'),
+      tasks: pick(lang, 'משימות פתוחות', 'مهام مفتوحة', 'Open tasks'),
+      actions: pick(lang, 'פעולות', 'إجراءات', 'Actions'),
+      empty: pick(lang, 'אין תיקים התואמים לחיפוש', 'لا توجد ملفات مطابقة للبحث', 'No cases match the search'),
+      sortTip: pick(lang, 'מיון לפי עמודה זו — לחיצה נוספת הופכת את הסדר', 'ترتيب حسب هذا العمود — نقرة ثانية تعكس الترتيب', 'Sort by this column — another click reverses the order'),
+    };
+    type St = 'active' | 'pending' | 'inactive';
+    const stOf = (c: (typeof state.casesArr)[number]): St => (c.status === 'active' ? 'active' : c.status === 'pending' ? 'pending' : 'inactive');
+    const courtOf = (c: (typeof state.casesArr)[number]) => String((ar ? c.courtAr || c.court : c.court) || '').trim();
+    const all = state.casesArr;
+    const count = (s: St) => all.filter((c) => stOf(c) === s).length;
+    const courts = Array.from(new Set(all.map(courtOf).filter(Boolean))).sort((a, b) => a.localeCompare(b, ar ? 'ar' : lang === 'en' ? 'en' : 'he'));
+    const shown = filtered.filter((c) => (scope === 'all' || stOf(c) === scope) && (!courtPick || courtOf(c) === courtPick));
+    const openTasks = new Map<string, number>();
+    for (const x of state.tasksArr) {
+      if (!x.caseId || x.status === 'done') continue;
+      openTasks.set(String(x.caseId), (openTasks.get(String(x.caseId)) || 0) + 1);
+    }
+    const clientById = new Map(state.clients.map((x) => [x.id, x]));
+    const initials = (name: string) =>
+      String(name || '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => Array.from(w)[0] || '')
+        .join('');
+    const tone = (id: string) => {
+      let h = 0;
+      for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+      return h % 6;
+    };
+    const tiles: Array<{ k: string; icon: string; label: string; v: number; to: typeof scope }> = [
+      { k: 'total', icon: 'kq-i-folder', label: M.total, v: all.length, to: 'all' },
+      { k: 'on', icon: 'kq-i-case', label: M.on, v: count('active'), to: 'active' },
+      { k: 'off', icon: 'kq-i-clock', label: M.wait, v: count('pending'), to: 'pending' },
+      { k: 'closed', icon: 'kq-i-archive', label: M.off, v: count('inactive'), to: 'inactive' },
+    ];
+    const heads: Array<{ key?: SortKey; icon?: string; label: string }> = [
+      { key: 'num', label: M.num },
+      { key: 'client', icon: 'kq-i-user', label: M.client },
+      { key: 'subject', icon: 'kq-i-scale', label: M.subject },
+      { icon: 'kq-i-phone', label: M.phone },
+      { key: 'courtNo', icon: 'kq-i-hash', label: M.courtNo },
+      { icon: 'kq-i-check', label: M.tasks },
+      { key: 'status', icon: 'kq-i-pulse', label: t('status') },
+      { label: M.actions },
+    ];
+    return (
+      <section className="kq-root kq-cases">
+        <header className="kq-head">
+          <div className="kq-title">
+            <span className="kq-title-sym" aria-hidden>
+              <i className="kq-i kq-i-folder" />
+            </span>
+            <div className="kq-title-text">
+              <h2 className="kq-h">{M.h}</h2>
+              <p className="kq-sub">{M.sub}</p>
+            </div>
+          </div>
+          <div className="kq-stats">
+            {tiles.map((x) => (
+              <button
+                key={x.k}
+                type="button"
+                className={'kq-stat kq-s-' + x.k + (scope === x.to ? ' kq-stat-on' : '')}
+                aria-pressed={scope === x.to}
+                onClick={() => setScope(x.to)}
+              >
+                <i className={'kq-i ' + x.icon} aria-hidden />
+                <span className="kq-stat-text">
+                  <b>{x.v}</b>
+                  <small>{x.label}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className="kq-bar">
+          <label className="kq-search">
+            <i className="kq-i kq-i-search" aria-hidden />
+            <input
+              id="casesSearchInput"
+              type="search"
+              autoComplete="off"
+              aria-label={searchLabel}
+              placeholder={M.ph}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <select className="kq-scope" aria-label={M.pickSt} value={scope} onChange={(e) => setScope(e.target.value as typeof scope)}>
+            <option value="all">{M.allSt}</option>
+            <option value="active">{t('active')}</option>
+            <option value="pending">{t('pending')}</option>
+            <option value="inactive">{t('inactive')}</option>
+          </select>
+          <select className="kq-scope" aria-label={M.pickCourt} value={courtPick} onChange={(e) => setCourtPick(e.target.value)}>
+            <option value="">{M.allCourts}</option>
+            {courts.map((x) => (
+              <option key={x} value={x}>{x}</option>
+            ))}
+          </select>
+          <MainScreenBackButton />
+        </div>
+        <div className="kq-frame">
+          <div className="kq-cols">
+            {heads.map((hd) => {
+              const key = hd.key;
+              if (!key) {
+                return (
+                  <span key={hd.label}>
+                    {hd.icon && <i className={'kq-i ' + hd.icon} aria-hidden />}
+                    {hd.label}
+                  </span>
+                );
+              }
+              const on = sort.key === key;
+              return (
+                <span
+                  key={key}
+                  role="button"
+                  tabIndex={0}
+                  className={'kq-sort' + (on ? ' kq-sorted' : '')}
+                  title={M.sortTip}
+                  aria-sort={on ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => sortBy(key)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      sortBy(key);
+                    }
+                  }}
+                >
+                  {hd.icon && <i className={'kq-i ' + hd.icon} aria-hidden />}
+                  {hd.label}
+                  <b className="kq-arrow" aria-hidden>{on ? (sort.dir === 1 ? '▲' : '▼') : '↕'}</b>
+                </span>
+              );
+            })}
+          </div>
+          <div className="kq-list" id="casesTableWrap">
+            {shown.length === 0 && <div className="kq-none">{M.empty}</div>}
+            {shown.map((c) => {
+              const st = stOf(c);
+              const who = clientName(c.clientId, state.clients, lang) || '—';
+              const phone = clientById.get(c.clientId)?.phone || '';
+              const n = openTasks.get(String(c.id)) || 0;
+              return (
+                <div
+                  key={c.id}
+                  className="kq-line"
+                  role="button"
+                  tabIndex={0}
+                  data-id={c.id}
+                  onClick={() => openCase(c.id)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openCase(c.id);
+                    }
+                  }}
+                  onContextMenu={(e) => {
+                    if (!hasFineMouse()) return;
+                    e.preventDefault();
+                    setMenu({ id: c.id, x: e.clientX, y: e.clientY });
+                  }}
+                >
+                  <span className="kq-codecell">
+                    <span className="kq-code" dir="ltr">{c.id}</span>
+                  </span>
+                  <span className="kq-name">
+                    <span className={'kq-ini kq-ini-' + tone(String(c.clientId || c.id))} aria-hidden>
+                      {initials(who === '-' || who === '—' ? '' : who) || '–'}
+                    </span>
+                    <span className="kq-name-text">
+                      <b>{who}</b>
+                    </span>
+                  </span>
+                  <span className="kq-subj">
+                    <b>{caseName(c, lang) || '—'}</b>
+                    <small>{courtOf(c) || '—'}</small>
+                  </span>
+                  <span className="kq-tel">
+                    <i className="kq-i kq-i-phone" aria-hidden />
+                    <bdi dir="ltr">{phone || '-'}</bdi>
+                  </span>
+                  <span className="kq-courtno">
+                    <bdi dir="ltr">{c.caseNumber || '—'}</bdi>
+                  </span>
+                  <span className="kq-n" data-label={M.tasks}>
+                    <span className={'kq-pill ' + (n ? 'kq-off' : 'kq-zero')}>{n}</span>
+                  </span>
+                  <span className="kq-n">
+                    <span className={'kq-st kq-st-' + st}>{t(st)}</span>
+                  </span>
+                  <span className="kq-act">
+                    <button
+                      type="button"
+                      className="kq-more"
+                      aria-label={M.actions}
+                      title={M.actions}
+                      onClick={(e) => {
+                        // The same menu a right-click on the row opens.
+                        e.stopPropagation();
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setMenu({ id: c.id, x: r.left, y: r.bottom + 4 });
+                      }}
+                    >
+                      <i className="kq-i kq-i-more" aria-hidden />
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {menu && (
+          <CaseContextMenu caseId={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />
+        )}
+      </section>
+    );
+  }
 
   // "Classic Design" (Settings → home style = classic): the same search, sort,
   // rows, click and right-click handlers, in the dark navy + gold look (the
