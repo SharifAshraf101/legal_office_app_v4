@@ -217,6 +217,7 @@ export function Topbar() {
                 // rule the Settings button has, so the two match in every theme
                 // and screen size (with a shield where Settings draws a gear).
                 id="homeAdminDashboardBtn"
+                title={settingsText('ניהול משתמשים', 'إدارة المستخدمين', 'User management')}
               >
                 <i className="fas fa-user-shield" />
                 <svg
@@ -237,6 +238,7 @@ export function Topbar() {
               type="button"
               className="mini-btn home-settings-only-btn"
               id="homeSettingsOnlyBtn"
+              title={t('settings')}
               aria-haspopup="dialog"
               onClick={() => modalStack.open(<SettingsDrawer />)}
             >

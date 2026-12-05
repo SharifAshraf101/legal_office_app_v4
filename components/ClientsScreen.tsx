@@ -34,6 +34,8 @@ export function ClientsScreen() {
   const { lang } = useT();
   const modalStack = useModalStack();
   const [query, setQuery] = useState('');
+  // Minimal design only: which clients the list shows (all / with an active case / without one).
+  const [scope, setScope] = useState<'all' | 'active' | 'inactive'>('all');
 
   const placeholder =
     pick(lang, 'חיפוש לפי שם לקוח, תעודת זהות או מספר טלפון', 'بحث بحسب اسم الموكل، رقم الهوية أو الهاتف', 'Search by client name, ID number or phone number');
@@ -85,6 +87,196 @@ export function ClientsScreen() {
     e.preventDefault();
     setMenu({ id, x: e.clientX, y: e.clientY });
   };
+
+  // "Minimal Design": the same data and the same actions in the office's light
+  // layout — heading with three figures (each also narrows the list), a search
+  // field beside a scope chooser, and one white table whose last column opens
+  // the menu a right-click opens. "kq-" classes, styled in globals.css.
+  if (state.homeStyle === 'minimalist') {
+    const ar = lang === 'ar';
+    const M = {
+      h: pick(lang, 'לקוחות', 'الموكلون', 'Clients'),
+      sub: pick(lang, 'רשימת לקוחות המשרד וניהול פרטיהם', 'قائمة موكلي المكتب وإدارة بياناتهم', "The office's clients and their details"),
+      ph: pick(lang, 'חיפוש לקוח, ת.ז., טלפון או כל פרט אחר...', 'ابحث عن موكل، رقم هوية، هاتف أو أي معلومة...', 'Search a client, ID number, phone or any other detail...'),
+      id: pick(lang, 'ת.ז.', 'ت. هوية', 'ID'),
+      empty: pick(lang, 'אין לקוחות התואמים לחיפוש', 'لا يوجد موكلون مطابقون للبحث', 'No clients match the search'),
+      total: pick(lang, 'סך הלקוחות', 'إجمالي الموكلين', 'Total clients'),
+      on: pick(lang, 'לקוחות פעילים', 'موكلون نشطون', 'Active clients'),
+      off: pick(lang, 'לקוחות לא פעילים', 'موكلون غير نشطين', 'Inactive clients'),
+      all: pick(lang, 'כל הלקוחות', 'جميع الموكلين', 'All clients'),
+      scope: pick(lang, 'אילו לקוחות להציג', 'أي الموكلين يُعرض', 'Which clients to show'),
+      num: pick(lang, "מס' לקוח", 'رقم الموكل', 'Client no.'),
+      actions: pick(lang, 'פעולות', 'إجراءات', 'Actions'),
+    };
+    const activeIds = new Set(state.casesArr.filter((c) => c.status === 'active').map((c) => c.clientId));
+    const shown = scope === 'all' ? filtered : filtered.filter((c) => activeIds.has(c.id) === (scope === 'active'));
+    const initials = (name: string) =>
+      String(name || '')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => Array.from(w)[0] || '')
+        .join('');
+    const tone = (id: string) => {
+      let h = 0;
+      for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 997;
+      return h % 6;
+    };
+    const tiles = [
+      { k: 'total', icon: 'kq-i-card', label: M.total, v: totals.total, to: 'all' as const },
+      { k: 'on', icon: 'kq-i-users', label: M.on, v: totals.activeClients, to: 'active' as const },
+      { k: 'off', icon: 'kq-i-userx', label: M.off, v: totals.inactiveClients, to: 'inactive' as const },
+    ];
+    return (
+      <section className="kq-root">
+        <header className="kq-head">
+          <div className="kq-title">
+            <span className="kq-title-sym" aria-hidden>
+              <i className="kq-i kq-i-users" />
+            </span>
+            <div className="kq-title-text">
+              <h2 className="kq-h">{M.h}</h2>
+              <p className="kq-sub">{M.sub}</p>
+            </div>
+          </div>
+          <div className="kq-stats">
+            {tiles.map((t) => (
+              <button
+                key={t.k}
+                type="button"
+                className={'kq-stat kq-s-' + t.k + (scope === t.to ? ' kq-stat-on' : '')}
+                aria-pressed={scope === t.to}
+                onClick={() => setScope(t.to)}
+              >
+                <i className={'kq-i ' + t.icon} aria-hidden />
+                <span className="kq-stat-text">
+                  <b>{t.v}</b>
+                  <small>{t.label}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className="kq-bar">
+          <label className="kq-search">
+            <i className="kq-i kq-i-search" aria-hidden />
+            <input
+              id="clientsSearchInput"
+              type="search"
+              autoComplete="off"
+              aria-label={searchLabel}
+              placeholder={M.ph}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <select className="kq-scope" aria-label={M.scope} value={scope} onChange={(e) => setScope(e.target.value as typeof scope)}>
+            <option value="all">{M.all}</option>
+            <option value="active">{M.on}</option>
+            <option value="inactive">{M.off}</option>
+          </select>
+          <MainScreenBackButton />
+        </div>
+        <div className="kq-frame">
+          <div className="kq-cols" aria-hidden>
+            <span>{M.num}</span>
+            <span>
+              <i className="kq-i kq-i-user" />
+              {clientHead}
+            </span>
+            <span>
+              <i className="kq-i kq-i-phone" />
+              {phoneHead}
+            </span>
+            <span>
+              <i className="kq-i kq-i-case" />
+              {activeHead}
+            </span>
+            <span>
+              <i className="kq-i kq-i-archive" />
+              {closedHead}
+            </span>
+            <span>{M.actions}</span>
+          </div>
+          <div className="kq-list" id="clientsListWrap">
+            {shown.length === 0 && <div className="kq-none">{M.empty}</div>}
+            {shown.map((c) => {
+              const displayName = ar ? c.nameAr || c.name : c.name;
+              const otherRaw = String((ar ? c.name : c.nameAr) || '').trim();
+              const otherName = otherRaw && otherRaw !== String(displayName || '').trim() ? otherRaw : '';
+              const counts = clientCaseCounts(c.id, state.casesArr);
+              return (
+                <div
+                  key={c.id}
+                  className="kq-line"
+                  role="button"
+                  tabIndex={0}
+                  data-id={c.id}
+                  onClick={() => openClient(c.id)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openClient(c.id);
+                    }
+                  }}
+                  onContextMenu={(e) => onRowMenu(e, c.id)}
+                >
+                  <span className="kq-num" dir="ltr">{c.id}</span>
+                  <span className="kq-name">
+                    <span className={'kq-ini kq-ini-' + tone(c.id)} aria-hidden>
+                      {initials(displayName || '')}
+                    </span>
+                    <span className="kq-name-text">
+                      <b>{displayName}</b>
+                      <small>
+                        {M.id}: <bdi>{c.idNumber || '-'}</bdi>
+                      </small>
+                    </span>
+                    {/* The client's name in the other language, toward the phone column. */}
+                    {otherName && (
+                      <span className="kq-other" lang={ar ? 'he' : 'ar'} dir="rtl">
+                        {otherName}
+                      </span>
+                    )}
+                  </span>
+                  <span className="kq-tel">
+                    <i className="kq-i kq-i-phone" aria-hidden />
+                    <bdi dir="ltr">{c.phone || '-'}</bdi>
+                  </span>
+                  <span className="kq-n" data-label={activeHead}>
+                    <span className="kq-pill kq-on">{counts.active}</span>
+                  </span>
+                  <span className="kq-n" data-label={closedHead}>
+                    <span className="kq-pill kq-off">{counts.closed}</span>
+                  </span>
+                  <span className="kq-act">
+                    <button
+                      type="button"
+                      className="kq-more"
+                      aria-label={M.actions}
+                      title={M.actions}
+                      onClick={(e) => {
+                        // The same menu a right-click on the row opens.
+                        e.stopPropagation();
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setMenu({ id: c.id, x: r.left, y: r.bottom + 4 });
+                      }}
+                    >
+                      <i className="kq-i kq-i-more" aria-hidden />
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        {menu && (
+          <ClientContextMenu clientId={menu.id} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />
+        )}
+      </section>
+    );
+  }
 
   // "Classic Design" (Settings → home style = classic): the same search, rows,
   // click and right-click handlers, laid out in the dark navy + gold look.

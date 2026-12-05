@@ -12,10 +12,10 @@ import { UsefulFormsModal, usefulFormsLabel } from './UsefulFormsModal';
 /**
  * Home page — "Minimalist Design" (Settings → home style = minimalist).
  *
- * An editorial page from the office's design: kicker, large greeting, two
- * live figures, today's date in a gold numeral; a row of three text links
+ * A light, cool page from the office's design: kicker, large greeting, two
+ * live figures, today's date in a pale-blue chip; a row of text links
  * (daily briefing · upcoming events · financial analysis) and the four main
- * cards as a numbered 2×2 grid of hairline cells. Every control does what
+ * cards as a numbered 2×2 grid of white cards. Every control does what
  * its counterpart on the other home styles does (same SET_TAB targets, the
  * same upcoming-agenda modal). "mn-" prefix — clear of the app-wide
  * [class*=…] rules.
@@ -111,7 +111,7 @@ export function MinimalHome({
     new Intl.DateTimeFormat(loc, { ...o, timeZone: 'Asia/Jerusalem' }).format(now);
   const day = fmt({ day: 'numeric' });
   const weekday = fmt({ weekday: 'long' });
-  const monthYear = fmt({ month: 'long', year: 'numeric' });
+  const fullDate = fmt({ day: 'numeric', month: 'long', year: 'numeric' });
 
   const tiles = [...cards].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).slice(0, 4);
 
@@ -134,11 +134,12 @@ export function MinimalHome({
             </button>
           </p>
         </div>
-        <button type="button" className="mn-date" onClick={() => go('calendar')} aria-label={`${weekday} ${day} ${monthYear}`}>
+        <button type="button" className="mn-date" onClick={() => go('calendar')} aria-label={`${weekday} ${fullDate}`}>
+          <i className="far fa-calendar-days mn-cal" aria-hidden />
           <span className="mn-dd">{day}</span>
           <span className="mn-day">
             <b>{weekday}</b>
-            <small>{monthYear}</small>
+            <small>{fullDate}</small>
           </span>
         </button>
       </header>
