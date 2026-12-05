@@ -428,6 +428,10 @@ export async function fileMail(env: Env, office: MailOffice, deps: FilingDeps, m
     .prepare('SELECT id, file_key, filed_doc_id, filed_case_id, filing_status FROM nm_documents WHERE href = ?1')
     .bind(href)
     .first<{ id: number; file_key: string | null; filed_doc_id: string | null; filed_case_id: string | null; filing_status: string | null }>();
+  // Deleted by the office as unrelated to its cases: not read or filed again.
+  if (seen && seen.filing_status === 'deleted') {
+    return { status: 200, body: { ok: true, repeated: true, id: seen.id, status: 'skipped', reason: 'deleted' } };
+  }
   if (seen && seen.file_key) {
     return {
       status: 200,

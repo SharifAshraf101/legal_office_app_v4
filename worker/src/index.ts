@@ -32,6 +32,7 @@ import {
   netSyncPending,
   netSyncRetryPending,
   netSyncReviewed,
+  netSyncDeleteMail,
   netSyncStoreFile,
   type FilingDeps,
 } from './netsync';
@@ -1316,6 +1317,11 @@ if (method === 'POST' && path === '/api/whatsapp-messages') {
     if (method === 'POST' && path === '/api/netmishpat/file-to-case') {
       const b = (await request.json().catch(() => ({}))) as { id?: unknown; force?: unknown; caseId?: unknown };
       const r = await netSyncFileToCaseRoute(env, ctx, b, filingDeps(env, ctx.tenantId));
+      return json(r.body, request, env, r.status);
+    }
+    if (method === 'POST' && path === '/api/netmishpat/mail-delete') {
+      await ensureNetTables(env, ctx);
+      const r = await netSyncDeleteMail(env, ctx, (await request.json().catch(() => ({}))) as { id?: unknown });
       return json(r.body, request, env, r.status);
     }
     if (method === 'POST' && path === '/api/netmishpat/reviewed') {

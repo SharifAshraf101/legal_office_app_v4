@@ -100,8 +100,8 @@ export async function netSyncOverview(env: Env, ctx: Ctx): Promise<Result> {
     const [counts, documents, cases, snapshots] = await ctx.db.batch([
       ctx.db.prepare(
         `SELECT (SELECT COUNT(*) FROM nm_cases) AS cases,
-                (SELECT COUNT(*) FROM nm_documents) AS documents,
-                (SELECT COUNT(*) FROM nm_documents WHERE reviewed = 0) AS unreviewed,
+                (SELECT COUNT(*) FROM nm_documents WHERE COALESCE(filing_status, '') <> 'deleted') AS documents,
+                (SELECT COUNT(*) FROM nm_documents WHERE reviewed = 0 AND COALESCE(filing_status, '') <> 'deleted') AS unreviewed,
                 (SELECT COUNT(*) FROM nm_snapshots) AS snapshots,
                 (SELECT MAX(created_at) FROM nm_snapshots) AS last_sync`,
       ),
@@ -111,6 +111,7 @@ export async function netSyncOverview(env: Env, ctx: Ctx): Promise<Result> {
                 (file_key IS NOT NULL) AS has_file, file_size,
                 filed_doc_id, filed_case_id, filing_status
            FROM nm_documents
+          WHERE COALESCE(filing_status, '') <> 'deleted'
           ORDER BY reviewed ASC, COALESCE(doc_date, substr(first_seen_at, 1, 10)) DESC, id ASC
           LIMIT 300`,
       ),
@@ -138,6 +139,75 @@ export async function netSyncOverview(env: Env, ctx: Ctx): Promise<Result> {
     if (missingSchema(e)) return { status: 200, body: { ...base, ready: false } };
     throw e;
   }
+}
+
+/**
+ * POST /api/netmishpat/mail-delete  { id }
+ *
+ * Removes a document that arrived by e-mail and has nothing to do with the
+ * office's cases. The stored file is deleted; if the document was already
+ * filed in a case, the case's document row goes too, with the rows derived
+ * from it (summary, reply draft, suggested action) — the same clean-up as a
+ * document deleted from the case screen. The copy in the office's own file
+ * storage is not touched.
+ *
+ * The record itself stays as an empty marker (`filing_status = 'deleted'`),
+ * hidden from every list: the same attachment sent again is then recognised
+ * and left alone, instead of being read and filed a second time.
+ */
+export async function netSyncDeleteMail(env: Env, ctx: Ctx, body: { id?: unknown }): Promise<Result> {
+  const id = Number(body.id);
+  if (!Number.isInteger(id)) return { status: 400, body: { error: 'id required' } };
+  const row = await ctx.db
+    .prepare('SELECT id, source, file_key, filed_doc_id FROM nm_documents WHERE id = ?1')
+    .bind(id)
+    .first<{ id: number; source: string; file_key: string | null; filed_doc_id: string | null }>();
+  if (!row) return { status: 404, body: { error: 'not found' } };
+  if (row.source !== 'mail') return { status: 400, body: { error: 'only mail documents can be deleted' } };
+
+  const docId = String(row.filed_doc_id || '').trim().toUpperCase();
+  if (/^DOC-\d+$/.test(docId)) {
+    const cleanup = [
+      ctx.db.prepare('DELETE FROM documents WHERE user_id = ?1 AND upper(source_id) = ?2').bind(ctx.tenantId, docId),
+      ctx.db
+        .prepare('DELETE FROM drafts WHERE user_id = ?1 AND (upper(document_source_id) = ?2 OR upper(source_id) = ?3)')
+        .bind(ctx.tenantId, docId, 'DRAFT-' + docId),
+      ctx.db
+        .prepare("DELETE FROM file_summary WHERE upper(file_name) LIKE '%' || ?1 || '.%' OR upper(file_name) LIKE '%' || ?1")
+        .bind(docId),
+      ctx.db
+        .prepare(
+          "DELETE FROM case_suggested_actions WHERE upper(document_name) LIKE '%' || ?1 || '.%' OR upper(document_name) LIKE '%' || ?1",
+        )
+        .bind(docId),
+    ];
+    // One at a time: an office database without one of these tables must not stop the others.
+    for (const stmt of cleanup) {
+      try {
+        await stmt.run();
+      } catch {
+        // table missing in this office's schema
+      }
+    }
+  }
+  if (row.file_key) {
+    try {
+      await env.DOCS.delete(row.file_key);
+    } catch (e) {
+      console.warn('[netsync] stored mail file could not be deleted', e);
+    }
+  }
+  await ctx.db
+    .prepare(
+      `UPDATE nm_documents
+          SET filing_status = 'deleted', reviewed = 1, file_key = NULL, file_size = NULL,
+              title = NULL, summary = NULL, case_name = NULL, case_number = NULL, doc_type = NULL,
+              filed_doc_id = NULL, filed_case_id = NULL
+        WHERE id = ?1`,
+    )
+    .bind(id)
+    .run();
+  return { status: 200, body: { ok: true, removedFromCase: /^DOC-\d+$/.test(docId) ? docId : null } };
 }
 
 /** POST /api/netmishpat/reviewed  { id, reviewed } | { all: true } */

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/hooks/useT';
+import { useDeleteConfirm } from '@/hooks/useDeleteConfirm';
+import { removeDocumentEverywhere } from '@/lib/documents';
 import { useAppState } from '@/hooks/useAppState';
 import { formatDMYTime } from '@/lib/dates';
 import { officeAuthHeader } from '@/lib/officeToken';
@@ -98,6 +100,9 @@ const L = {
     stDuplicate: 'נראה שכבר מתויק בתיק',
     stError: 'התיוק נכשל',
     mark: 'נבדק',
+    del: 'מחיקה',
+    delAsk: 'למחוק את המסמך שהגיע במייל? הרשומה והקובץ יימחקו.',
+    delAskFiled: (doc: string, cs: string) => `למחוק את המסמך שהגיע במייל? הוא יוסר גם מהתיק ${cs} (${doc}), יחד עם הסיכום שלו.`,
     unmark: 'החזר לחדשים',
   },
   ar: {
@@ -153,6 +158,9 @@ const L = {
     stDuplicate: 'يبدو أنه محفوظ في الملف من قبل',
     stError: 'فشل الحفظ',
     mark: 'تمت المراجعة',
+    del: 'حذف',
+    delAsk: 'هل تريد حذف المستند الذي وصل بالبريد؟ سيُحذف السجل والملف.',
+    delAskFiled: (doc: string, cs: string) => `هل تريد حذف المستند الذي وصل بالبريد؟ سيُزال أيضًا من الملف ${cs} (${doc}) مع ملخّصه.`,
     unmark: 'أعد إلى الجديدة',
   },
   en: {
@@ -208,6 +216,9 @@ const L = {
     stDuplicate: 'It seems to be filed in the case already',
     stError: 'Filing failed',
     mark: 'Checked',
+    del: 'Delete',
+    delAsk: 'Delete the document that arrived by e-mail? The record and the file will be deleted.',
+    delAskFiled: (doc: string, cs: string) => `Delete the document that arrived by e-mail? It will also be removed from case ${cs} (${doc}), together with its summary.`,
     unmark: 'Move back to new',
   },
 };
@@ -220,7 +231,7 @@ function when(iso: string | null | undefined): string {
 
 export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang } = useT();
-  const { state } = useAppState();
+  const { state, dispatch } = useAppState();
   const t = L[lang];
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState(false);
@@ -246,6 +257,20 @@ export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const confirmDelete = useDeleteConfirm();
+  const deleteMail = async (d: { id: number; filed_doc_id: string | null; filed_case_id: string | null }) => {
+    const ok = await confirmDelete(d.filed_doc_id ? t.delAskFiled(d.filed_doc_id, d.filed_case_id || '') : t.delAsk);
+    if (!ok) return;
+    // Out of this browser's copy of the case as well (and the hearings filed from it),
+    // so the next save does not write the document back.
+    if (d.filed_doc_id) {
+      const next = removeDocumentEverywhere(d.filed_doc_id, state.documentsArr, state.eventsList);
+      dispatch({ type: 'SET_DOCUMENTS', documents: next.documents });
+      if (next.eventsChanged) dispatch({ type: 'SET_EVENTS', events: next.events });
+    }
+    await post('/api/netmishpat/mail-delete', { id: d.id });
+  };
 
   const post = async (path: string, body: unknown) => {
     try {
@@ -528,6 +553,9 @@ export function MailInboxScreen({ embedded = false }: { embedded?: boolean } = {
                               {d.reviewed ? t.unmark : t.mark}
                             </button>
                           )}
+                          <button type="button" className="ns-btn ns-btn-del" onClick={() => void deleteMail(d)} title={t.del} aria-label={t.del}>
+                            <i className="fas fa-trash" aria-hidden="true" />
+                          </button>
                         </td>
                       </tr>
                     ))}

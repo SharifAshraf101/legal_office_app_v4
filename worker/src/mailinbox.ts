@@ -104,7 +104,7 @@ export async function mailInboxOverview(
         `SELECT id, title, case_number, first_seen_at, reviewed, doc_date, doc_type, summary, case_name,
                 (file_key IS NOT NULL) AS has_file, filed_doc_id, filed_case_id, filing_status
            FROM nm_documents
-          WHERE source = 'mail'
+          WHERE source = 'mail' AND COALESCE(filing_status, '') <> 'deleted'
           ORDER BY (filed_doc_id IS NOT NULL) ASC, id DESC
           LIMIT 200`,
       )
