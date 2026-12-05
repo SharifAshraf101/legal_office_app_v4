@@ -8,7 +8,7 @@ import { officeAuthHeader } from './officeToken';
 
 const WORKER_URL = (process.env.NEXT_PUBLIC_WORKER_URL || '').replace(/\/$/, '');
 /** The app's public address — the same one the client-bot links use. */
-const PUBLIC_APP_URL = 'https://legal-office-app-v4.vercel.app';
+const PUBLIC_APP_URL = 'https://mohamy-ai.com';
 
 /** Where the signature goes: a page and a box on it, as fractions of the page
  *  (0–1) measured from its TOP-LEFT corner, so it survives any zoom. */

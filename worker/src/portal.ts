@@ -10,7 +10,7 @@ import type { Env } from './db';
 import { configForTenant, tenantDb } from './whatsapp';
 
 const PORTAL_TTL_DAYS = 7;
-const DEFAULT_PORTAL_BASE = 'https://legal-office-app-v4.vercel.app';
+const DEFAULT_PORTAL_BASE = 'https://mohamy-ai.com';
 
 const b64url = (s: string) =>
   btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

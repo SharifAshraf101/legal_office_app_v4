@@ -57,7 +57,7 @@ export interface ClientRow {
  *  CORS-allowed by the worker). Override with PORTAL_BASE_URL. */
 export function resolvePortalBase(): string {
   return (
-    process.env.PORTAL_BASE_URL || 'https://legal-office-app-v4.vercel.app'
+    process.env.PORTAL_BASE_URL || 'https://mohamy-ai.com'
   ).replace(/\/$/, '');
 }
 
