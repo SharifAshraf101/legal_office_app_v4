@@ -185,7 +185,7 @@ const en: BillingTexts = {
   kMrrSub: 'Sum of the paying subscriptions\' prices — now',
   kOutstanding: 'Outstanding',
   kOutstandingSub: (offices: string) => `Offices: ${offices} · one month's price each`,
-  kComplimentary: 'Complimentary offices',
+  kComplimentary: 'Offices exempt from payment',
   kComplimentarySub: 'Manual activation — now',
   nonIls: (count: string) => `Payments recorded in another currency in the period: ${count}. They are counted, but not included in the amount collected.`,
 
@@ -194,7 +194,7 @@ const en: BillingTexts = {
     transactions: 'Transactions',
     outstanding: 'Outstanding',
     upcoming: 'Upcoming',
-    complimentary: 'Complimentary',
+    complimentary: 'Exempt from payment',
   },
 
   filterOffice: 'Office',
@@ -245,7 +245,7 @@ const en: BillingTexts = {
   accessFull: 'Full access',
   noOutstanding: 'No office has an outstanding payment.',
   noUpcoming: (days: number) => `No subscription ends within ${enDays(days)}.`,
-  noComplimentary: 'There are no complimentary offices.',
+  noComplimentary: 'No office is exempt from payment.',
 };
 
 export const billingTexts: Dict<BillingTexts> = { he, ar, en };

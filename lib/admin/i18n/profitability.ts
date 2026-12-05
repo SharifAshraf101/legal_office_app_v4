@@ -138,7 +138,7 @@ const ar: ProfitabilityTexts = {
   cBand: 'التصنيف',
   cSubscription: 'حالة الاشتراك',
   tagTrial: 'فترة تجريبية',
-  tagComplimentary: 'إعفاء من الدفع',
+  tagComplimentary: 'معفى من الدفع',
   tagArchived: 'في الأرشيف',
   tagSuspended: 'معلّق',
   tagPending: 'بانتظار الموافقة',

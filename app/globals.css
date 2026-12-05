@@ -44316,6 +44316,7 @@ html body .cd-root .cd-cta{display:none}
   html body #content .cd-root.cd-modern .cd-go{position:absolute;top:20px;left:24px;margin:0;width:36px;height:36px;border-radius:50%;border:1px solid var(--m-line);background:#fff}
   html[dir="ltr"] body #content .cd-root.cd-modern .cd-go{left:auto;right:24px}
   html body #content .cd-root.cd-modern .cd-go i{transform:scaleX(-1);color:#4b5563!important;-webkit-text-fill-color:#4b5563!important;font-size:13px!important}
+  html[dir="ltr"] body #content .cd-root.cd-modern .cd-go i{transform:none}
   html body #content .cd-root.cd-modern .cd-tile[data-k="cases"] .cd-go{background:#efe9fe;border-color:#dcd0fb}
   html body #content .cd-root.cd-modern .cd-tile-sym{width:58px;height:58px;border-radius:14px;background:var(--mt-bg,#eef2ff);border:1px solid var(--mt-bd,#dbe3fb)}
   html body #content .cd-root.cd-modern .cd-tile-sym i{font-size:26px!important;background:none;color:var(--mt,#2563eb)!important;-webkit-text-fill-color:var(--mt,#2563eb)!important;filter:none}

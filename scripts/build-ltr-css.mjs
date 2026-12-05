@@ -219,6 +219,9 @@ function walk(container, into) {
       return;
     }
     if (node.type !== 'rule') return;
+    // A rule already written for a left-to-right page says what it means: mirroring it
+    // would turn it back to the right-to-left side.
+    if (/\[dir=["']?ltr/.test(node.selector)) return;
 
     // layer → group → declarations
     const out = { important: new Map(), normal: new Map(), resetImportant: new Map(), resetNormal: new Map() };

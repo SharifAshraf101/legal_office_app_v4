@@ -105,7 +105,7 @@ const en: SubscriptionsTexts = {
     past_due: 'In grace',
     expired: 'Expired',
     canceled: 'Cancelled',
-    manual: 'Complimentary',
+    manual: 'Exempt from payment',
     soon: 'Expiring soon',
   },
   soonHelp: (days: number) => `"Expiring soon": a trial or a paid period that ends within ${enDays(days)}.`,

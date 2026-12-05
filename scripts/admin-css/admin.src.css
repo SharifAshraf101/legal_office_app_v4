@@ -42,7 +42,7 @@
   text-align: start;
   -webkit-text-fill-color: currentColor;
 }
-.sa-root[lang="ar"] { --sa-font: "Cairo", "Tajawal", system-ui, sans-serif; --sa-lh: 1.75; }
+.sa-root[lang="ar"] { --sa-font: "Cairo", "Tajawal", "Heebo", system-ui, sans-serif; --sa-lh: 1.75; }
 .sa-root[lang="en"] { --sa-font: "Inter", "Segoe UI", system-ui, sans-serif; --sa-lh: 1.45; }
 
 /* ---- Reset against app/globals.css (it styles bare elements under html[lang]) ---- */
@@ -267,7 +267,7 @@
 .sa-root .sa-skel-table .sa-skel-line { block-size: 20px; }
 
 /* ---- Tabs ---- */
-.sa-root .sa-tabs { display: flex; gap: 2px; overflow-x: auto; border-block-end: 1px solid var(--sa-line); scrollbar-width: thin; }
+.sa-root .sa-tabs { display: flex; gap: 2px; overflow-x: auto; overflow-y: hidden; border-block-end: 1px solid var(--sa-line); scrollbar-width: thin; }
 .sa-root .sa-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-block-end: 2px solid transparent; margin-block-end: -1px; color: var(--sa-muted); font-size: 13.5px; font-weight: 500; line-height: 1.4; white-space: nowrap; flex: none; }
 .sa-root .sa-tab:hover { color: var(--sa-navy); }
 .sa-root .sa-tab-on { color: var(--sa-navy); border-block-end-color: var(--sa-gold); font-weight: 700; }
@@ -364,6 +364,11 @@
 .sa-root .sa-table .sa-th-actions { inline-size: 44px; padding-inline: 6px; text-align: end; }
 .sa-root .sa-table td.sa-th-actions { position: sticky; inset-inline-end: 0; z-index: 1; border-inline-start: 1px solid var(--sa-line); }
 .sa-root .sa-table thead th.sa-th-actions { inset-inline-end: 0; z-index: 3; border-inline-start: 1px solid #d4d8de; }
+/* Narrow screens: the actions column scrolls with the row instead of covering the last cells. */
+@media (max-width: 900px) {
+  .sa-root .sa-table td.sa-th-actions { position: static; }
+  .sa-root .sa-table thead th.sa-th-actions { inset-inline-end: auto; }
+}
 .sa-root .sa-th-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--sa-muted); font-size: 12px; font-weight: 600; }
 .sa-root .sa-th-sort > i { font-size: 10px; opacity: 0.55; }
 .sa-root .sa-th-sort:hover, .sa-root .sa-th-sort-on { color: var(--sa-navy); }

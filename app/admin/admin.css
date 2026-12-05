@@ -25,7 +25,7 @@
 
 @layer sa {
 .sa-root { --sa-bg: #f7f5ef; --sa-navy: #14283f; --sa-text: #172538; --sa-gold: #b99a57; --sa-surface: #ffffff; --sa-line: #e2e5ea; --sa-success: #16805d; --sa-warning: #c88a24; --sa-danger: #bd3939; --sa-info: #2f5d8a; --sa-muted: #5b6676; --sa-subtle: #f3f4f6; --sa-success-bg: #e8f3ee; --sa-warning-bg: #faf1df; --sa-warning-text: #7d5208; --sa-danger-bg: #f8e9e9; --sa-info-bg: #e9eff6; --sa-gold-bg: #f5efe0; --sa-gold-text: #6f5822; --sa-neutral-bg: #eef0f3; --sa-radius: 8px; --sa-shadow: 0 1px 2px rgba(20, 40, 63, 0.05); --sa-shadow-pop: 0 8px 28px rgba(20, 40, 63, 0.16); --sa-side-w: 248px; --sa-font: "Heebo", "Assistant", system-ui, sans-serif; --sa-lh: 1.5; --sa-fs: 13.5px; position: fixed !important; inset: 0 !important; z-index: 0 !important; display: grid !important; grid-template-columns: var(--sa-side-w) minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; background: var(--sa-bg) !important; color: var(--sa-text) !important; color-scheme: light !important; font-size: var(--sa-fs) !important; line-height: var(--sa-lh) !important; font-weight: 400 !important; letter-spacing: 0 !important; text-align: start !important; -webkit-text-fill-color: currentColor !important; }
-.sa-root[lang="ar"] { --sa-font: "Cairo", "Tajawal", system-ui, sans-serif; --sa-lh: 1.75; }
+.sa-root[lang="ar"] { --sa-font: "Cairo", "Tajawal", "Heebo", system-ui, sans-serif; --sa-lh: 1.75; }
 .sa-root[lang="en"] { --sa-font: "Inter", "Segoe UI", system-ui, sans-serif; --sa-lh: 1.45; }
 
 /* ---- Reset against app/globals.css (it styles bare elements under html[lang]) ---- */
@@ -243,7 +243,7 @@
 .sa-root .sa-skel-table .sa-skel-line { block-size: 20px !important; }
 
 /* ---- Tabs ---- */
-.sa-root .sa-tabs { display: flex !important; gap: 2px !important; overflow-x: auto !important; border-block-end: 1px solid var(--sa-line) !important; scrollbar-width: thin !important; }
+.sa-root .sa-tabs { display: flex !important; gap: 2px !important; overflow-x: auto !important; overflow-y: hidden !important; border-block-end: 1px solid var(--sa-line) !important; scrollbar-width: thin !important; }
 .sa-root .sa-tab { display: inline-flex !important; align-items: center !important; gap: 7px !important; padding: 8px 12px !important; border-block-end: 2px solid transparent !important; margin-block-end: -1px !important; color: var(--sa-muted) !important; font-size: 13.5px !important; font-weight: 500 !important; line-height: 1.4 !important; white-space: nowrap !important; flex: none !important; }
 .sa-root .sa-tab:hover { color: var(--sa-navy) !important; }
 .sa-root .sa-tab-on { color: var(--sa-navy) !important; border-block-end-color: var(--sa-gold) !important; font-weight: 700 !important; }
@@ -340,6 +340,11 @@
 .sa-root .sa-table .sa-th-actions { inline-size: 44px !important; padding-inline: 6px !important; text-align: end !important; }
 .sa-root .sa-table td.sa-th-actions { position: sticky !important; inset-inline-end: 0 !important; z-index: 1 !important; border-inline-start: 1px solid var(--sa-line) !important; }
 .sa-root .sa-table thead th.sa-th-actions { inset-inline-end: 0 !important; z-index: 3 !important; border-inline-start: 1px solid #d4d8de !important; }
+/* Narrow screens: the actions column scrolls with the row instead of covering the last cells. */
+@media (max-width: 900px) {
+  .sa-root .sa-table td.sa-th-actions { position: static !important; }
+  .sa-root .sa-table thead th.sa-th-actions { inset-inline-end: auto !important; }
+}
 .sa-root .sa-th-sort { display: inline-flex !important; align-items: center !important; gap: 6px !important; color: var(--sa-muted) !important; font-size: 12px !important; font-weight: 600 !important; }
 .sa-root .sa-th-sort > i { font-size: 10px !important; opacity: 0.55 !important; }
 .sa-root .sa-th-sort:hover, .sa-root .sa-th-sort-on { color: var(--sa-navy) !important; }

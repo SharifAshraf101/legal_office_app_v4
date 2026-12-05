@@ -113,7 +113,7 @@ export function Topbar() {
         : qa.label === 'newEvent'
           ? t('newEvent')
           : qa.label === 'newAppointment'
-            ? settingsText('הוספת מועד חדש', 'إضافة موعد جديد', 'Add new appointment')
+            ? settingsText('הוספת מועד חדש', 'إضافة موعد جديد', 'New appointment')
             : qa.label === 'newDocument'
               ? settingsText('מסמך חדש', 'مستند جديد', 'New document')
               : qa.label === 'newTask'

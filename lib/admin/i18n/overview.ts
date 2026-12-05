@@ -154,7 +154,7 @@ const en: OverviewTexts = {
   kAlerts: 'Open alerts',
   kPlatformBudget: 'Platform AI budget',
   totalBreakdown: (suspended, archived) => `Suspended: ${suspended} · Archived: ${archived}`,
-  complimentary: (n) => `Complimentary: ${n}`,
+  complimentary: (n) => `Exempt from payment: ${n}`,
   mrrSub: 'Sum of the monthly prices of the offices paying now',
   paymentsCount: (n) => `${n} payments`,
   exVat: (amount) => `Excl. VAT: ${amount}`,

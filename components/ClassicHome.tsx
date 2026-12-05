@@ -94,7 +94,7 @@ const TXT = {
     todayEvents: 'Events today',
     openTasks: 'Open tasks',
     closedFiles: 'Closed cases',
-    collected: (month: string) => 'Collected in ' + month,
+    collected: (month: string) => 'Collected in ' + month.slice(0, 3),
     debt: 'Debts (to collect)',
     desc: {
       contacts: 'Manage client details and their cases',
