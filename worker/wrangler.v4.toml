@@ -67,8 +67,15 @@ bucket_name = "legal-office-photos-v4"
 binding = "DOCS"
 bucket_name = "legal-office-docs-v4"
 
+# --- The system's own outgoing mail (password reset, address confirmation) ---
+# Cloudflare Email Sending; the domain (MAIL_DOMAIN) must be onboarded to it.
+[[send_email]]
+name = "EMAIL"
+
 # --- Non-secret config (committed) ---
 [vars]
+# "on": a new office is opened only after its e-mail address is confirmed.
+EMAIL_VERIFICATION = "off"
 ALLOWED_ORIGIN = "http://localhost:3000,http://localhost:3001,https://legal-office-app-v4.vercel.app,https://mohamy-ai.com,https://www.mohamy-ai.com"
 USER_ID = "c0307382-5fd2-4a2b-88df-40b22bb9ad26"
 # Fresh token for the v4 stack (kept separate from v3). The app (.env.local)

@@ -64,6 +64,19 @@ export interface Env {
   ADMIN_EMAILS?: string;
   /** Public app origin for client bot links (default: the Vercel app). */
   PORTAL_BASE_URL?: string;
+  /** Cloudflare Email Sending: the system's own outgoing mail (mailer.ts). */
+  EMAIL?: {
+    send(message: {
+      to: string;
+      from: string | { email: string; name: string };
+      subject: string;
+      html?: string;
+      text?: string;
+    }): Promise<{ messageId: string }>;
+  };
+  /** "on": a new office is opened only once its e-mail address is confirmed
+   *  (auth.ts). Anything else: it is opened at once, as before. */
+  EMAIL_VERIFICATION?: string;
   /** Cloudflare Turnstile secret: with it set, opening an office needs the
    *  "not a robot" token (guard.ts). */
   TURNSTILE_SECRET_KEY?: string;

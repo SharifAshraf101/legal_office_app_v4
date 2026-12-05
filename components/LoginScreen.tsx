@@ -8,7 +8,7 @@
 // operator approves it by hand.
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { signIn, signUp } from '@/lib/officeAuth';
+import { EMAIL_VERIFICATION_ON, requestPasswordReset, sendVerificationEmail, signIn, signUp } from '@/lib/officeAuth';
 import { hasAdminToken, officeAuthHeader } from '@/lib/officeToken';
 import { ROBOT_CHECK_HEADER, ROBOT_CHECK_SITE_KEY, RobotCheck } from './RobotCheck';
 import type { Lang } from '@/types';
@@ -76,7 +76,11 @@ const STRINGS = {
 
 export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   const t = STRINGS[lang] || STRINGS.he;
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signin');
+  const L = (he: string, ar: string) => (lang === 'ar' ? ar : he);
+  // A message that takes the form's place: "a link was sent", and the like.
+  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
+  const [resent, setResent] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [officeName, setOfficeName] = useState('');
@@ -100,12 +104,29 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) {
+    if (mode !== 'forgot' && password.length < 8) {
       setError(t.minPass);
       return;
     }
     setBusy(true);
     try {
+      if (mode === 'forgot') {
+        const res = await requestPasswordReset({ email: email.trim() });
+        // Only "too many requests" is told apart: whether the address is
+        // registered is never said, to this screen or to anyone asking.
+        if (res.error && res.error.status === 429) {
+          setError(res.error.message || t.errGeneric);
+          return;
+        }
+        setNotice({
+          title: L('בדקו את תיבת הדואר', 'تحقّقوا من صندوق البريد'),
+          body: L(
+            `אם הכתובת ${email.trim()} רשומה במערכת, נשלח אליה עכשיו קישור לקביעת סיסמה חדשה. הקישור תקף לשעה. אם ההודעה לא הגיעה תוך כמה דקות, בדקו בתיקיית הספאם.`,
+            `إذا كان العنوان ${email.trim()} مسجّلًا في النظام، أُرسل إليه الآن رابط لتعيين كلمة مرور جديدة. الرابط صالح لساعة. إن لم تصل الرسالة خلال دقائق، تحقّقوا من مجلد الرسائل غير المرغوب فيها.`,
+          ),
+        });
+        return;
+      }
       if (mode === 'signin') {
         const res = await signIn.email({ email: email.trim(), password });
         if (res.error) {
@@ -247,17 +268,53 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
           }}
         />
 
-        {pending ? (
+        {pending || notice ? (
           <>
             <h1 style={{ margin: '0 0 10px', fontSize: 23, letterSpacing: '-.02em', color: 'var(--text)' }}>
-              {noAccess ? t.noAccessTitle : t.pendingTitle}
+              {notice ? notice.title : noAccess ? t.noAccessTitle : t.pendingTitle}
             </h1>
             <p style={{ margin: '0 0 22px', color: 'var(--muted)', fontSize: 14.5, lineHeight: 1.6 }}>
-              {noAccess ? t.noAccessBody : t.pendingBody}
+              {notice
+                ? notice.body
+                : EMAIL_VERIFICATION_ON
+                  ? L(
+                      `שלחנו קישור אימות לכתובת ${email.trim()}. לחיצה על הקישור מפעילה את המשרד. אם ההודעה לא הגיעה תוך כמה דקות, בדקו בתיקיית הספאם. אם כבר אימתתם והמשרד עדיין לא נפתח, הוא ממתין לאישור מנהל המערכת.`,
+                      `أرسلنا رابط تأكيد إلى العنوان ${email.trim()}. الضغط على الرابط يفعّل المكتب. إن لم تصل الرسالة خلال دقائق، تحقّقوا من مجلد الرسائل غير المرغوب فيها. إذا أكّدتم العنوان ولم يُفتح المكتب بعد، فهو بانتظار موافقة مدير النظام.`,
+                    )
+                  : noAccess
+                    ? t.noAccessBody
+                    : t.pendingBody}
             </p>
+            {!notice && EMAIL_VERIFICATION_ON && email.trim() && (
+              <button
+                type="button"
+                disabled={resent}
+                onClick={async () => {
+                  setResent(true);
+                  await sendVerificationEmail({ email: email.trim() }).catch(() => null);
+                }}
+                style={{
+                  width: '100%',
+                  marginBottom: 10,
+                  padding: '13px 16px',
+                  borderRadius: 999,
+                  border: 0,
+                  background: 'linear-gradient(135deg, var(--primary), #6c8dff)',
+                  color: '#fff',
+                  fontWeight: 850,
+                  fontSize: 15,
+                  cursor: resent ? 'default' : 'pointer',
+                  opacity: resent ? 0.7 : 1,
+                }}
+              >
+                {resent ? L('הקישור נשלח שוב', 'أُرسل الرابط مجددًا') : L('שליחת הקישור שוב', 'إرسال الرابط مجددًا')}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
+                setNotice(null);
+                setResent(false);
                 setPending(false);
                 setNoAccess(false);
                 setMode('signin');
@@ -281,9 +338,13 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
         ) : (
           <>
             <h1 style={{ margin: '0 0 4px', fontSize: 24, letterSpacing: '-.03em', color: 'var(--text)' }}>
-              {mode === 'signin' ? t.signInTitle : t.signUpTitle}
+              {mode === 'forgot' ? L('איפוס סיסמה', 'إعادة تعيين كلمة المرور') : mode === 'signin' ? t.signInTitle : t.signUpTitle}
             </h1>
-            <p style={{ margin: '0 0 22px', color: 'var(--muted)', fontSize: 13.5 }}>{t.subtitle}</p>
+            <p style={{ margin: '0 0 22px', color: 'var(--muted)', fontSize: 13.5 }}>
+              {mode === 'forgot'
+                ? L('הקלידו את כתובת הדוא״ל של החשבון, ונשלח אליה קישור לקביעת סיסמה חדשה.', 'اكتبوا عنوان البريد الإلكتروني للحساب، وسنرسل إليه رابطًا لتعيين كلمة مرور جديدة.')
+                : t.subtitle}
+            </p>
 
             <form onSubmit={submit} style={{ display: 'grid', gap: 14, textAlign: 'right' }}>
               {mode === 'signup' && (
@@ -313,6 +374,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                   style={{ ...field, textAlign: 'left' }}
                 />
               </div>
+              {mode !== 'forgot' && (
               <div>
                 <label style={label} htmlFor="office-password">{t.password}</label>
                 <div style={{ position: 'relative' }}>
@@ -336,7 +398,29 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                     <i className={showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'} />
                   </button>
                 </div>
+                {mode === 'signin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setError('');
+                    }}
+                    style={{
+                      marginTop: 8,
+                      padding: 0,
+                      background: 'none',
+                      border: 0,
+                      color: 'var(--primary)',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {L('שכחתי סיסמה', 'نسيت كلمة المرور')}
+                  </button>
+                )}
               </div>
+              )}
 
               {error && (
                 <div
@@ -378,7 +462,13 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                   marginTop: 2,
                 }}
               >
-                {busy ? t.working : mode === 'signin' ? t.signIn : t.signUp}
+                {busy
+                  ? t.working
+                  : mode === 'forgot'
+                    ? L('שליחת קישור לאיפוס', 'إرسال رابط إعادة التعيين')
+                    : mode === 'signin'
+                      ? t.signIn
+                      : t.signUp}
               </button>
             </form>
 
@@ -398,7 +488,7 @@ export function LoginScreen({ lang, onAuthed }: LoginScreenProps) {
                 cursor: 'pointer',
               }}
             >
-              {mode === 'signin' ? t.toSignUp : t.toSignIn}
+              {mode === 'forgot' ? t.backToSignIn : mode === 'signin' ? t.toSignUp : t.toSignIn}
             </button>
 
             {/* Discreet operator entry to the standalone admin console — shown

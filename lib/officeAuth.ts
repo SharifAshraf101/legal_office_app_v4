@@ -29,5 +29,20 @@ export const authClient = createAuthClient({
   },
 });
 
-export const { signIn, signUp, signOut, useSession, getSession, changePassword } =
-  authClient;
+export const {
+  signIn,
+  signUp,
+  signOut,
+  useSession,
+  getSession,
+  changePassword,
+  requestPasswordReset,
+  resetPassword,
+  verifyEmail,
+  sendVerificationEmail,
+} = authClient;
+
+/** A new office is opened only once its e-mail address is confirmed. Kept the
+ *  same as the Worker's EMAIL_VERIFICATION setting (worker/wrangler.v4.toml):
+ *  it decides only what the screens SAY — the Worker decides what happens. */
+export const EMAIL_VERIFICATION_ON = false;

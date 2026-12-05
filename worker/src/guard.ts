@@ -22,6 +22,12 @@ type Limit = { max: number; minutes: number };
 const SIGN_IN_PER_ADDRESS: Limit = { max: 10, minutes: 10 };
 const SIGN_IN_PER_ACCOUNT: Limit = { max: 20, minutes: 60 };
 const SIGN_UP_PER_ADDRESS: Limit = { max: 3, minutes: 24 * 60 };
+// Requests that make the system send a mail (a password-reset link, the
+// address-confirmation link again): nobody's mailbox is to be filled by it.
+const MAIL_PER_ADDRESS: Limit = { max: 6, minutes: 60 };
+const MAIL_PER_ACCOUNT: Limit = { max: 3, minutes: 60 };
+// Setting a new password with a link's key: guessing keys is stopped.
+const RESET_PER_ADDRESS: Limit = { max: 10, minutes: 60 };
 /** New offices opened at once, system-wide, in 24 hours; the rest wait for approval. */
 const INSTANT_OFFICES_PER_DAY = 10;
 
@@ -108,6 +114,16 @@ function refusal(minutes: number): { status: number; body: Record<string, unknow
   };
 }
 
+/** The e-mail address in a request's body ('' when there is none). */
+async function emailIn(request: Request): Promise<string> {
+  try {
+    const body = (await request.clone().json()) as { email?: unknown };
+    return String(body?.email || '').trim().toLowerCase().slice(0, 200);
+  } catch {
+    return ''; // no readable body: Better Auth will refuse it itself
+  }
+}
+
 /** Called before Better Auth handles a request. A refusal to answer with, or
  *  null when the request may go on. */
 export async function authGuard(
@@ -118,10 +134,26 @@ export async function authGuard(
   if (request.method !== 'POST') return null;
   const signIn = path.startsWith('/api/auth/sign-in');
   const signUp = path.startsWith('/api/auth/sign-up');
-  if (!signIn && !signUp) return null;
+  const asksMail =
+    path.startsWith('/api/auth/request-password-reset') ||
+    path.startsWith('/api/auth/forget-password') ||
+    path.startsWith('/api/auth/send-verification-email');
+  const setsPassword = path.startsWith('/api/auth/reset-password');
+  if (!signIn && !signUp && !asksMail && !setsPassword) return null;
   try {
     await ensure(env);
     const address = network(request.headers.get('CF-Connecting-IP') || '');
+    if (setsPassword) {
+      const wait = await over(env, 'reset|' + address, RESET_PER_ADDRESS);
+      return wait ? refusal(wait) : null;
+    }
+    if (asksMail) {
+      const byAddress = await over(env, 'mail|' + address, MAIL_PER_ADDRESS);
+      if (byAddress) return refusal(byAddress);
+      const to = await emailIn(request);
+      const byAccount = to ? await over(env, 'mailto|' + to, MAIL_PER_ACCOUNT) : 0;
+      return byAccount ? refusal(byAccount) : null;
+    }
     if (signUp) {
       // old windows are put away here: this door is opened rarely
       await env.CONTROL_DB.prepare('DELETE FROM auth_throttle WHERE until < ?1')
@@ -139,13 +171,7 @@ export async function authGuard(
     }
     const byAddress = await over(env, 'in|' + address, SIGN_IN_PER_ADDRESS);
     if (byAddress) return refusal(byAddress);
-    let email = '';
-    try {
-      const body = (await request.clone().json()) as { email?: unknown };
-      email = String(body?.email || '').trim().toLowerCase().slice(0, 200);
-    } catch {
-      /* no readable body: Better Auth will refuse it itself */
-    }
+    const email = await emailIn(request);
     if (email) {
       const byAccount = await over(env, 'acct|' + email, SIGN_IN_PER_ACCOUNT);
       if (byAccount) return refusal(byAccount);
